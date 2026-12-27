@@ -99,8 +99,9 @@ Flujo de arriba hacia abajo en una sola pantalla:
      tara es un input numérico entero (`inputMode="numeric"`, 90 px). El neto se muestra
      `= 120 lb` (si la tara es mayor, mostrar en rojo "revisar tara"). Al pie: botón
      "＋ Agregar pesada" y "Suma: **199 lb**". Al desplegar un material sin pesadas, crear
-     automáticamente una pesada vacía (peso 0, tara = última tara usada en ese material en
-     esta factura; si no hay, 0). `draft.abierto` guarda el material abierto (uno a la vez).
+     automáticamente una pesada vacía (peso 0, **tara 0: la tara la escribe la persona**;
+     la tara no siempre es la misma, así que no se precarga la de la pesada anterior).
+     `draft.abierto` guarda el material abierto (uno a la vez).
    - Un material con pesadas cargadas se marca (punto verde / fondo suave) para verlo de un
      vistazo.
 3. **Barra inferior fija** (`position: fixed`, debajo del contenido, fondo `--surface` con
@@ -236,7 +237,31 @@ fino, tipografía del sistema.
 
 Todos los números con `monto()` y `entero()`.
 
-## 11. Comprobaciones antes de dar por cerrado
+## 11. Ajustes aprobados después de la primera revisión (2026-12-27)
+
+- **Tara manual**: cada pesada nueva (la automática del despliegue y las del botón
+  "＋ Agregar pesada") arranca con la tara vacía; nunca se copia la tara de la pesada
+  anterior.
+- **Anticipos**: en Clientes hay un bloque "Anticipo" con el saldo pendiente de material, el
+  botón "Dar anticipo" (monto + nota opcional) y la lista de movimientos (entrega / aplicado
+  a la factura NNNNN). En la lista de proveedores se ve "· Anticipo C$ X". En Compra, cuando
+  el proveedor elegido tiene anticipo > 0, aparece **entre la tarjeta del proveedor y la
+  tabla de materiales** una franja con el saldo, el campo "Pagar con anticipo (C$)", el
+  botón "Usar todo" y el resumen (Aplicado / En efectivo / Queda de anticipo). La barra de
+  total muestra "Total C$ X − anticipo C$ Y" y debajo el efectivo. La factura imprime
+  "Pago: anticipo C$ Y + efectivo C$ Z". Al cambiar de proveedor el anticipo aplicado vuelve
+  a 0. El monto se recorta a min(total, saldo) al aplicar y al emitir.
+- **Pestañas de compras**: arriba del formulario hay una tira de pestañas tipo navegador con
+  el proveedor (o "NNNNN · Proveedor" si ya se emitió, o "Corrige NNNNN · Proveedor"), una
+  "×" para cerrar (pide confirmación si hay pesadas sin emitir) y "＋ Nueva compra". Cada
+  pestaña guarda su borrador (localStorage) y su anticipo aplicado. Después de emitir, la
+  pestaña muestra la confirmación con "Cerrar pestaña". "Corregir" desde Facturas abre una
+  pestaña nueva o reutiliza una vacía.
+- **Reimpresión**: tras emitir, el botón principal es "Imprimir otra copia" (además de
+  "Descargar Excel", "Ver en Facturas" y "Cerrar pestaña"); desde Facturas también se
+  reimprime con "Reimprimir / PDF".
+
+## 12. Comprobaciones antes de dar por cerrado
 
 - `cd apps/desktop && pnpm typecheck && pnpm build` en verde.
 - Recorrido manual de Compra: elegir proveedor, cargar dos pesadas en un material (ver

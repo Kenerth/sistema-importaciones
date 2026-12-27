@@ -18,6 +18,7 @@ export function HojaFactura({
   filas,
   totalCentavos,
   anulada = false,
+  anticipoAplicadoCentavos = 0,
 }: {
   numero: number | null
   fecha: string
@@ -25,6 +26,7 @@ export function HojaFactura({
   filas: FilaHoja[]
   totalCentavos: number
   anulada?: boolean
+  anticipoAplicadoCentavos?: number
 }) {
   return (
     <article className="hoja-factura" aria-label="Factura">
@@ -84,7 +86,16 @@ export function HojaFactura({
       </table>
 
       <p className="hoja-pago">
-        Pago: <strong>efectivo</strong>
+        {anticipoAplicadoCentavos > 0 ? (
+          <>
+            Pago: <strong>anticipo {monto(anticipoAplicadoCentavos)}</strong> + efectivo{' '}
+            <strong>{monto(totalCentavos - anticipoAplicadoCentavos)}</strong>
+          </>
+        ) : (
+          <>
+            Pago: <strong>efectivo</strong>
+          </>
+        )}
       </p>
       <div className="hoja-firma">
         <span>Firma del proveedor</span>

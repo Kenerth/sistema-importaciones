@@ -44,6 +44,18 @@ export interface VentaItem {
   precioCentavos: number
 }
 
+/** Movimiento de anticipo de un cliente: dinero adelantado y su aplicación a facturas. */
+export interface MovimientoAnticipo {
+  id: string
+  clienteId: string
+  fecha: string
+  tipo: 'entrega' | 'aplicacion'
+  montoCentavos: number
+  /** Número de la factura en la que se aplicó (solo en las aplicaciones). */
+  facturaNumero?: number
+  nota?: string
+}
+
 export interface ComprobanteCompra {
   id: string
   numero: number
@@ -58,6 +70,8 @@ export interface ComprobanteCompra {
   anuladoEn?: string
   corrigeA?: number
   reemplazadaPor?: number
+  /** Parte del total pagada con el anticipo del cliente (el resto fue en efectivo). */
+  anticipoAplicadoCentavos?: number
 }
 
 export interface ComprobanteVenta {
@@ -79,6 +93,7 @@ export interface AppState {
   proveedores: Proveedor[]
   precios: Precio[]
   comprobantes: Comprobante[]
+  anticipos: MovimientoAnticipo[]
   nextCompraNumero: number
   nextVentaNumero: number
 }
@@ -263,10 +278,17 @@ export function crearEstadoInicial(): AppState {
       item('m-aluminio', 250, [[30, 0]], 'c6-2'),
     ], { corrigeA: 5 }),
     // --- Hoy temprano ---
-    compra(7, hace(0, 2, 30), 'p-rosa', 'Rosa Pérez', [
-      item('m-cobre2', 1100, [[120, 0], [85, 6]], 'c7-1'),
-      item('m-lata', 210, [[60, 2]], 'c7-2'),
-    ]),
+    compra(
+      7,
+      hace(0, 2, 30),
+      'p-rosa',
+      'Rosa Pérez',
+      [
+        item('m-cobre2', 1100, [[120, 0], [85, 6]], 'c7-1'),
+        item('m-lata', 210, [[60, 2]], 'c7-2'),
+      ],
+      { anticipoAplicadoCentavos: 100000 },
+    ),
     // --- Hace un rato ---
     compra(8, hace(0, 0, 40), 'p-taller', 'Taller El Progreso', [
       item('m-bateria', 170, [[65, 5]], 'c8-1'),
@@ -279,6 +301,32 @@ export function crearEstadoInicial(): AppState {
     proveedores,
     precios,
     comprobantes,
+    anticipos: [
+      {
+        id: 'a-1',
+        clienteId: 'p-rosa',
+        fecha: hace(14, 3),
+        tipo: 'entrega',
+        montoCentavos: 250000,
+        nota: 'Adelanto para acopio de cobre',
+      },
+      {
+        id: 'a-2',
+        clienteId: 'p-taller',
+        fecha: hace(5, 2),
+        tipo: 'entrega',
+        montoCentavos: 80000,
+        nota: 'Anticipo para baterías',
+      },
+      {
+        id: 'a-3',
+        clienteId: 'p-rosa',
+        fecha: hace(0, 2, 30),
+        tipo: 'aplicacion',
+        montoCentavos: 100000,
+        facturaNumero: 7,
+      },
+    ],
     nextCompraNumero: 9,
     nextVentaNumero: 3,
   }

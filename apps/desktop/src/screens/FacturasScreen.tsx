@@ -29,6 +29,7 @@ function draftDesdeCompra(
     proveedorId: doc.proveedorId,
     abierto: null,
     corrigeA: doc.numero,
+    anticipoAplicadoCentavos: 0,
     items: materiales.map((m) => {
       const item = doc.items.find((it) => it.materialId === m.id)
       if (item) {
@@ -250,6 +251,16 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
                     {seleccionada.anuladoEn ? ` (${fechaHora(seleccionada.anuladoEn)})` : ''}
                   </span>
                 )}
+                {seleccionada.tipo === 'compra' &&
+                  (seleccionada.anticipoAplicadoCentavos ?? 0) > 0 && (
+                    <span>
+                      <strong>Pago:</strong> anticipo{' '}
+                      {monto(seleccionada.anticipoAplicadoCentavos ?? 0)} + efectivo{' '}
+                      {monto(
+                        seleccionada.totalCentavos - (seleccionada.anticipoAplicadoCentavos ?? 0),
+                      )}
+                    </span>
+                  )}
               </div>
 
               <div className="tabla-scroll">
@@ -446,6 +457,7 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
             filas={filasDe(verDocumento)}
             totalCentavos={verDocumento.totalCentavos}
             anulada={verDocumento.estado === 'anulada'}
+            anticipoAplicadoCentavos={verDocumento.anticipoAplicadoCentavos ?? 0}
           />
         </Modal>
       )}

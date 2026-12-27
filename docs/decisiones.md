@@ -303,3 +303,22 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
   bancario, reportes con lapso de 1 día / 1 semana / 2 semanas / 1 mes y matriz de precios.
 - Próximo paso: mostrarle la demo a la señora y al socio, anotar cambios, y después conectar el
   backend (PostgreSQL + SQLite local) y Tauri con la impresora.
+
+### 2026-12-27 — cambios pedidos después de la primera revisión
+
+- **Tara manual**: cada pesada nueva arranca con la tara vacía; ya no se precarga la de la
+  pesada anterior (la tara no siempre es la misma). Se quitó también la precarga de la
+  primera pesada.
+- **Anticipos**: libro `anticipo` con movimientos `entrega` y `aplicacion` (con factura).
+  Clientes: saldo pendiente de material, botón "Dar anticipo" (monto + nota), movimientos y
+  saldo visible en la lista de proveedores. Compra: si el proveedor tiene anticipo, se muestra
+  entre el proveedor y los materiales, con "Pagar con anticipo (C$)", "Usar todo", y el
+  resumen Aplicado / En efectivo / Queda de anticipo; la barra de total y la factura imprimen
+  el pago mixto. Lo que no se consume queda como saldo pendiente.
+- **Pestañas de compras**: varias compras abiertas a la vez como pestañas de navegador, con
+  "＋ Nueva compra" y "×" para cerrar (confirma si hay pesadas sin emitir). Cada pestaña guarda
+  su borrador. Después de emitir, "Cerrar pestaña" en la confirmación.
+- **Reimpresión**: tras emitir, botón "Imprimir otra copia"; en Facturas sigue "Reimprimir / PDF".
+- Límite conocido de la demo: anular una factura no revierte el anticipo aplicado; en el
+  backend tiene que registrar el movimiento inverso.
+- Capturas nuevas: `docs/capturas/14` a `19`.

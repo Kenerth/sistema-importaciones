@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { useStore } from '../state/store'
-import { materialPorId, precioEfectivo } from '../lib/calc'
-import { limpiarTextoPrecio, monto, precioATexto } from '../lib/format'
+import {
+  materialPorId,
+  movimientosAnticipoDe,
+  precioEfectivo,
+  saldoAnticipo,
+} from '../lib/calc'
+import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '../lib/format'
 import { Badge, Button, Icon, Modal } from '../components/ui'
 
 export function ClientesScreen() {
@@ -15,11 +20,34 @@ export function ClientesScreen() {
   const [recienActualizado, setRecienActualizado] = useState<string | null>(null)
   const [modalNuevo, setModalNuevo] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
+  const [modalAnticipo, setModalAnticipo] = useState(false)
+  const [textoAnticipo, setTextoAnticipo] = useState('')
+  const [notaAnticipo, setNotaAnticipo] = useState('')
 
   const proveedor = proveedores.find((p) => p.id === seleccionado) ?? proveedores[0]
   const filtrados = proveedores.filter((p) =>
     p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()),
   )
+
+  const saldoCliente = saldoAnticipo(store.state.anticipos, proveedor.id)
+  const movimientosAnticipo = movimientosAnticipoDe(store.state.anticipos, proveedor.id)
+  const montoAnticipo = parsearPrecio(textoAnticipo)
+  const puedeAnticipo = montoAnticipo > 0
+
+  function abrirAnticipo() {
+    setTextoAnticipo('')
+    setNotaAnticipo('')
+    setModalAnticipo(true)
+  }
+
+  function confirmarAnticipo() {
+    if (montoAnticipo <= 0) return
+    store.entregarAnticipo(proveedor.id, montoAnticipo, notaAnticipo)
+    store.notify(
+      `Anticipo de ${monto(montoAnticipo)} entregado a ${proveedor.nombre}. Nuevo saldo: ${monto(saldoCliente + montoAnticipo)}.`,
+    )
+    setModalAnticipo(false)
+  }
 
   function abrirCambio(materialId: string) {
     const actual = precioEfectivo(precios, proveedor.id, materialId) ?? 0
@@ -100,6 +128,9 @@ export function ClientesScreen() {
                     : precios.some((x) => x.clienteId === p.id)
                       ? 'Precios propios'
                       : 'Usa los precios generales'}
+                  {saldoAnticipo(store.state.anticipos, p.id) > 0
+                    ? ` · Anticipo ${monto(saldoAnticipo(store.state.anticipos, p.id))}`
+                    : ''}
                 </span>
               </button>
             ))}
@@ -128,6 +159,50 @@ export function ClientesScreen() {
               {proveedor.telefono && <span>Teléfono: {proveedor.telefono}</span>}
               {proveedor.notas && <span>{proveedor.notas}</span>}
             </div>
+          )}
+
+          <section className="anticipo-caja" aria-label="Anticipo del cliente">
+            <div className="anticipo-caja-info">
+              <span className="etiqueta">Anticipo</span>
+              <strong className="anticipo-saldo">{monto(saldoCliente)}</strong>
+              <span className="ayuda">
+                {saldoCliente > 0 ? 'pendiente de material' : 'sin anticipo pendiente'}
+              </span>
+            </div>
+            <Button variant="primario" onClick={abrirAnticipo}>
+              <Icon name="mas" size={20} /> Dar anticipo
+            </Button>
+          </section>
+
+          {movimientosAnticipo.length > 0 && (
+            <table className="tabla-generica">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Movimiento</th>
+                  <th className="der">Monto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movimientosAnticipo.map((mv) => (
+                  <tr key={mv.id}>
+                    <td>
+                      {fechaHora(mv.fecha)}
+                    </td>
+                    <td>
+                      {mv.tipo === 'entrega'
+                        ? 'Anticipo entregado'
+                        : `Aplicado a la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
+                      {mv.nota ? ` · ${mv.nota}` : ''}
+                    </td>
+                    <td className={`der${mv.tipo === 'entrega' ? ' monto-positivo' : ''}`}>
+                      {mv.tipo === 'entrega' ? '+' : '−'}
+                      {monto(mv.montoCentavos)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
 
           <div className="tabla-scroll">
@@ -213,6 +288,54 @@ export function ClientesScreen() {
           <p className="ayuda">
             Se le dará este precio a {proveedor.nombre} desde ahora. Las facturas ya emitidas no
             cambian.
+          </p>
+        </Modal>
+      )}
+
+      {modalAnticipo && (
+        <Modal
+          title={`Dar anticipo a ${proveedor.nombre}`}
+          onClose={() => setModalAnticipo(false)}
+          footer={
+            <>
+              <Button onClick={() => setModalAnticipo(false)}>Cancelar</Button>
+              <Button variant="primario" disabled={!puedeAnticipo} onClick={confirmarAnticipo}>
+                Dar anticipo
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Anticipo pendiente actual: <strong>{monto(saldoCliente)}</strong>
+          </p>
+          <div className="form-fila">
+            <label htmlFor="monto-anticipo">Monto que se entrega (C$)</label>
+            <input
+              id="monto-anticipo"
+              className="campo"
+              autoFocus
+              inputMode="decimal"
+              placeholder="0.00"
+              value={textoAnticipo}
+              onChange={(e) => setTextoAnticipo(limpiarTextoPrecio(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && puedeAnticipo) confirmarAnticipo()
+              }}
+            />
+          </div>
+          <div className="form-fila">
+            <label htmlFor="nota-anticipo">Nota (opcional)</label>
+            <input
+              id="nota-anticipo"
+              className="campo"
+              value={notaAnticipo}
+              placeholder="Ej.: adelanto para acopio de cobre"
+              onChange={(e) => setNotaAnticipo(e.target.value)}
+            />
+          </div>
+          <p className="ayuda">
+            Queda como saldo a favor del cliente hasta que traiga material. En la compra se
+            puede aplicar una parte o todo.
           </p>
         </Modal>
       )}

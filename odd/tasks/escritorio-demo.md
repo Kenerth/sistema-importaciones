@@ -50,6 +50,17 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
   en inventario".
 - **S18** — respuestas del dueño (2026-12-27): "En el navegador de esta máquina", pantalla
   "1920 × 1080", "Abre directo, sin contraseña", "Todas las secciones, con datos fijos".
+- **S19** — "la tara no siempre es la misma al darle al boton de mas deja que la persona ponga
+  ella su tara no la misma que la de la primer pesada".
+- **S20** — "quiero que cuando se imprima de la opcion de volver a imprimir por si el cliente
+  pide otra copia".
+- **S21** — anticipo: "en el apartado de clientes haya un boton que sea dar anticipo tambien que
+  se pueda ver cuanto anticipo tiene y que cuando se elija al cliente salga entre la lista de
+  materiales y el proveedor cuando tiene de anticipo y que se pueda color un monto de cuanto
+  pagara de ese anticipo y que quede guardado si quedo debiendo".
+- **S22** — "aveces se tiene mas de un cliente a la ves despachandose entonces quiero que como
+  las pestañas de un navegador se puedan tener varias compras al mismo tiempo y al final
+  cuando termine haya un boton de cerrar pestaña".
 
 ## Tasks
 
@@ -66,6 +77,11 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
 | T9 | S16 | inline | `9e25289` |
 | T10 | S11 | inline | `9e25289` |
 | T11 | S1–S18 | inline | `9e25289` (verificado) |
+| T12 | S19 | inline | tara vacía en cada pesada |
+| T13 | S21 | inline | anticipos (Clientes, Compra, emisión) |
+| T14 | S22 | inline | pestañas de compras |
+| T15 | S20 | inline | "Imprimir otra copia" tras emitir |
+| T16 | S19–S22 | inline | verificación y capturas 14–19 |
 
 ## Log
 
@@ -104,3 +120,11 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
   Capturas en `docs/capturas/`; brief en `docs/diseno-escritorio.md`.
   Hallazgos corregidos: “Propio” aparecía en todas las filas del cliente común y la matriz
   marcaba como mejor a todos los proveedores cuando había empate de precio.
+
+- **L7** — Segunda revisión del dueño (2026-12-27): tara manual en cada pesada, anticipos de
+  clientes (dar, ver, aplicar a la factura, saldo pendiente), varias compras en pestañas con
+  botón de cerrar pestaña, y reimpresión después de imprimir. Verificado con typecheck, build
+  y recorridos headless: segunda pesada con tara vacía, anticipo de Rosa Pérez C$ 1,500.00
+  aplicado (factura 00009: anticipo C$ 1,500.00 + efectivo C$ 689.00), "Dar anticipo" de
+  C$ 500.00 → saldo C$ 2,000.00, dos pestañas con borradores independientes y cierre con
+  confirmación, y botón "Imprimir otra copia" tras emitir.

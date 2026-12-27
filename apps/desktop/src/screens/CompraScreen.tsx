@@ -9,7 +9,14 @@ import {
   type CompraDraft,
   type DraftItem,
 } from '../state/draft'
-import { materialPorId, netoDePesada, nuevoId, precioEfectivo, totalCentavos } from '../lib/calc'
+import {
+  materialPorId,
+  netoDePesada,
+  nuevoId,
+  precioEfectivo,
+  saldoAnticipo,
+  totalCentavos,
+} from '../lib/calc'
 import { cantidadConUnidad, fechaLarga, horaCorta, monto } from '../lib/format'
 import { Button, Icon, IntInput, Modal, PriceInput, useReloj } from '../components/ui'
 
@@ -17,13 +24,6 @@ interface Props {
   draft: CompraDraft
   onDraft: (draft: CompraDraft) => void
   onVistaPrevia: () => void
-}
-
-function ultimaTara(item: DraftItem): number {
-  for (let i = item.pesadas.length - 1; i >= 0; i--) {
-    if (item.pesadas[i].tara > 0) return item.pesadas[i].tara
-  }
-  return 0
 }
 
 export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
@@ -46,6 +46,13 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
     0,
   )
   const tienePreciosPropios = precios.some((p) => p.clienteId === proveedor.id)
+
+  const saldoCliente = saldoAnticipo(store.state.anticipos, draft.proveedorId)
+  const anticipoAplicado = Math.max(
+    0,
+    Math.min(draft.anticipoAplicadoCentavos, total, saldoCliente),
+  )
+
   const proveedoresFiltrados = proveedores.filter((p) =>
     p.nombre.toLowerCase().includes(busquedaProveedor.trim().toLowerCase()),
   )
@@ -76,10 +83,10 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
     const item = itemDe(materialId)
     let items = draft.items
     if (item.pesadas.length === 0) {
-      const tara = ultimaTara(item)
+      // Peso y tara arrancan vacíos: la tara la escribe la persona.
       items = draft.items.map((it) =>
         it.materialId === materialId
-          ? { ...it, pesadas: [{ id: nuevoId(), peso: 0, tara }] }
+          ? { ...it, pesadas: [{ id: nuevoId(), peso: 0, tara: 0 }] }
           : it,
       )
     }
@@ -87,8 +94,8 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
   }
 
   function agregarPesada(materialId: string) {
-    const item = itemDe(materialId)
-    const pesada = { id: nuevoId(), peso: 0, tara: ultimaTara(item) }
+    // Cada pesada nueva arranca sin tara: no siempre es la misma.
+    const pesada = { id: nuevoId(), peso: 0, tara: 0 }
     actualizarItem(materialId, (it) => ({ ...it, pesadas: [...it.pesadas, pesada] }))
   }
 
@@ -127,6 +134,7 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
     onDraft({
       ...draft,
       proveedorId: nuevo.id,
+      anticipoAplicadoCentavos: 0,
       items: draft.items.map((it) => {
         const precio =
           propios.get(it.materialId) ?? precioEfectivo(precios, nuevo.id, it.materialId) ?? 0
@@ -182,6 +190,48 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
           <Icon name="mas" size={20} /> Nuevo proveedor
         </Button>
       </section>
+
+      {saldoCliente > 0 && (
+        <section className="card anticipo-strip" aria-label="Anticipo del proveedor">
+          <div className="anticipo-info">
+            <span className="etiqueta">Anticipo de {proveedor.nombre}</span>
+            <strong className="anticipo-monto">{monto(saldoCliente)}</strong>
+            <span className="ayuda">pendiente de material</span>
+          </div>
+          <div className="anticipo-campo">
+            <span className="campo-etiqueta">Pagar con anticipo (C$)</span>
+            <div className="anticipo-campo-fila">
+              <PriceInput
+                value={draft.anticipoAplicadoCentavos}
+                label="Monto del anticipo que se aplica a esta factura"
+                onCommit={(centavos) => onDraft({ ...draft, anticipoAplicadoCentavos: centavos })}
+              />
+              <Button
+                size="sm"
+                onClick={() =>
+                  onDraft({
+                    ...draft,
+                    anticipoAplicadoCentavos: Math.min(total, saldoCliente),
+                  })
+                }
+              >
+                Usar todo
+              </Button>
+            </div>
+          </div>
+          <div className="anticipo-resumen">
+            <span>
+              Aplicado: <strong>{monto(anticipoAplicado)}</strong>
+            </span>
+            <span>
+              En efectivo: <strong>{monto(Math.max(0, total - anticipoAplicado))}</strong>
+            </span>
+            <span className="ayuda">
+              Queda de anticipo: {monto(saldoCliente - anticipoAplicado)}
+            </span>
+          </div>
+        </section>
+      )}
 
       <section className="card tabla-card" aria-label="Materiales de la compra">
         <table className="tabla-materiales">
@@ -357,8 +407,19 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
           <span className="guardado">Borrador guardado</span>
         </div>
         <div className="barra-cifra">
-          <span>Total a pagar</span>
-          <strong>{monto(total)}</strong>
+          {anticipoAplicado > 0 ? (
+            <>
+              <span>
+                Total {monto(total)} − anticipo {monto(anticipoAplicado)}
+              </span>
+              <strong>{monto(Math.max(0, total - anticipoAplicado))}</strong>
+            </>
+          ) : (
+            <>
+              <span>Total a pagar</span>
+              <strong>{monto(total)}</strong>
+            </>
+          )}
         </div>
         <div className="barra-accion">
           {problemas.length > 0 && <span className="problema">{problemas[0]}</span>}
@@ -404,6 +465,9 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
                       : precios.some((x) => x.clienteId === p.id)
                         ? 'Precios propios'
                         : 'Usa los precios generales'}
+                    {saldoAnticipo(store.state.anticipos, p.id) > 0
+                      ? ` · Anticipo ${monto(saldoAnticipo(store.state.anticipos, p.id))}`
+                      : ''}
                   </span>
                 </button>
               </li>

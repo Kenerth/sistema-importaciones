@@ -16,14 +16,15 @@ export interface CompraDraft {
   abierto: string | null
   /** Número de la factura que esta compra corrige, si viene de "Corregir". */
   corrigeA?: number
+  /** Cuánto del total se paga con el anticipo del proveedor (en centavos). */
+  anticipoAplicadoCentavos: number
 }
-
-const CLAVE_BORRADOR = 'reciclaje.borrador.v1'
 
 export function crearDraft(proveedorId: string, materiales: Material[], precios: Precio[]): CompraDraft {
   return {
     proveedorId,
     abierto: null,
+    anticipoAplicadoCentavos: 0,
     items: materiales.map((m) => {
       const precio = precioEfectivo(precios, proveedorId, m.id)
       return {
@@ -36,7 +37,8 @@ export function crearDraft(proveedorId: string, materiales: Material[], precios:
   }
 }
 
-/** Al cambiar de proveedor se recargan los precios de la nueva lista; las pesadas quedan. */
+/** Al cambiar de proveedor se recargan los precios de la nueva lista y se limpia el
+ *  anticipo aplicado; las pesadas quedan. */
 export function draftConProveedor(
   draft: CompraDraft,
   proveedorId: string,
@@ -45,6 +47,7 @@ export function draftConProveedor(
   return {
     ...draft,
     proveedorId,
+    anticipoAplicadoCentavos: 0,
     items: draft.items.map((it) => {
       const precio = precioEfectivo(precios, proveedorId, it.materialId)
       return { ...it, precioCentavos: precio ?? 0, precioListaCentavos: precio }
@@ -111,32 +114,7 @@ export function draftACompraItems(draft: CompraDraft): CompraItem[] {
   }))
 }
 
-// --- Borrador en el disco (localStorage): si se cierra la app no se pierde ---
-
-export function guardarDraft(draft: CompraDraft): void {
-  try {
-    window.localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(draft))
-  } catch {
-    // sin almacenamiento disponible: el borrador queda en memoria
-  }
-}
-
-export function cargarDraft(): CompraDraft | null {
-  try {
-    const crudo = window.localStorage.getItem(CLAVE_BORRADOR)
-    if (!crudo) return null
-    const valor = JSON.parse(crudo) as CompraDraft
-    if (!valor || !Array.isArray(valor.items)) return null
-    return valor
-  } catch {
-    return null
-  }
-}
-
-export function borrarDraft(): void {
-  try {
-    window.localStorage.removeItem(CLAVE_BORRADOR)
-  } catch {
-    // nada
-  }
+/** Anticipo que efectivamente se puede aplicar: ni más que el total, ni más que el saldo. */
+export function anticipoAplicable(draft: CompraDraft, saldoCliente: number): number {
+  return Math.max(0, Math.min(draft.anticipoAplicadoCentavos, totalDraft(draft), saldoCliente))
 }

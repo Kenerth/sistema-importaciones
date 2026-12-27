@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { ComprobanteCompra } from './data/mock'
-import {
-  cargarDraft,
-  crearDraft,
-  guardarDraft,
-  type CompraDraft,
-} from './state/draft'
+import { hayPesadas, type CompraDraft } from './state/draft'
+import { cargarPestanas, guardarPestanas, nuevaPestana, type Pestana } from './state/tabs'
 import { useStore } from './state/store'
-import { CompraScreen } from './screens/CompraScreen'
-import { VistaPreviaScreen } from './screens/VistaPreviaScreen'
+import { ComprasScreen } from './screens/ComprasScreen'
 import { FacturasScreen } from './screens/FacturasScreen'
 import { ClientesScreen } from './screens/ClientesScreen'
 import { InventarioScreen } from './screens/InventarioScreen'
@@ -16,7 +10,7 @@ import { VentasScreen } from './screens/VentasScreen'
 import { ReportesScreen } from './screens/ReportesScreen'
 import { Icon, type IconName } from './components/ui'
 
-type Pantalla = 'compra' | 'vista' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'
+type Pantalla = 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'
 
 interface Ruta {
   pantalla: Pantalla
@@ -47,33 +41,67 @@ function parsearHash(): Ruta {
 export default function App() {
   const store = useStore()
   const [ruta, setRuta] = useState<Ruta>(() => parsearHash())
-  const [emitida, setEmitida] = useState<ComprobanteCompra | null>(null)
-  const [draft, setDraft] = useState<CompraDraft>(() => {
-    const guardado = cargarDraft()
-    if (guardado) return guardado
-    return crearDraft('general', store.state.materiales, store.state.precios)
-  })
+  const [estadoPestanas, setEstadoPestanas] = useState<{ pestanas: Pestana[]; activaId: string }>(
+    () => {
+      const guardadas = cargarPestanas(store.state.materiales, store.state.precios)
+      if (guardadas) return guardadas
+      const primera = nuevaPestana(store.state.materiales, store.state.precios)
+      return { pestanas: [primera], activaId: primera.id }
+    },
+  )
+
+  const { pestanas, activaId } = estadoPestanas
 
   useEffect(() => {
-    guardarDraft(draft)
-  }, [draft])
+    guardarPestanas(pestanas, activaId)
+  }, [pestanas, activaId])
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [ruta.pantalla])
 
-  function irACompraLimpia() {
-    setEmitida(null)
-    setDraft(crearDraft('general', store.state.materiales, store.state.precios))
+  function activarPestana(id: string) {
+    setEstadoPestanas((prev) => ({ ...prev, activaId: id }))
+  }
+
+  function agregarPestana() {
+    const nueva = nuevaPestana(store.state.materiales, store.state.precios)
+    setEstadoPestanas({ pestanas: [...pestanas, nueva], activaId: nueva.id })
+  }
+
+  function cerrarPestana(id: string) {
+    const resto = pestanas.filter((p) => p.id !== id)
+    if (resto.length === 0) {
+      const nueva = nuevaPestana(store.state.materiales, store.state.precios)
+      setEstadoPestanas({ pestanas: [nueva], activaId: nueva.id })
+      return
+    }
+    const siguienteActiva = activaId === id ? resto[resto.length - 1].id : activaId
+    setEstadoPestanas({ pestanas: resto, activaId: siguienteActiva })
+  }
+
+  function actualizarPestana(id: string, cambios: Partial<Pestana>) {
+    setEstadoPestanas((prev) => ({
+      ...prev,
+      pestanas: prev.pestanas.map((p) => (p.id === id ? { ...p, ...cambios } : p)),
+    }))
+  }
+
+  function corregirDesdeFactura(draft: CompraDraft) {
+    const vacia = pestanas.find((p) => !p.emitida && !p.enVistaPrevia && !hayPesadas(p.draft))
+    if (vacia) {
+      setEstadoPestanas({
+        pestanas: pestanas.map((p) =>
+          p.id === vacia.id ? { ...p, draft, enVistaPrevia: false, emitida: null } : p,
+        ),
+        activaId: vacia.id,
+      })
+    } else {
+      const nueva = nuevaPestana(store.state.materiales, store.state.precios, draft)
+      setEstadoPestanas({ pestanas: [...pestanas, nueva], activaId: nueva.id })
+    }
     setRuta({ pantalla: 'compra' })
   }
-
-  function irAVistaPrevia() {
-    setEmitida(null)
-    setRuta({ pantalla: 'vista' })
-  }
-
-  const activa: Pantalla = ruta.pantalla === 'vista' ? 'compra' : ruta.pantalla
 
   return (
     <div className="app-shell">
@@ -91,12 +119,9 @@ export default function App() {
           {NAV.map((item) => (
             <button
               key={item.id}
-              className={`nav-item${activa === item.id ? ' activo' : ''}`}
-              aria-current={activa === item.id ? 'page' : undefined}
-              onClick={() => {
-                setEmitida(null)
-                setRuta({ pantalla: item.id })
-              }}
+              className={`nav-item${ruta.pantalla === item.id ? ' activo' : ''}`}
+              aria-current={ruta.pantalla === item.id ? 'page' : undefined}
+              onClick={() => setRuta({ pantalla: item.id })}
             >
               <Icon name={item.icono} />
               {item.etiqueta}
@@ -107,16 +132,13 @@ export default function App() {
 
       <main className="content">
         {ruta.pantalla === 'compra' && (
-          <CompraScreen draft={draft} onDraft={setDraft} onVistaPrevia={irAVistaPrevia} />
-        )}
-
-        {ruta.pantalla === 'vista' && (
-          <VistaPreviaScreen
-            draft={draft}
-            emitida={emitida}
-            onVolver={() => setRuta({ pantalla: 'compra' })}
-            onEmitida={setEmitida}
-            onNuevaCompra={irACompraLimpia}
+          <ComprasScreen
+            pestanas={pestanas}
+            activaId={activaId}
+            onActivar={activarPestana}
+            onNueva={agregarPestana}
+            onCerrar={cerrarPestana}
+            onPestana={actualizarPestana}
             onVerFactura={(doc) =>
               setRuta({ pantalla: 'facturas', buscar: String(doc.numero) })
             }
@@ -124,13 +146,7 @@ export default function App() {
         )}
 
         {ruta.pantalla === 'facturas' && (
-          <FacturasScreen
-            buscarInicial={ruta.buscar}
-            onCorregir={(nuevoDraft) => {
-              setDraft(nuevoDraft)
-              setRuta({ pantalla: 'compra' })
-            }}
-          />
+          <FacturasScreen buscarInicial={ruta.buscar} onCorregir={corregirDesdeFactura} />
         )}
 
         {ruta.pantalla === 'clientes' && <ClientesScreen />}

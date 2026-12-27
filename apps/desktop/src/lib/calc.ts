@@ -2,6 +2,7 @@ import type {
   Comprobante,
   CompraItem,
   Material,
+  MovimientoAnticipo,
   Pesada,
   Precio,
   Unidad,
@@ -54,6 +55,25 @@ export function precioEfectivo(precios: Precio[], proveedorId: string, materialI
 
 export function materialPorId(materiales: Material[], id: string): Material | undefined {
   return materiales.find((m) => m.id === id)
+}
+
+/** Saldo de anticipo del cliente: entregas menos lo aplicado en facturas. */
+export function saldoAnticipo(anticipos: MovimientoAnticipo[], clienteId: string): number {
+  let saldo = 0
+  for (const a of anticipos) {
+    if (a.clienteId !== clienteId) continue
+    saldo += a.tipo === 'entrega' ? a.montoCentavos : -a.montoCentavos
+  }
+  return saldo
+}
+
+export function movimientosAnticipoDe(
+  anticipos: MovimientoAnticipo[],
+  clienteId: string,
+): MovimientoAnticipo[] {
+  return anticipos
+    .filter((a) => a.clienteId === clienteId)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
 }
 
 export function nombreMaterial(materiales: Material[], id: string): string {

@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { Comprobante, ComprobanteCompra } from '../data/mock'
 import {
+  anticipoAplicable,
   cantidadDeItemDraft,
   draftACompraItems,
   preciosCambiados,
   type CompraDraft,
 } from '../state/draft'
 import { useStore } from '../state/store'
-import { materialPorId, totalCentavos } from '../lib/calc'
+import { cantidadDeCompraItem, materialPorId, saldoAnticipo, totalCentavos } from '../lib/calc'
 import { monto, numeroDocumento } from '../lib/format'
 import { descargarComprobanteCsv } from '../lib/descargas'
 import { imprimirFactura } from '../lib/impresion'
@@ -19,7 +20,7 @@ interface Props {
   emitida: ComprobanteCompra | null
   onVolver: () => void
   onEmitida: (comprobante: ComprobanteCompra) => void
-  onNuevaCompra: () => void
+  onCerrarPestana: () => void
   onVerFactura: (comprobante: ComprobanteCompra) => void
 }
 
@@ -28,7 +29,7 @@ export function VistaPreviaScreen({
   emitida,
   onVolver,
   onEmitida,
-  onNuevaCompra,
+  onCerrarPestana,
   onVerFactura,
 }: Props) {
   const store = useStore()
@@ -39,11 +40,26 @@ export function VistaPreviaScreen({
   const [preguntando, setPreguntando] = useState(false)
   const [fecha] = useState(() => new Date().toISOString())
 
-  const filas: FilaHoja[] = draft.items
-    .filter((it) => cantidadDeItemDraft(it) > 0)
-    .map((it) => {
+  function filasDesdeDraft(): FilaHoja[] {
+    return draft.items
+      .filter((it) => cantidadDeItemDraft(it) > 0)
+      .map((it) => {
+        const material = materialPorId(materiales, it.materialId)
+        const cantidad = cantidadDeItemDraft(it)
+        return {
+          nombre: material?.nombre ?? it.materialId,
+          cantidad,
+          unidad: material?.unidad ?? 'lb',
+          precioCentavos: it.precioCentavos,
+          subtotalCentavos: totalCentavos(cantidad, it.precioCentavos),
+        }
+      })
+  }
+
+  function filasDesdeEmitida(doc: ComprobanteCompra): FilaHoja[] {
+    return doc.items.map((it) => {
       const material = materialPorId(materiales, it.materialId)
-      const cantidad = cantidadDeItemDraft(it)
+      const cantidad = cantidadDeCompraItem(it)
       return {
         nombre: material?.nombre ?? it.materialId,
         cantidad,
@@ -52,8 +68,15 @@ export function VistaPreviaScreen({
         subtotalCentavos: totalCentavos(cantidad, it.precioCentavos),
       }
     })
-  const total = filas.reduce((acc, f) => acc + f.subtotalCentavos, 0)
+  }
+
+  const filas = emitida ? filasDesdeEmitida(emitida) : filasDesdeDraft()
+  const total = emitida ? emitida.totalCentavos : filas.reduce((acc, f) => acc + f.subtotalCentavos, 0)
   const numeroVisible = store.state.nextCompraNumero
+
+  const saldoCliente = saldoAnticipo(store.state.anticipos, draft.proveedorId)
+  const aplicadoDraft = anticipoAplicable(draft, saldoCliente)
+  const anticipoMostrado = emitida ? (emitida.anticipoAplicadoCentavos ?? 0) : aplicadoDraft
 
   function emitir(guardarEnLista: boolean) {
     if (guardarEnLista && cambios.length > 0) {
@@ -68,6 +91,7 @@ export function VistaPreviaScreen({
       fecha,
       items: draftACompraItems(draft),
       ...(draft.corrigeA !== undefined ? { corrigeA: draft.corrigeA } : {}),
+      ...(aplicadoDraft > 0 ? { anticipoAplicadoCentavos: aplicadoDraft } : {}),
     })
     store.notify(`Factura ${numeroDocumento('compra', doc.numero)} emitida y agregada al inventario.`)
     onEmitida(doc)
@@ -98,6 +122,7 @@ export function VistaPreviaScreen({
   }
 
   if (emitida) {
+    const conAnticipo = (emitida.anticipoAplicadoCentavos ?? 0) > 0
     return (
       <div className="hoja-wrap">
         <section className="card exito no-imprimir" role="status">
@@ -108,15 +133,29 @@ export function VistaPreviaScreen({
             Factura {numeroDocumento('compra', emitida.numero)} emitida
           </h1>
           <p className="exito-texto">
-            Se agregó al inventario y quedó en el historial. Total pagado en efectivo:{' '}
-            <strong>{monto(emitida.totalCentavos)}</strong>.
+            Se agregó al inventario y quedó en el historial.{' '}
+            {conAnticipo ? (
+              <>
+                Pagado: <strong>{monto(emitida.anticipoAplicadoCentavos ?? 0)}</strong> con
+                anticipo +{' '}
+                <strong>
+                  {monto(emitida.totalCentavos - (emitida.anticipoAplicadoCentavos ?? 0))}
+                </strong>{' '}
+                en efectivo.
+              </>
+            ) : (
+              <>
+                Total pagado en efectivo: <strong>{monto(emitida.totalCentavos)}</strong>.
+              </>
+            )}
           </p>
           <p className="exito-texto">
-            Se mandó a la impresora de voucher (simulado en la demo).
+            Se mandó a la impresora de voucher (simulado en la demo). Si el cliente pide otra
+            copia, reimprimila acá o desde Facturas.
           </p>
           <div className="exito-acciones">
             <Button variant="primario" onClick={() => imprimirFactura()}>
-              <Icon name="imprimir" size={20} /> Imprimir factura
+              <Icon name="imprimir" size={20} /> Imprimir otra copia
             </Button>
             <Button
               onClick={() =>
@@ -130,7 +169,7 @@ export function VistaPreviaScreen({
               <Icon name="descargar" size={20} /> Descargar Excel
             </Button>
             <Button onClick={() => onVerFactura(emitida)}>Ver en Facturas</Button>
-            <Button onClick={onNuevaCompra}>Nueva compra</Button>
+            <Button onClick={onCerrarPestana}>Cerrar pestaña</Button>
           </div>
         </section>
 
@@ -140,6 +179,7 @@ export function VistaPreviaScreen({
           proveedorNombre={emitida.proveedorNombre}
           filas={filas}
           totalCentavos={emitida.totalCentavos}
+          anticipoAplicadoCentavos={anticipoMostrado}
         />
       </div>
     )
@@ -179,6 +219,7 @@ export function VistaPreviaScreen({
         proveedorNombre={nombreProveedor}
         filas={filas}
         totalCentavos={total}
+        anticipoAplicadoCentavos={anticipoMostrado}
       />
 
       {preguntando && (

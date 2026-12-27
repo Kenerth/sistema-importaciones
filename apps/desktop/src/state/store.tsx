@@ -1,15 +1,15 @@
-import { createContext, useContext, useRef, type ReactNode } from 'react'
-import { useState } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import type {
   AppState,
   ComprobanteCompra,
   ComprobanteVenta,
   CompraItem,
+  MovimientoAnticipo,
   Proveedor,
   VentaItem,
 } from '../data/mock'
 import { crearEstadoInicial } from '../data/mock'
-import { cantidadDeCompraItem, nuevoId, totalCentavos } from '../lib/calc'
+import { cantidadDeCompraItem, nuevoId, saldoAnticipo, totalCentavos } from '../lib/calc'
 
 export interface NuevaCompraInput {
   proveedorId: string
@@ -17,6 +17,8 @@ export interface NuevaCompraInput {
   fecha: string
   items: CompraItem[]
   corrigeA?: number
+  /** Anticipo que se aplica a esta factura (se recorta al total y al saldo). */
+  anticipoAplicadoCentavos?: number
 }
 
 export interface StoreApi {
@@ -31,6 +33,7 @@ export interface StoreApi {
     cambios: Array<{ materialId: string; precioCentavos: number }>,
   ) => void
   crearProveedor: (nombre: string) => Proveedor
+  entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
 }
 
 const StoreContext = createContext<StoreApi | null>(null)
@@ -52,6 +55,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       (acc, it) => acc + totalCentavos(cantidadDeCompraItem(it), it.precioCentavos),
       0,
     )
+    const saldo = saldoAnticipo(state.anticipos, input.proveedorId)
+    const aplicado = Math.max(
+      0,
+      Math.min(input.anticipoAplicadoCentavos ?? 0, total, saldo),
+    )
     const doc: ComprobanteCompra = {
       id: nuevoId(),
       numero,
@@ -63,7 +71,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       items: input.items,
       totalCentavos: total,
       ...(input.corrigeA ? { corrigeA: input.corrigeA } : {}),
+      ...(aplicado > 0 ? { anticipoAplicadoCentavos: aplicado } : {}),
     }
+    const aplicacion: MovimientoAnticipo[] =
+      aplicado > 0
+        ? [
+            {
+              id: nuevoId(),
+              clienteId: input.proveedorId,
+              fecha: input.fecha,
+              tipo: 'aplicacion',
+              montoCentavos: aplicado,
+              facturaNumero: numero,
+            },
+          ]
+        : []
     setState((prev) => {
       const comprobantes = prev.comprobantes.map((c) => {
         if (input.corrigeA && c.tipo === 'compra' && c.numero === input.corrigeA) {
@@ -74,6 +96,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return {
         ...prev,
         comprobantes: [...comprobantes, doc],
+        anticipos: aplicacion.length > 0 ? [...prev.anticipos, ...aplicacion] : prev.anticipos,
         nextCompraNumero: prev.nextCompraNumero + 1,
       }
     })
@@ -151,6 +174,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return proveedor
   }
 
+  function entregarAnticipo(clienteId: string, montoCentavos: number, nota?: string) {
+    if (montoCentavos <= 0) return
+    const movimiento: MovimientoAnticipo = {
+      id: nuevoId(),
+      clienteId,
+      fecha: new Date().toISOString(),
+      tipo: 'entrega',
+      montoCentavos,
+      ...(nota && nota.trim() !== '' ? { nota: nota.trim() } : {}),
+    }
+    setState((prev) => ({ ...prev, anticipos: [...prev.anticipos, movimiento] }))
+  }
+
   const api: StoreApi = {
     state,
     toast,
@@ -160,6 +196,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     anularComprobante,
     guardarPrecios,
     crearProveedor,
+    entregarAnticipo,
   }
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>
