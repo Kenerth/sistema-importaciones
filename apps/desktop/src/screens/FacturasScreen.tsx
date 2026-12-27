@@ -1,0 +1,454 @@
+import { useEffect, useState } from 'react'
+import type { Comprobante, ComprobanteCompra, Material } from '../data/mock'
+import type { CompraDraft } from '../state/draft'
+import { useStore } from '../state/store'
+import {
+  cantidadDeCompraItem,
+  materialPorId,
+  nuevoId,
+  precioEfectivo,
+  totalCentavos,
+} from '../lib/calc'
+import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '../lib/format'
+import { descargarComprobanteCsv } from '../lib/descargas'
+import { imprimirFactura } from '../lib/impresion'
+import { HojaFactura, type FilaHoja } from '../components/HojaFactura'
+import { Badge, Button, Icon, Modal } from '../components/ui'
+
+interface Props {
+  buscarInicial?: string
+  onCorregir: (draft: CompraDraft) => void
+}
+
+function draftDesdeCompra(
+  doc: ComprobanteCompra,
+  materiales: Material[],
+  precios: Array<{ clienteId: string; materialId: string; precioCentavos: number }>,
+): CompraDraft {
+  return {
+    proveedorId: doc.proveedorId,
+    abierto: null,
+    corrigeA: doc.numero,
+    items: materiales.map((m) => {
+      const item = doc.items.find((it) => it.materialId === m.id)
+      if (item) {
+        return {
+          materialId: m.id,
+          precioCentavos: item.precioCentavos,
+          precioListaCentavos: item.precioCentavos,
+          pesadas: item.pesadas.map((p) => ({ ...p, id: nuevoId() })),
+        }
+      }
+      const precio = precioEfectivo(precios, doc.proveedorId, m.id) ?? 0
+      return {
+        materialId: m.id,
+        precioCentavos: precio,
+        precioListaCentavos: precio,
+        pesadas: [],
+      }
+    }),
+  }
+}
+
+export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
+  const store = useStore()
+  const { materiales, comprobantes, precios } = store.state
+
+  const [busqueda, setBusqueda] = useState(buscarInicial ?? '')
+  const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
+  const [verDocumento, setVerDocumento] = useState<ComprobanteCompra | null>(null)
+  const [anulando, setAnulando] = useState<Comprobante | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [corrigiendo, setCorrigiendo] = useState<ComprobanteCompra | null>(null)
+  const [motivoCorreccion, setMotivoCorreccion] = useState('')
+
+  useEffect(() => {
+    setBusqueda(buscarInicial ?? '')
+    const digitos = (buscarInicial ?? '').replace(/\D/g, '')
+    if (digitos === '') {
+      setSeleccionadaId(null)
+      return
+    }
+    const doc = comprobantes.find((c) => String(c.numero) === digitos && c.tipo === 'compra')
+    if (doc) setSeleccionadaId(doc.id)
+    // Solo reacciona a lo que llega por navegación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscarInicial])
+
+  const seleccionada = comprobantes.find((c) => c.id === seleccionadaId) ?? null
+
+  const ordenados = [...comprobantes].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  const filtro = busqueda.trim().toLowerCase()
+  const visibles = ordenados.filter((c) => {
+    if (filtro === '') return true
+    const texto = [
+      numeroDocumento(c.tipo, c.numero),
+      String(c.numero),
+      c.tipo === 'compra' ? c.proveedorNombre : 'venta',
+      ...c.items.map((it) => materialPorId(materiales, it.materialId)?.nombre ?? ''),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return texto.includes(filtro)
+  })
+
+  function filasDe(c: Comprobante): FilaHoja[] {
+    if (c.tipo === 'compra') {
+      return c.items.map((it) => {
+        const material = materialPorId(materiales, it.materialId)
+        const cantidad = cantidadDeCompraItem(it)
+        return {
+          nombre: material?.nombre ?? it.materialId,
+          cantidad,
+          unidad: material?.unidad ?? 'lb',
+          precioCentavos: it.precioCentavos,
+          subtotalCentavos: totalCentavos(cantidad, it.precioCentavos),
+        }
+      })
+    }
+    return c.items.map((it) => {
+      const material = materialPorId(materiales, it.materialId)
+      return {
+        nombre: material?.nombre ?? it.materialId,
+        cantidad: it.cantidad,
+        unidad: material?.unidad ?? 'lb',
+        precioCentavos: it.precioCentavos,
+        subtotalCentavos: totalCentavos(it.cantidad, it.precioCentavos),
+      }
+    })
+  }
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Facturas</h1>
+          <p className="sub">
+            Todas las compras y ventas. Buscá por número, proveedor o material.
+          </p>
+        </div>
+      </header>
+
+      <input
+        className="campo buscador"
+        placeholder="Buscar por número (00007), proveedor o material…"
+        aria-label="Buscar comprobante"
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+      />
+
+      <section className="card tabla-scroll">
+        <table className="tabla-generica">
+          <thead>
+            <tr>
+              <th>N.º</th>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Proveedor</th>
+              <th className="der">Total</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((c) => (
+              <tr
+                key={c.id}
+                className={`fila-click${c.estado === 'anulada' ? ' fila-anulada' : ''}`}
+                tabIndex={0}
+                onClick={() => setSeleccionadaId(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setSeleccionadaId(c.id)
+                }}
+              >
+                <td className="num-doc">{numeroDocumento(c.tipo, c.numero)}</td>
+                <td>{c.tipo === 'compra' ? 'Compra' : 'Venta'}</td>
+                <td>
+                  {fechaLarga(c.fecha)} · {horaCorta(c.fecha)}
+                </td>
+                <td>{c.tipo === 'compra' ? c.proveedorNombre : '—'}</td>
+                <td className="der">{monto(c.totalCentavos)}</td>
+                <td>
+                  {c.estado === 'vigente' ? (
+                    <Badge tone="positivo">Vigente</Badge>
+                  ) : (
+                    <Badge tone="negativo">Anulada</Badge>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {visibles.length === 0 && (
+              <tr>
+                <td colSpan={6}>
+                  <span className="ayuda">Sin resultados para «{busqueda}».</span>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      {seleccionada && (
+        <div
+          className="drawer-capa"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSeleccionadaId(null)
+          }}
+        >
+          <aside
+            className="drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detalle de ${codigoDocumento(seleccionada)}`}
+          >
+            <header className="drawer-head">
+              <h2>{codigoDocumento(seleccionada)}</h2>
+              <button
+                className="icon-btn"
+                aria-label="Cerrar detalle"
+                onClick={() => setSeleccionadaId(null)}
+              >
+                <Icon name="equis" />
+              </button>
+            </header>
+
+            <div className="drawer-body">
+              <div>
+                {seleccionada.estado === 'vigente' ? (
+                  <Badge tone="positivo">Vigente</Badge>
+                ) : (
+                  <Badge tone="negativo">Anulada</Badge>
+                )}{' '}
+                <Badge tone={seleccionada.tipo === 'compra' ? 'info' : 'neutro'}>
+                  {seleccionada.tipo === 'compra' ? 'Compra' : 'Venta'}
+                </Badge>
+              </div>
+
+              <div className="drawer-datos">
+                <span>
+                  <strong>Fecha:</strong> {fechaHora(seleccionada.fecha)}
+                </span>
+                {seleccionada.tipo === 'compra' && (
+                  <span>
+                    <strong>Proveedor:</strong> {seleccionada.proveedorNombre}
+                  </span>
+                )}
+                {seleccionada.tipo === 'compra' && seleccionada.corrigeA !== undefined && (
+                  <span>
+                    <strong>Corrige a:</strong> Factura{' '}
+                    {numeroDocumento('compra', seleccionada.corrigeA)}
+                  </span>
+                )}
+                {seleccionada.tipo === 'compra' && seleccionada.reemplazadaPor !== undefined && (
+                  <span>
+                    <strong>Reemplazada por:</strong> Factura{' '}
+                    {numeroDocumento('compra', seleccionada.reemplazadaPor)}
+                  </span>
+                )}
+                {seleccionada.estado === 'anulada' && (
+                  <span>
+                    <strong>Motivo de anulación:</strong> {seleccionada.motivoAnulacion}
+                    {seleccionada.anuladoEn ? ` (${fechaHora(seleccionada.anuladoEn)})` : ''}
+                  </span>
+                )}
+              </div>
+
+              <div className="tabla-scroll">
+                <table className="tabla-generica">
+                  <thead>
+                    <tr>
+                      <th>Material</th>
+                      <th className="der">Libras</th>
+                      <th className="der">Precio</th>
+                      <th className="der">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filasDe(seleccionada).map((f, i) => (
+                      <tr key={i}>
+                        <td>{f.nombre}</td>
+                        <td className="der">
+                          {f.cantidad} {f.unidad}
+                        </td>
+                        <td className="der">{monto(f.precioCentavos)}</td>
+                        <td className="der">{monto(f.subtotalCentavos)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={3} className="der">
+                        <strong>Total</strong>
+                      </td>
+                      <td className="der">
+                        <strong>{monto(seleccionada.totalCentavos)}</strong>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div className="drawer-acciones">
+                {seleccionada.tipo === 'compra' && (
+                  <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
+                    <Icon name="imprimir" size={18} /> Reimprimir / PDF
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const nombreArchivo = `${seleccionada.tipo === 'compra' ? 'factura' : 'venta'}-${numeroDocumento(seleccionada.tipo, seleccionada.numero)}.csv`
+                    descargarComprobanteCsv(seleccionada, materiales, nombreArchivo)
+                    store.notify('Se descargó el Excel del comprobante.')
+                  }}
+                >
+                  <Icon name="descargar" size={18} /> Descargar Excel
+                </Button>
+              </div>
+            </div>
+
+            {seleccionada.estado === 'vigente' && (
+              <div className="drawer-pie">
+                {seleccionada.tipo === 'compra' && (
+                  <Button
+                    variant="primario"
+                    block
+                    onClick={() => {
+                      if (seleccionada.tipo === 'compra') {
+                        setCorrigiendo(seleccionada)
+                        setMotivoCorreccion('')
+                      }
+                    }}
+                  >
+                    Corregir
+                  </Button>
+                )}
+                <Button
+                  variant="peligro"
+                  block
+                  onClick={() => {
+                    setAnulando(seleccionada)
+                    setMotivo('')
+                  }}
+                >
+                  Anular {seleccionada.tipo === 'compra' ? 'factura' : 'venta'}
+                </Button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {anulando && (
+        <Modal
+          title={`Anular ${codigoDocumento(anulando)}`}
+          onClose={() => setAnulando(null)}
+          footer={
+            <>
+              <Button onClick={() => setAnulando(null)}>Cancelar</Button>
+              <Button
+                variant="peligro"
+                disabled={motivo.trim() === ''}
+                onClick={() => {
+                  const doc = anulando
+                  store.anularComprobante(doc.id, motivo.trim())
+                  store.notify(
+                    `${codigoDocumento(doc)} anulada: se revirtió su movimiento en el inventario.`,
+                  )
+                  setAnulando(null)
+                  setMotivo('')
+                }}
+              >
+                Anular factura
+              </Button>
+            </>
+          }
+        >
+          <p>
+            La factura no se borra: queda en el historial con la chapa «Anulada» y su
+            movimiento se revierte en el inventario.
+          </p>
+          <div className="form-fila">
+            <label htmlFor="motivo-anulacion">Motivo (obligatorio)</label>
+            <input
+              id="motivo-anulacion"
+              className="campo"
+              autoFocus
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Ej.: se eligió el proveedor equivocado"
+            />
+          </div>
+        </Modal>
+      )}
+
+      {corrigiendo && (
+        <Modal
+          title={`Corregir ${codigoDocumento(corrigiendo)}`}
+          onClose={() => setCorrigiendo(null)}
+          footer={
+            <>
+              <Button onClick={() => setCorrigiendo(null)}>Cancelar</Button>
+              <Button
+                variant="primario"
+                disabled={motivoCorreccion.trim() === ''}
+                onClick={() => {
+                  const doc = corrigiendo
+                  store.anularComprobante(doc.id, motivoCorreccion.trim())
+                  const draft = draftDesdeCompra(doc, materiales, precios)
+                  store.notify(`Corregí ${codigoDocumento(doc)}: revisá y emití la nueva.`)
+                  setCorrigiendo(null)
+                  setMotivoCorreccion('')
+                  onCorregir(draft)
+                }}
+              >
+                Anular y corregir
+              </Button>
+            </>
+          }
+        >
+          <p>
+            La factura {codigoDocumento(corrigiendo)} se anula con su motivo y se abre una
+            nueva con los mismos datos para que la ajustes. La nueva se emite como una
+            factura aparte, con su propio número.
+          </p>
+          <div className="form-fila">
+            <label htmlFor="motivo-correccion">Motivo (obligatorio)</label>
+            <input
+              id="motivo-correccion"
+              className="campo"
+              autoFocus
+              value={motivoCorreccion}
+              onChange={(e) => setMotivoCorreccion(e.target.value)}
+              placeholder="Ej.: precio equivocado"
+            />
+          </div>
+        </Modal>
+      )}
+
+      {verDocumento && (
+        <Modal
+          title={`${codigoDocumento(verDocumento)}${verDocumento.estado === 'anulada' ? ' — anulada' : ''}`}
+          onClose={() => setVerDocumento(null)}
+          ancho
+          footer={
+            <>
+              <Button onClick={() => setVerDocumento(null)}>Cerrar</Button>
+              <Button variant="primario" onClick={() => imprimirFactura()}>
+                <Icon name="imprimir" size={20} /> Imprimir / PDF
+              </Button>
+            </>
+          }
+        >
+          <HojaFactura
+            numero={verDocumento.numero}
+            fecha={verDocumento.fecha}
+            proveedorNombre={verDocumento.proveedorNombre}
+            filas={filasDe(verDocumento)}
+            totalCentavos={verDocumento.totalCentavos}
+            anulada={verDocumento.estado === 'anulada'}
+          />
+        </Modal>
+      )}
+    </>
+  )
+}

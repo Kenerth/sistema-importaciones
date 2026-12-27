@@ -1,0 +1,230 @@
+import { useState } from 'react'
+import type { Comprobante, ComprobanteCompra } from '../data/mock'
+import {
+  cantidadDeItemDraft,
+  draftACompraItems,
+  preciosCambiados,
+  type CompraDraft,
+} from '../state/draft'
+import { useStore } from '../state/store'
+import { materialPorId, totalCentavos } from '../lib/calc'
+import { monto, numeroDocumento } from '../lib/format'
+import { descargarComprobanteCsv } from '../lib/descargas'
+import { imprimirFactura } from '../lib/impresion'
+import { HojaFactura, type FilaHoja } from '../components/HojaFactura'
+import { Button, Icon, Modal } from '../components/ui'
+
+interface Props {
+  draft: CompraDraft
+  emitida: ComprobanteCompra | null
+  onVolver: () => void
+  onEmitida: (comprobante: ComprobanteCompra) => void
+  onNuevaCompra: () => void
+  onVerFactura: (comprobante: ComprobanteCompra) => void
+}
+
+export function VistaPreviaScreen({
+  draft,
+  emitida,
+  onVolver,
+  onEmitida,
+  onNuevaCompra,
+  onVerFactura,
+}: Props) {
+  const store = useStore()
+  const { materiales, proveedores } = store.state
+  const proveedor = proveedores.find((p) => p.id === draft.proveedorId)
+  const nombreProveedor = proveedor?.nombre ?? 'Cliente común'
+  const cambios = preciosCambiados(draft, materiales)
+  const [preguntando, setPreguntando] = useState(false)
+  const [fecha] = useState(() => new Date().toISOString())
+
+  const filas: FilaHoja[] = draft.items
+    .filter((it) => cantidadDeItemDraft(it) > 0)
+    .map((it) => {
+      const material = materialPorId(materiales, it.materialId)
+      const cantidad = cantidadDeItemDraft(it)
+      return {
+        nombre: material?.nombre ?? it.materialId,
+        cantidad,
+        unidad: material?.unidad ?? 'lb',
+        precioCentavos: it.precioCentavos,
+        subtotalCentavos: totalCentavos(cantidad, it.precioCentavos),
+      }
+    })
+  const total = filas.reduce((acc, f) => acc + f.subtotalCentavos, 0)
+  const numeroVisible = store.state.nextCompraNumero
+
+  function emitir(guardarEnLista: boolean) {
+    if (guardarEnLista && cambios.length > 0) {
+      store.guardarPrecios(
+        draft.proveedorId,
+        cambios.map((c) => ({ materialId: c.materialId, precioCentavos: c.a })),
+      )
+    }
+    const doc = store.agregarCompra({
+      proveedorId: draft.proveedorId,
+      proveedorNombre: nombreProveedor,
+      fecha,
+      items: draftACompraItems(draft),
+      ...(draft.corrigeA !== undefined ? { corrigeA: draft.corrigeA } : {}),
+    })
+    store.notify(`Factura ${numeroDocumento('compra', doc.numero)} emitida y agregada al inventario.`)
+    onEmitida(doc)
+  }
+
+  function manejarEmitir() {
+    if (cambios.length > 0) {
+      setPreguntando(true)
+      return
+    }
+    emitir(false)
+  }
+
+  function descargarExcel() {
+    const borrador: Comprobante = {
+      id: 'borrador',
+      numero: numeroVisible,
+      tipo: 'compra',
+      fecha,
+      proveedorId: draft.proveedorId,
+      proveedorNombre: nombreProveedor,
+      estado: 'vigente',
+      items: draftACompraItems(draft),
+      totalCentavos: total,
+    }
+    descargarComprobanteCsv(borrador, materiales, 'factura-borrador.csv')
+    store.notify('Se descargó el Excel del borrador.')
+  }
+
+  if (emitida) {
+    return (
+      <div className="hoja-wrap">
+        <section className="card exito no-imprimir" role="status">
+          <span className="exito-icono">
+            <Icon name="check" size={30} />
+          </span>
+          <h1 className="exito-titulo">
+            Factura {numeroDocumento('compra', emitida.numero)} emitida
+          </h1>
+          <p className="exito-texto">
+            Se agregó al inventario y quedó en el historial. Total pagado en efectivo:{' '}
+            <strong>{monto(emitida.totalCentavos)}</strong>.
+          </p>
+          <p className="exito-texto">
+            Se mandó a la impresora de voucher (simulado en la demo).
+          </p>
+          <div className="exito-acciones">
+            <Button variant="primario" onClick={() => imprimirFactura()}>
+              <Icon name="imprimir" size={20} /> Imprimir factura
+            </Button>
+            <Button
+              onClick={() =>
+                descargarComprobanteCsv(
+                  emitida,
+                  materiales,
+                  `factura-${numeroDocumento('compra', emitida.numero)}.csv`,
+                )
+              }
+            >
+              <Icon name="descargar" size={20} /> Descargar Excel
+            </Button>
+            <Button onClick={() => onVerFactura(emitida)}>Ver en Facturas</Button>
+            <Button onClick={onNuevaCompra}>Nueva compra</Button>
+          </div>
+        </section>
+
+        <HojaFactura
+          numero={emitida.numero}
+          fecha={emitida.fecha}
+          proveedorNombre={emitida.proveedorNombre}
+          filas={filas}
+          totalCentavos={emitida.totalCentavos}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="hoja-wrap">
+      <header className="page-head no-imprimir" style={{ width: '100%' }}>
+        <div>
+          <h1>Vista previa</h1>
+          <p className="sub">
+            Así se ve la factura. Todavía no se emitió: al emitir se le asigna el número{' '}
+            {numeroDocumento('compra', numeroVisible)} y entra al inventario.
+          </p>
+        </div>
+      </header>
+
+      <div className="hoja-acciones">
+        <Button onClick={onVolver}>
+          <Icon name="atras" size={20} /> Volver a editar
+        </Button>
+        <Button onClick={() => imprimirFactura()}>
+          <Icon name="imprimir" size={20} /> Descargar PDF
+        </Button>
+        <Button onClick={descargarExcel}>
+          <Icon name="descargar" size={20} /> Descargar Excel
+        </Button>
+        <Button variant="primario" size="lg" onClick={manejarEmitir}>
+          <Icon name="check" size={20} /> Emitir e imprimir
+        </Button>
+        <Button onClick={manejarEmitir}>Solo emitir</Button>
+      </div>
+
+      <HojaFactura
+        numero={null}
+        fecha={fecha}
+        proveedorNombre={nombreProveedor}
+        filas={filas}
+        totalCentavos={total}
+      />
+
+      {preguntando && (
+        <Modal
+          title="Se cambió un precio"
+          onClose={() => setPreguntando(false)}
+          footer={
+            <>
+              <Button
+                onClick={() => {
+                  setPreguntando(false)
+                  emitir(false)
+                }}
+              >
+                Solo esta factura
+              </Button>
+              <Button
+                variant="primario"
+                onClick={() => {
+                  setPreguntando(false)
+                  emitir(true)
+                }}
+              >
+                Guardar como precio del proveedor
+              </Button>
+            </>
+          }
+        >
+          <p>Estos precios no son los de la lista de {nombreProveedor}:</p>
+          <table className="tabla-generica">
+            <tbody>
+              {cambios.map((c) => (
+                <tr key={c.materialId}>
+                  <td>{c.nombre}</td>
+                  <td className="der">
+                    {c.de === null ? 'sin precio' : monto(c.de)} → <strong>{monto(c.a)}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="ayuda">
+            ¿Guardar estos precios para {nombreProveedor} en las próximas compras?
+          </p>
+        </Modal>
+      )}
+    </div>
+  )
+}
