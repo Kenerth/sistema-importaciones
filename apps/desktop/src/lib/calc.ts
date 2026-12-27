@@ -1,0 +1,216 @@
+import type {
+  Comprobante,
+  CompraItem,
+  Material,
+  Pesada,
+  Precio,
+  Unidad,
+  VentaItem,
+} from '../data/mock'
+import { codigoDocumento, numeroDocumento } from './format'
+
+/** 1 libra = 453.59237 gramos exactos (no 454). */
+export const GRAMOS_POR_LIBRA = 453.59237
+
+export function nuevoId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+  return Math.random().toString(36).slice(2, 12)
+}
+
+export function netoDePesada(p: Pesada): number {
+  return Math.max(0, Math.round(p.peso - p.tara))
+}
+
+export function cantidadDePesadas(pesadas: Pesada[]): number {
+  return pesadas.reduce((acc, p) => acc + netoDePesada(p), 0)
+}
+
+export function cantidadDeCompraItem(item: CompraItem): number {
+  return cantidadDePesadas(item.pesadas)
+}
+
+/** Total en centavos. Con cantidades enteras el resultado es exacto; si viniera
+ *  con decimales, redondea al centavo (half-up). */
+export function totalCentavos(cantidad: number, precioCentavos: number): number {
+  return Math.round(cantidad * precioCentavos)
+}
+
+export function aGramos(cantidad: number, unidad: Unidad): number {
+  return Math.round(unidad === 'lb' ? cantidad * GRAMOS_POR_LIBRA : cantidad * 1000)
+}
+
+export function deGramos(gramos: number, unidad: Unidad): number {
+  return unidad === 'lb' ? gramos / GRAMOS_POR_LIBRA : gramos / 1000
+}
+
+/** Precio que rige para un proveedor y un material: el propio del proveedor si existe,
+ *  si no el general. `null` cuando no hay ninguno. */
+export function precioEfectivo(precios: Precio[], proveedorId: string, materialId: string): number | null {
+  const propio = precios.find((p) => p.clienteId === proveedorId && p.materialId === materialId)
+  if (propio) return propio.precioCentavos
+  const general = precios.find((p) => p.clienteId === 'general' && p.materialId === materialId)
+  return general ? general.precioCentavos : null
+}
+
+export function materialPorId(materiales: Material[], id: string): Material | undefined {
+  return materiales.find((m) => m.id === id)
+}
+
+export function nombreMaterial(materiales: Material[], id: string): string {
+  return materialPorId(materiales, id)?.nombre ?? id
+}
+
+// ---------------------------------------------------------------------------
+// Inventario: libro de movimientos derivado de los comprobantes.
+// El stock NO es un contador: es la suma del libro.
+// ---------------------------------------------------------------------------
+
+export type ClaseMovimiento = 'compra' | 'venta' | 'anulacion-compra'
+
+export interface MovimientoInventario {
+  id: string
+  fecha: string
+  materialId: string
+  /** Firmado, en gramos: es lo que suma o resta el libro. */
+  gramos: number
+  /** Firmado, en la unidad del material, para mostrar. */
+  cantidad: number
+  unidad: Unidad
+  /** Saldo (en la unidad del material) después de este movimiento. */
+  saldo: number
+  clase: ClaseMovimiento
+  referencia: string
+  contraparte: string
+  motivo?: string
+}
+
+interface EventoLibro {
+  fecha: string
+  gramos: number
+  clase: ClaseMovimiento
+  referencia: string
+  contraparte: string
+  motivo?: string
+}
+
+/** Movimientos del material, del más nuevo al más viejo, con saldo acumulado. */
+export function movimientosDeMaterial(
+  comprobantes: Comprobante[],
+  materialId: string,
+  unidad: Unidad,
+): MovimientoInventario[] {
+  const eventos: EventoLibro[] = []
+
+  for (const c of comprobantes) {
+    if (c.tipo === 'compra') {
+      for (const item of c.items) {
+        if (item.materialId !== materialId) continue
+        const cantidad = cantidadDeCompraItem(item)
+        if (cantidad <= 0) continue
+        const gramos = aGramos(cantidad, unidad)
+        eventos.push({
+          fecha: c.fecha,
+          gramos,
+          clase: 'compra',
+          referencia: codigoDocumento(c),
+          contraparte: c.proveedorNombre,
+        })
+        if (c.estado === 'anulada') {
+          eventos.push({
+            fecha: c.anuladoEn ?? c.fecha,
+            gramos: -gramos,
+            clase: 'anulacion-compra',
+            referencia: codigoDocumento(c),
+            contraparte: c.proveedorNombre,
+            motivo: c.motivoAnulacion,
+          })
+        }
+      }
+    } else {
+      for (const item of c.items) {
+        if (item.materialId !== materialId) continue
+        if (item.cantidad <= 0) continue
+        eventos.push({
+          fecha: c.fecha,
+          gramos: -aGramos(item.cantidad, unidad),
+          clase: 'venta',
+          referencia: codigoDocumento(c),
+          contraparte: 'Venta de material',
+        })
+      }
+    }
+  }
+
+  eventos.sort((a, b) => a.fecha.localeCompare(b.fecha))
+
+  let saldoGramos = 0
+  const movimientos: MovimientoInventario[] = eventos.map((e, i) => {
+    saldoGramos += e.gramos
+    return {
+      id: `${materialId}-${i}`,
+      fecha: e.fecha,
+      materialId,
+      gramos: e.gramos,
+      cantidad: Math.round(deGramos(e.gramos, unidad)),
+      unidad,
+      saldo: Math.round(deGramos(saldoGramos, unidad)),
+      clase: e.clase,
+      referencia: e.referencia,
+      contraparte: e.contraparte,
+      motivo: e.motivo,
+    }
+  })
+
+  return movimientos.reverse()
+}
+
+/** Stock actual del material: suma del libro, en la unidad del material. */
+export function stockDeMaterial(comprobantes: Comprobante[], materialId: string, unidad: Unidad): number {
+  const movimientos = movimientosDeMaterial(comprobantes, materialId, unidad)
+  const gramos = movimientos.reduce((acc, m) => acc + m.gramos, 0)
+  return Math.round(deGramos(gramos, unidad))
+}
+
+/** Centavos invertidos en compras vigentes dentro de un rango de fechas [desde, hasta). */
+export function invertidoEnRango(comprobantes: Comprobante[], desde: string, hasta: string): number {
+  return comprobantes
+    .filter((c) => c.tipo === 'compra' && c.estado === 'vigente' && c.fecha >= desde && c.fecha < hasta)
+    .reduce((acc, c) => acc + c.totalCentavos, 0)
+}
+
+/** Ventas registradas dentro de un rango de fechas [desde, hasta). */
+export function ventasEnRango(comprobantes: Comprobante[], desde: string, hasta: string): number {
+  return comprobantes
+    .filter((c) => c.tipo === 'venta' && c.fecha >= desde && c.fecha < hasta)
+    .reduce((acc, c) => acc + c.totalCentavos, 0)
+}
+
+/** Gramos comprados (vigentes) de un material dentro de un rango. */
+export function gramosCompradosEnRango(
+  comprobantes: Comprobante[],
+  materialId: string,
+  unidad: Unidad,
+  desde: string,
+  hasta: string,
+): number {
+  let gramos = 0
+  for (const c of comprobantes) {
+    if (c.tipo !== 'compra' || c.estado !== 'vigente') continue
+    if (c.fecha < desde || c.fecha >= hasta) continue
+    for (const item of c.items) {
+      if (item.materialId !== materialId) continue
+      gramos += aGramos(cantidadDeCompraItem(item), unidad)
+    }
+  }
+  return gramos
+}
+
+export function redondearUnidad(gramos: number, unidad: Unidad): number {
+  return Math.round(deGramos(gramos, unidad))
+}
+
+export function etiquetaVenta(numero: number): string {
+  return `Venta ${numeroDocumento('venta', numero)}`
+}
+
+export type { CompraItem, VentaItem }

@@ -1,0 +1,9 @@
+{
+  "name": "sistema-importaciones",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @sistema/desktop dev",
+    "build": "pnpm --filter @sistema/desktop build",
+    "typecheck": "pnpm --filter @sistema/desktop typecheck"
+  }
+}
