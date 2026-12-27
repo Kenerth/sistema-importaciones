@@ -16,13 +16,13 @@ import { Button } from '../components/ui'
 
 export function VentasScreen() {
   const store = useStore()
-  const { materiales, comprobantes } = store.state
+  const { materiales, comprobantes, ajustes } = store.state
   const [materialId, setMaterialId] = useState(materiales[0].id)
   const [cantidad, setCantidad] = useState(0)
   const [textoPrecio, setTextoPrecio] = useState('')
 
   const material = materialPorId(materiales, materialId) ?? materiales[0]
-  const stock = stockDeMaterial(comprobantes, materialId, material.unidad)
+  const stock = stockDeMaterial(comprobantes, materialId, material.unidad, ajustes)
   const precioCentavos = parsearPrecio(textoPrecio)
   const total = totalCentavos(cantidad, precioCentavos)
   const excede = cantidad > stock

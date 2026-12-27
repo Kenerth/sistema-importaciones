@@ -18,6 +18,8 @@ import { Button, Icon, Modal } from '../components/ui'
 interface Props {
   draft: CompraDraft
   emitida: ComprobanteCompra | null
+  /** Verdadero dentro de CrisMetal: numeración T- y pago a cuenta de la sucursal. */
+  sucursal?: boolean
   onVolver: () => void
   onEmitida: (comprobante: ComprobanteCompra) => void
   onCerrarPestana: () => void
@@ -27,6 +29,7 @@ interface Props {
 export function VistaPreviaScreen({
   draft,
   emitida,
+  sucursal = false,
   onVolver,
   onEmitida,
   onCerrarPestana,
@@ -72,10 +75,14 @@ export function VistaPreviaScreen({
 
   const filas = emitida ? filasDesdeEmitida(emitida) : filasDesdeDraft()
   const total = emitida ? emitida.totalCentavos : filas.reduce((acc, f) => acc + f.subtotalCentavos, 0)
-  const numeroVisible = store.state.nextCompraNumero
+  const numeroVisible = sucursal ? store.state.nextCompraSucursalNumero : store.state.nextCompraNumero
+  const numeroTexto = (numero: number | null) =>
+    numero === null
+      ? 'BORRADOR'
+      : `N° ${numeroDocumento('compra', numero, sucursal ? 'sucursal' : undefined)}`
 
   const saldoCliente = saldoAnticipo(store.state.anticipos, draft.proveedorId)
-  const aplicadoDraft = anticipoAplicable(draft, saldoCliente)
+  const aplicadoDraft = sucursal ? 0 : anticipoAplicable(draft, saldoCliente)
   const anticipoMostrado = emitida ? (emitida.anticipoAplicadoCentavos ?? 0) : aplicadoDraft
 
   function emitir(guardarEnLista: boolean) {
@@ -91,9 +98,10 @@ export function VistaPreviaScreen({
       fecha,
       items: draftACompraItems(draft),
       ...(draft.corrigeA !== undefined ? { corrigeA: draft.corrigeA } : {}),
+      ...(sucursal ? { origen: 'sucursal' as const } : {}),
       ...(aplicadoDraft > 0 ? { anticipoAplicadoCentavos: aplicadoDraft } : {}),
     })
-    store.notify(`Factura ${numeroDocumento('compra', doc.numero)} emitida y agregada al inventario.`)
+    store.notify(`Factura ${numeroDocumento('compra', doc.numero, doc.origen)} emitida y agregada al inventario.`)
     onEmitida(doc)
   }
 
@@ -122,7 +130,7 @@ export function VistaPreviaScreen({
   }
 
   if (emitida) {
-    const conAnticipo = (emitida.anticipoAplicadoCentavos ?? 0) > 0
+    const conAnticipo = !sucursal && (emitida.anticipoAplicadoCentavos ?? 0) > 0
     return (
       <div className="hoja-wrap">
         <section className="card exito no-imprimir" role="status">
@@ -130,11 +138,16 @@ export function VistaPreviaScreen({
             <Icon name="check" size={30} />
           </span>
           <h1 className="exito-titulo">
-            Factura {numeroDocumento('compra', emitida.numero)} emitida
+            {sucursal ? 'Compra de sucursal ' : 'Factura '}
+            {numeroDocumento('compra', emitida.numero, emitida.origen)} emitida
           </h1>
           <p className="exito-texto">
             Se agregó al inventario y quedó en el historial.{' '}
-            {conAnticipo ? (
+            {sucursal ? (
+              <>
+                Total a cuenta de la sucursal: <strong>{monto(emitida.totalCentavos)}</strong>.
+              </>
+            ) : conAnticipo ? (
               <>
                 Pagado: <strong>{monto(emitida.anticipoAplicadoCentavos ?? 0)}</strong> con
                 anticipo +{' '}
@@ -162,7 +175,7 @@ export function VistaPreviaScreen({
                 descargarComprobanteCsv(
                   emitida,
                   materiales,
-                  `factura-${numeroDocumento('compra', emitida.numero)}.csv`,
+                  `factura-${numeroDocumento('compra', emitida.numero, emitida.origen)}.csv`,
                 )
               }
             >
@@ -175,11 +188,13 @@ export function VistaPreviaScreen({
 
         <HojaFactura
           numero={emitida.numero}
+          numeroTexto={numeroTexto(emitida.numero)}
           fecha={emitida.fecha}
           proveedorNombre={emitida.proveedorNombre}
           filas={filas}
           totalCentavos={emitida.totalCentavos}
-          anticipoAplicadoCentavos={anticipoMostrado}
+          anticipoAplicadoCentavos={sucursal ? 0 : anticipoMostrado}
+          pagoTexto={sucursal ? 'a cuenta de la sucursal' : undefined}
         />
       </div>
     )
@@ -192,7 +207,8 @@ export function VistaPreviaScreen({
           <h1>Vista previa</h1>
           <p className="sub">
             Así se ve la factura. Todavía no se emitió: al emitir se le asigna el número{' '}
-            {numeroDocumento('compra', numeroVisible)} y entra al inventario.
+            {numeroDocumento('compra', numeroVisible, sucursal ? 'sucursal' : undefined)} y entra al
+            inventario.
           </p>
         </div>
       </header>
@@ -215,11 +231,13 @@ export function VistaPreviaScreen({
 
       <HojaFactura
         numero={null}
+        numeroTexto={numeroTexto(null)}
         fecha={fecha}
         proveedorNombre={nombreProveedor}
         filas={filas}
         totalCentavos={total}
-        anticipoAplicadoCentavos={anticipoMostrado}
+        anticipoAplicadoCentavos={sucursal ? 0 : anticipoMostrado}
+        pagoTexto={sucursal ? 'a cuenta de la sucursal' : undefined}
       />
 
       {preguntando && (

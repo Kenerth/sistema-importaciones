@@ -24,8 +24,9 @@ export function ClientesScreen() {
   const [textoAnticipo, setTextoAnticipo] = useState('')
   const [notaAnticipo, setNotaAnticipo] = useState('')
 
-  const proveedor = proveedores.find((p) => p.id === seleccionado) ?? proveedores[0]
-  const filtrados = proveedores.filter((p) =>
+  const clientes = proveedores.filter((p) => !p.esSucursal)
+  const proveedor = clientes.find((p) => p.id === seleccionado) ?? clientes[0]
+  const filtrados = clientes.filter((p) =>
     p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()),
   )
 
@@ -192,11 +193,13 @@ export function ClientesScreen() {
                     <td>
                       {mv.tipo === 'entrega'
                         ? 'Anticipo entregado'
-                        : `Aplicado a la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
+                        : mv.tipo === 'reverso'
+                          ? `Devuelto por anulación de la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`
+                          : `Aplicado a la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
                       {mv.nota ? ` · ${mv.nota}` : ''}
                     </td>
-                    <td className={`der${mv.tipo === 'entrega' ? ' monto-positivo' : ''}`}>
-                      {mv.tipo === 'entrega' ? '+' : '−'}
+                    <td className={`der${mv.tipo === 'aplicacion' ? '' : ' monto-positivo'}`}>
+                      {mv.tipo === 'aplicacion' ? '−' : '+'}
                       {monto(mv.montoCentavos)}
                     </td>
                   </tr>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import type { Comprobante } from '../data/mock'
 import { useStore } from '../state/store'
 import {
+  SUCURSAL_ID,
   cantidadDeCompraItem,
   gramosCompradosEnRango,
   invertidoEnRango,
@@ -11,27 +13,77 @@ import {
   ventasEnRango,
 } from '../lib/calc'
 import { entero, monto } from '../lib/format'
-import { Icon } from '../components/ui'
+import { Button, Icon } from '../components/ui'
 
-type Lapso = 'dia' | 'semana' | 'dosSemanas' | 'mes'
+type Lapso = 'dia' | 'semana' | 'dosSemanas' | 'tresSemanas' | 'mes'
 
 const LAPSOS: Array<{ id: Lapso; etiqueta: string; dias: number }> = [
   { id: 'dia', etiqueta: '1 día', dias: 1 },
   { id: 'semana', etiqueta: '1 semana', dias: 7 },
   { id: 'dosSemanas', etiqueta: '2 semanas', dias: 14 },
+  { id: 'tresSemanas', etiqueta: '3 semanas', dias: 21 },
   { id: 'mes', etiqueta: '1 mes', dias: 30 },
 ]
 
-export function ReportesScreen() {
+const MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+]
+
+const DIA_MS = 24 * 60 * 60 * 1000
+
+function claveMes(fecha: Date): string {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`
+}
+
+function etiquetaMes(clave: string): string {
+  const [anio, mes] = clave.split('-')
+  return `${MESES[Number(mes) - 1]} ${anio}`
+}
+
+/** Todos los meses con datos, del más nuevo al más viejo. */
+function mesesDisponibles(comprobantes: Comprobante[]): string[] {
+  if (comprobantes.length === 0) return []
+  const marcas = comprobantes.map((c) => new Date(c.fecha).getTime())
+  const masViejo = new Date(Math.min(...marcas))
+  const hoy = new Date()
+  const lista: string[] = []
+  const cursor = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
+  const fin = new Date(masViejo.getFullYear(), masViejo.getMonth(), 1)
+  while (cursor.getTime() >= fin.getTime()) {
+    lista.push(claveMes(cursor))
+    cursor.setMonth(cursor.getMonth() - 1)
+  }
+  return lista
+}
+
+export function ReportesScreen({ onAbrirCrisMetal }: { onAbrirCrisMetal: () => void }) {
   const store = useStore()
-  const { materiales, proveedores, precios, comprobantes } = store.state
+  const { materiales, proveedores, precios, comprobantes, ajustes } = store.state
   const [lapso, setLapso] = useState<Lapso>('semana')
+  const [mes, setMes] = useState('')
   const [filtroMaterial, setFiltroMaterial] = useState('')
 
-  const dias = LAPSOS.find((l) => l.id === lapso)?.dias ?? 7
-  const ahora = Date.now()
-  const desde = new Date(ahora - dias * 24 * 60 * 60 * 1000).toISOString()
-  const hasta = new Date(ahora + 60000).toISOString()
+  const clientes = proveedores.filter((p) => !p.esSucursal)
+  const meses = mesesDisponibles(comprobantes)
+
+  let desde: string
+  let hasta: string
+  let descripcionLapso: string
+  if (mes !== '') {
+    const [anioStr, mesStr] = mes.split('-')
+    const anio = Number(anioStr)
+    const mesNum = Number(mesStr)
+    desde = new Date(anio, mesNum - 1, 1).toISOString()
+    hasta = new Date(anio, mesNum, 1).toISOString()
+    descripcionLapso = `Mes de ${etiquetaMes(mes)}`
+  } else {
+    const elegido = LAPSOS.find((l) => l.id === lapso) ?? LAPSOS[1]
+    const ahora = Date.now()
+    desde = new Date(ahora - elegido.dias * DIA_MS).toISOString()
+    hasta = new Date(ahora + 60000).toISOString()
+    descripcionLapso = `Últimos ${elegido.etiqueta}`
+  }
 
   const invertido = invertidoEnRango(comprobantes, desde, hasta)
   const vendido = ventasEnRango(comprobantes, desde, hasta)
@@ -85,18 +137,40 @@ export function ReportesScreen() {
         </div>
       </header>
 
-      <div className="segmentado" role="group" aria-label="Lapso del reporte">
-        {LAPSOS.map((l) => (
-          <button
-            key={l.id}
-            className={l.id === lapso ? 'activo' : ''}
-            aria-pressed={l.id === lapso}
-            onClick={() => setLapso(l.id)}
+      <div className="filtros-reporte">
+        <div className="segmentado" role="group" aria-label="Lapso del reporte">
+          {LAPSOS.map((l) => (
+            <button
+              key={l.id}
+              className={mes === '' && l.id === lapso ? 'activo' : ''}
+              aria-pressed={mes === '' && l.id === lapso}
+              onClick={() => {
+                setMes('')
+                setLapso(l.id)
+              }}
+            >
+              {l.etiqueta}
+            </button>
+          ))}
+        </div>
+        <div className="form-fila selector-mes">
+          <label htmlFor="reporte-mes">O por mes</label>
+          <select
+            id="reporte-mes"
+            className="campo"
+            value={mes}
+            onChange={(e) => setMes(e.target.value)}
           >
-            {l.etiqueta}
-          </button>
-        ))}
+            <option value="">— elegir un mes —</option>
+            {meses.map((m) => (
+              <option key={m} value={m}>
+                {etiquetaMes(m)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+      <p className="ayuda lapso-actual">{descripcionLapso}</p>
 
       <div className="kpis">
         <div className="card kpi">
@@ -163,7 +237,7 @@ export function ReportesScreen() {
               </thead>
               <tbody>
                 {materiales.map((m) => {
-                  const stock = stockDeMaterial(comprobantes, m.id, m.unidad)
+                  const stock = stockDeMaterial(comprobantes, m.id, m.unidad, ajustes)
                   return (
                     <tr key={m.id}>
                       <td>{m.nombre}</td>
@@ -203,7 +277,7 @@ export function ReportesScreen() {
         )}
       </section>
 
-      <section className="card bloque">
+      <section className="card bloque" style={{ marginBottom: 18 }}>
         <h2>Precios por proveedor</h2>
         <div className="form-fila filtro-matriz">
           <label htmlFor="filtro-material">Filtrar por material</label>
@@ -226,14 +300,14 @@ export function ReportesScreen() {
             <thead>
               <tr>
                 <th>Material</th>
-                {proveedores.map((p) => (
+                {clientes.map((p) => (
                   <th key={p.id}>{p.nombre}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filasMatriz.map((m) => {
-                const valores = proveedores.map((p) => ({
+                const valores = clientes.map((p) => ({
                   proveedor: p,
                   valor: precioEfectivo(precios, p.id, m.id),
                 }))
@@ -264,7 +338,64 @@ export function ReportesScreen() {
         </div>
         <p className="matriz-pie">
           La estrella marca el precio más alto de cada material: el proveedor que mejor paga.
+          La sucursal CrisMetal no entra en esta matriz.
         </p>
+      </section>
+
+      <section className="card bloque" style={{ marginBottom: 18 }}>
+        <h2>Precios de la sucursal (CrisMetal · Tipitapa)</h2>
+        <p className="ayuda">
+          Aparte de los clientes: la sucursal tiene siempre sus propios precios, por eso no
+          compite en la matriz de arriba.
+        </p>
+        <div className="tabla-scroll">
+          <table className="tabla-generica">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th className="der">Precio de la sucursal</th>
+                <th className="der">Mejor precio de cliente</th>
+              </tr>
+            </thead>
+            <tbody>
+              {materiales.map((m) => {
+                const precioSucursal = precioEfectivo(precios, SUCURSAL_ID, m.id)
+                const mejorCliente = Math.max(
+                  ...clientes.map((p) => precioEfectivo(precios, p.id, m.id) ?? -1),
+                )
+                return (
+                  <tr key={m.id}>
+                    <td>{m.nombre}</td>
+                    <td className="der">
+                      {precioSucursal === null ? (
+                        <span className="vacio">—</span>
+                      ) : (
+                        <strong>{monto(precioSucursal)}</strong>
+                      )}
+                    </td>
+                    <td className="der">
+                      {mejorCliente > 0 ? monto(mejorCliente) : <span className="vacio">—</span>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card bloque cris-metal-card">
+        <div>
+          <h2>CrisMetal</h2>
+          <p className="ayuda">
+            Sub-acopio de la empresa (Tipitapa). Todos los días le trae a la empresa principal el
+            material que compró. Tiene su control aparte: compras, facturas e inventario propios,
+            con su anticipo diario.
+          </p>
+        </div>
+        <Button variant="primario" size="lg" onClick={onAbrirCrisMetal}>
+          <Icon name="compra" size={20} /> Abrir CrisMetal
+        </Button>
       </section>
     </>
   )

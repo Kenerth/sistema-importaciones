@@ -1893,3 +1893,139 @@ th.col-tot {
     display: none !important;
   }
 }
+
+/* ---------------------------------------------- Inventario: promedio y alta */
+
+.selector-fijo {
+  cursor: default;
+  background: var(--surface-2);
+}
+
+.promedio-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.promedio-cabecera h2 {
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.segmentado-chico button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------- Reportes: mes y sucursal */
+
+.filtros-reporte {
+  display: flex;
+  gap: 18px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.filtros-reporte .segmentado {
+  margin-bottom: 0;
+}
+
+.selector-mes {
+  min-width: 230px;
+  max-width: 300px;
+}
+
+.lapso-actual {
+  margin-bottom: 14px;
+}
+
+.cris-metal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  border-left: 6px solid var(--primary);
+}
+
+.cris-metal-card > div {
+  max-width: 780px;
+}
+
+.cris-metal-card h2 {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+
+/* ------------------------------------------------------------- CrisMetal */
+
+.cuenta-sucursal {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  margin-bottom: 12px;
+}
+
+.cuenta-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 150px;
+}
+
+.cuenta-dato strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta-saldo {
+  margin-left: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cuenta-movimientos {
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+}
+
+.cuenta-movimientos summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 4px 0;
+}
+
+.subtabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.subtabs button {
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 10px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 19px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.subtabs button.activo {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}

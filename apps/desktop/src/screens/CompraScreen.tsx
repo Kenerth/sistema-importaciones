@@ -24,14 +24,17 @@ interface Props {
   draft: CompraDraft
   onDraft: (draft: CompraDraft) => void
   onVistaPrevia: () => void
+  /** Verdadero dentro de CrisMetal: proveedor fijo Tipitapa, sin selector. */
+  sucursal?: boolean
 }
 
-export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
+export function CompraScreen({ draft, onDraft, onVistaPrevia, sucursal = false }: Props) {
   const store = useStore()
   const { materiales, proveedores, precios } = store.state
   const ahora = useReloj()
 
   const proveedor = proveedores.find((p) => p.id === draft.proveedorId) ?? proveedores[0]
+  const proveedoresCliente = proveedores.filter((p) => !p.esSucursal)
 
   const [selectorAbierto, setSelectorAbierto] = useState(false)
   const [busquedaProveedor, setBusquedaProveedor] = useState('')
@@ -53,22 +56,28 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
     Math.min(draft.anticipoAplicadoCentavos, total, saldoCliente),
   )
 
-  const proveedoresFiltrados = proveedores.filter((p) =>
+  const proveedoresFiltrados = proveedoresCliente.filter((p) =>
     p.nombre.toLowerCase().includes(busquedaProveedor.trim().toLowerCase()),
   )
 
   function itemDe(materialId: string): DraftItem {
-    return (
-      draft.items.find((i) => i.materialId === materialId) ?? {
-        materialId,
-        precioCentavos: 0,
-        precioListaCentavos: null,
-        pesadas: [],
-      }
-    )
+    const existente = draft.items.find((i) => i.materialId === materialId)
+    if (existente) return existente
+    const precio = precioEfectivo(precios, draft.proveedorId, materialId)
+    return {
+      materialId,
+      precioCentavos: precio ?? 0,
+      precioListaCentavos: precio,
+      pesadas: [],
+    }
   }
 
   function actualizarItem(materialId: string, fn: (item: DraftItem) => DraftItem) {
+    const existe = draft.items.some((it) => it.materialId === materialId)
+    if (!existe) {
+      onDraft({ ...draft, items: [...draft.items, fn(itemDe(materialId))] })
+      return
+    }
     onDraft({
       ...draft,
       items: draft.items.map((it) => (it.materialId === materialId ? fn(it) : it)),
@@ -80,9 +89,14 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
       onDraft({ ...draft, abierto: null })
       return
     }
-    const item = itemDe(materialId)
+    const existente = draft.items.find((i) => i.materialId === materialId)
     let items = draft.items
-    if (item.pesadas.length === 0) {
+    if (!existente) {
+      items = [
+        ...draft.items,
+        { ...itemDe(materialId), pesadas: [{ id: nuevoId(), peso: 0, tara: 0 }] },
+      ]
+    } else if (existente.pesadas.length === 0) {
       // Peso y tara arrancan vacíos: la tara la escribe la persona.
       items = draft.items.map((it) =>
         it.materialId === materialId
@@ -170,28 +184,38 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia }: Props) {
       )}
 
       <section className="card proveedor-card">
-        <div className="proveedor-texto">
-          <span className="etiqueta">Proveedor</span>
-          <button
-            className="selector-proveedor"
-            onClick={() => setSelectorAbierto(true)}
-            aria-haspopup="dialog"
-          >
-            <span>{proveedor.nombre}</span>
-            <Icon name="chevronAbajo" />
-          </button>
-          <span className="ayuda">
-            {proveedor.esGeneral || !tienePreciosPropios
-              ? 'Precios generales'
-              : 'Precios propios del proveedor'}
-          </span>
-        </div>
-        <Button onClick={() => setNuevoAbierto(true)}>
-          <Icon name="mas" size={20} /> Nuevo proveedor
-        </Button>
+        {sucursal ? (
+          <div className="proveedor-texto">
+            <span className="etiqueta">Proveedor</span>
+            <span className="selector-proveedor selector-fijo">Tipitapa</span>
+            <span className="ayuda">Sucursal CrisMetal — precios propios de la sucursal</span>
+          </div>
+        ) : (
+          <>
+            <div className="proveedor-texto">
+              <span className="etiqueta">Proveedor</span>
+              <button
+                className="selector-proveedor"
+                onClick={() => setSelectorAbierto(true)}
+                aria-haspopup="dialog"
+              >
+                <span>{proveedor.nombre}</span>
+                <Icon name="chevronAbajo" />
+              </button>
+              <span className="ayuda">
+                {proveedor.esGeneral || !tienePreciosPropios
+                  ? 'Precios generales'
+                  : 'Precios propios del proveedor'}
+              </span>
+            </div>
+            <Button onClick={() => setNuevoAbierto(true)}>
+              <Icon name="mas" size={20} /> Nuevo proveedor
+            </Button>
+          </>
+        )}
       </section>
 
-      {saldoCliente > 0 && (
+      {!sucursal && saldoCliente > 0 && (
         <section className="card anticipo-strip" aria-label="Anticipo del proveedor">
           <div className="anticipo-info">
             <span className="etiqueta">Anticipo de {proveedor.nombre}</span>

@@ -2,6 +2,7 @@ import type {
   Comprobante,
   CompraItem,
   Material,
+  MovimientoAjuste,
   MovimientoAnticipo,
   Pesada,
   Precio,
@@ -12,6 +13,9 @@ import { codigoDocumento, numeroDocumento } from './format'
 
 /** 1 libra = 453.59237 gramos exactos (no 454). */
 export const GRAMOS_POR_LIBRA = 453.59237
+
+/** Id del proveedor-especial que representa a la sucursal (CrisMetal / Tipitapa). */
+export const SUCURSAL_ID = 'sucursal'
 
 export function nuevoId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
@@ -45,10 +49,12 @@ export function deGramos(gramos: number, unidad: Unidad): number {
 }
 
 /** Precio que rige para un proveedor y un material: el propio del proveedor si existe,
- *  si no el general. `null` cuando no hay ninguno. */
+ *  si no el general. La sucursal no hereda la lista general: tiene la suya.
+ *  `null` cuando no hay ninguno. */
 export function precioEfectivo(precios: Precio[], proveedorId: string, materialId: string): number | null {
   const propio = precios.find((p) => p.clienteId === proveedorId && p.materialId === materialId)
   if (propio) return propio.precioCentavos
+  if (proveedorId === SUCURSAL_ID) return null
   const general = precios.find((p) => p.clienteId === 'general' && p.materialId === materialId)
   return general ? general.precioCentavos : null
 }
@@ -57,12 +63,13 @@ export function materialPorId(materiales: Material[], id: string): Material | un
   return materiales.find((m) => m.id === id)
 }
 
-/** Saldo de anticipo del cliente: entregas menos lo aplicado en facturas. */
+/** Saldo de anticipo: entregas + reversos (anulaciones) − lo aplicado en facturas.
+ *  Positivo = dinero entregado pendiente de material; negativo (en la sucursal) = a favor. */
 export function saldoAnticipo(anticipos: MovimientoAnticipo[], clienteId: string): number {
   let saldo = 0
   for (const a of anticipos) {
     if (a.clienteId !== clienteId) continue
-    saldo += a.tipo === 'entrega' ? a.montoCentavos : -a.montoCentavos
+    saldo += a.tipo === 'aplicacion' ? -a.montoCentavos : a.montoCentavos
   }
   return saldo
 }
@@ -85,7 +92,7 @@ export function nombreMaterial(materiales: Material[], id: string): string {
 // El stock NO es un contador: es la suma del libro.
 // ---------------------------------------------------------------------------
 
-export type ClaseMovimiento = 'compra' | 'venta' | 'anulacion-compra'
+export type ClaseMovimiento = 'compra' | 'venta' | 'anulacion-compra' | 'inicial'
 
 export interface MovimientoInventario {
   id: string
@@ -113,13 +120,27 @@ interface EventoLibro {
   motivo?: string
 }
 
-/** Movimientos del material, del más nuevo al más viejo, con saldo acumulado. */
+/** Movimientos del material, del más nuevo al más viejo, con saldo acumulado.
+ *  `ajustes` son los movimientos que no salen de un comprobante (inventario inicial). */
 export function movimientosDeMaterial(
   comprobantes: Comprobante[],
   materialId: string,
   unidad: Unidad,
+  ajustes: MovimientoAjuste[] = [],
 ): MovimientoInventario[] {
   const eventos: EventoLibro[] = []
+
+  for (const ajuste of ajustes) {
+    if (ajuste.materialId !== materialId || ajuste.cantidadGramos === 0) continue
+    eventos.push({
+      fecha: ajuste.fecha,
+      gramos: ajuste.cantidadGramos,
+      clase: 'inicial',
+      referencia: 'Inventario inicial',
+      contraparte: '',
+      motivo: ajuste.nota,
+    })
+  }
 
   for (const c of comprobantes) {
     if (c.tipo === 'compra') {
@@ -185,10 +206,45 @@ export function movimientosDeMaterial(
 }
 
 /** Stock actual del material: suma del libro, en la unidad del material. */
-export function stockDeMaterial(comprobantes: Comprobante[], materialId: string, unidad: Unidad): number {
-  const movimientos = movimientosDeMaterial(comprobantes, materialId, unidad)
+export function stockDeMaterial(
+  comprobantes: Comprobante[],
+  materialId: string,
+  unidad: Unidad,
+  ajustes: MovimientoAjuste[] = [],
+): number {
+  const movimientos = movimientosDeMaterial(comprobantes, materialId, unidad, ajustes)
   const gramos = movimientos.reduce((acc, m) => acc + m.gramos, 0)
   return Math.round(deGramos(gramos, unidad))
+}
+
+/** Promedio ponderado de lo pagado en compras de la empresa en un rango.
+ *  Excluye la sucursal (CrisMetal) y las facturas anuladas. */
+export function promedioCompraEnRango(
+  comprobantes: Comprobante[],
+  materialId: string,
+  unidad: Unidad,
+  desde: string,
+  hasta: string,
+): { precioCentavos: number | null; cantidad: number; invertidoCentavos: number } {
+  let cantidadTotal = 0
+  let invertido = 0
+  for (const c of comprobantes) {
+    if (c.tipo !== 'compra' || c.estado !== 'vigente' || c.origen === 'sucursal') continue
+    if (c.fecha < desde || c.fecha >= hasta) continue
+    for (const item of c.items) {
+      if (item.materialId !== materialId) continue
+      const cantidad = cantidadDeCompraItem(item)
+      if (cantidad <= 0) continue
+      cantidadTotal += aGramos(cantidad, unidad)
+      invertido += totalCentavos(cantidad, item.precioCentavos)
+    }
+  }
+  const cantidad = Math.round(deGramos(cantidadTotal, unidad))
+  return {
+    precioCentavos: cantidad > 0 ? Math.round(invertido / cantidad) : null,
+    cantidad,
+    invertidoCentavos: invertido,
+  }
 }
 
 /** Centavos invertidos en compras vigentes dentro de un rango de fechas [desde, hasta). */

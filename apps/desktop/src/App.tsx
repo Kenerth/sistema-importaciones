@@ -8,9 +8,10 @@ import { ClientesScreen } from './screens/ClientesScreen'
 import { InventarioScreen } from './screens/InventarioScreen'
 import { VentasScreen } from './screens/VentasScreen'
 import { ReportesScreen } from './screens/ReportesScreen'
+import { CrisMetalScreen } from './screens/CrisMetalScreen'
 import { Icon, type IconName } from './components/ui'
 
-type Pantalla = 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'
+type Pantalla = 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes' | 'crismetal'
 
 interface Ruta {
   pantalla: Pantalla
@@ -35,6 +36,7 @@ function parsearHash(): Ruta {
   if (pantalla === 'inventario') return { pantalla: 'inventario', materialId: arg || undefined }
   if (pantalla === 'ventas') return { pantalla: 'ventas' }
   if (pantalla === 'reportes') return { pantalla: 'reportes' }
+  if (pantalla === 'crismetal') return { pantalla: 'crismetal' }
   return { pantalla: 'compra' }
 }
 
@@ -116,17 +118,22 @@ export default function App() {
           </span>
         </div>
         <nav className="sidebar-nav" aria-label="Secciones">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item${ruta.pantalla === item.id ? ' activo' : ''}`}
-              aria-current={ruta.pantalla === item.id ? 'page' : undefined}
-              onClick={() => setRuta({ pantalla: item.id })}
-            >
-              <Icon name={item.icono} />
-              {item.etiqueta}
-            </button>
-          ))}
+          {NAV.map((item) => {
+            const activo =
+              ruta.pantalla === item.id ||
+              (item.id === 'reportes' && ruta.pantalla === 'crismetal')
+            return (
+              <button
+                key={item.id}
+                className={`nav-item${activo ? ' activo' : ''}`}
+                aria-current={activo ? 'page' : undefined}
+                onClick={() => setRuta({ pantalla: item.id })}
+              >
+                <Icon name={item.icono} />
+                {item.etiqueta}
+              </button>
+            )
+          })}
         </nav>
       </aside>
 
@@ -157,7 +164,13 @@ export default function App() {
 
         {ruta.pantalla === 'ventas' && <VentasScreen />}
 
-        {ruta.pantalla === 'reportes' && <ReportesScreen />}
+        {ruta.pantalla === 'reportes' && (
+          <ReportesScreen onAbrirCrisMetal={() => setRuta({ pantalla: 'crismetal' })} />
+        )}
+
+        {ruta.pantalla === 'crismetal' && (
+          <CrisMetalScreen onVolver={() => setRuta({ pantalla: 'reportes' })} />
+        )}
       </main>
 
       {store.toast && (

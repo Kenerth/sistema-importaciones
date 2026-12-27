@@ -18,6 +18,8 @@ import { Badge, Button, Icon, Modal } from '../components/ui'
 interface Props {
   buscarInicial?: string
   onCorregir: (draft: CompraDraft) => void
+  /** Verdadero dentro de CrisMetal: lista solo las compras de la sucursal (serie T-). */
+  soloSucursal?: boolean
 }
 
 function draftDesdeCompra(
@@ -51,9 +53,13 @@ function draftDesdeCompra(
   }
 }
 
-export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
+export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false }: Props) {
   const store = useStore()
-  const { materiales, comprobantes, precios } = store.state
+  const { materiales, precios } = store.state
+  const esDeSucursal = (c: Comprobante) => c.tipo === 'compra' && c.origen === 'sucursal'
+  const base = store.state.comprobantes.filter((c) =>
+    soloSucursal ? esDeSucursal(c) : !esDeSucursal(c),
+  )
 
   const [busqueda, setBusqueda] = useState(buscarInicial ?? '')
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
@@ -70,20 +76,25 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
       setSeleccionadaId(null)
       return
     }
-    const doc = comprobantes.find((c) => String(c.numero) === digitos && c.tipo === 'compra')
+    const doc = store.state.comprobantes.find(
+      (c) =>
+        String(c.numero) === digitos &&
+        c.tipo === 'compra' &&
+        (c.origen === 'sucursal') === soloSucursal,
+    )
     if (doc) setSeleccionadaId(doc.id)
     // Solo reacciona a lo que llega por navegación.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buscarInicial])
 
-  const seleccionada = comprobantes.find((c) => c.id === seleccionadaId) ?? null
+  const seleccionada = base.find((c) => c.id === seleccionadaId) ?? null
 
-  const ordenados = [...comprobantes].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  const ordenados = [...base].sort((a, b) => b.fecha.localeCompare(a.fecha))
   const filtro = busqueda.trim().toLowerCase()
   const visibles = ordenados.filter((c) => {
     if (filtro === '') return true
     const texto = [
-      numeroDocumento(c.tipo, c.numero),
+      numeroDocumento(c.tipo, c.numero, c.tipo === 'compra' ? c.origen : undefined),
       String(c.numero),
       c.tipo === 'compra' ? c.proveedorNombre : 'venta',
       ...c.items.map((it) => materialPorId(materiales, it.materialId)?.nombre ?? ''),
@@ -123,9 +134,11 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
     <>
       <header className="page-head">
         <div>
-          <h1>Facturas</h1>
+          <h1>{soloSucursal ? 'Facturas de CrisMetal' : 'Facturas'}</h1>
           <p className="sub">
-            Todas las compras y ventas. Buscá por número, proveedor o material.
+            {soloSucursal
+              ? 'Compras de la sucursal (Tipitapa): serie T-, aparte de los clientes.'
+              : 'Todas las compras y ventas. Buscá por número, proveedor o material.'}
           </p>
         </div>
       </header>
@@ -161,7 +174,9 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
                   if (e.key === 'Enter') setSeleccionadaId(c.id)
                 }}
               >
-                <td className="num-doc">{numeroDocumento(c.tipo, c.numero)}</td>
+                <td className="num-doc">
+                  {numeroDocumento(c.tipo, c.numero, c.tipo === 'compra' ? c.origen : undefined)}
+                </td>
                 <td>{c.tipo === 'compra' ? 'Compra' : 'Venta'}</td>
                 <td>
                   {fechaLarga(c.fecha)} · {horaCorta(c.fecha)}
@@ -236,13 +251,13 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
                 {seleccionada.tipo === 'compra' && seleccionada.corrigeA !== undefined && (
                   <span>
                     <strong>Corrige a:</strong> Factura{' '}
-                    {numeroDocumento('compra', seleccionada.corrigeA)}
+                    {numeroDocumento('compra', seleccionada.corrigeA, seleccionada.origen)}
                   </span>
                 )}
                 {seleccionada.tipo === 'compra' && seleccionada.reemplazadaPor !== undefined && (
                   <span>
                     <strong>Reemplazada por:</strong> Factura{' '}
-                    {numeroDocumento('compra', seleccionada.reemplazadaPor)}
+                    {numeroDocumento('compra', seleccionada.reemplazadaPor, seleccionada.origen)}
                   </span>
                 )}
                 {seleccionada.estado === 'anulada' && (
@@ -251,7 +266,14 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
                     {seleccionada.anuladoEn ? ` (${fechaHora(seleccionada.anuladoEn)})` : ''}
                   </span>
                 )}
+                {seleccionada.tipo === 'compra' && seleccionada.origen === 'sucursal' && (
+                  <span>
+                    <strong>Pago:</strong> a cuenta de la sucursal{' '}
+                    {monto(seleccionada.totalCentavos)}
+                  </span>
+                )}
                 {seleccionada.tipo === 'compra' &&
+                  seleccionada.origen !== 'sucursal' &&
                   (seleccionada.anticipoAplicadoCentavos ?? 0) > 0 && (
                     <span>
                       <strong>Pago:</strong> anticipo{' '}
@@ -307,7 +329,7 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
                 <Button
                   size="sm"
                   onClick={() => {
-                    const nombreArchivo = `${seleccionada.tipo === 'compra' ? 'factura' : 'venta'}-${numeroDocumento(seleccionada.tipo, seleccionada.numero)}.csv`
+                    const nombreArchivo = `${seleccionada.tipo === 'compra' ? 'factura' : 'venta'}-${numeroDocumento(seleccionada.tipo, seleccionada.numero, seleccionada.tipo === 'compra' ? seleccionada.origen : undefined)}.csv`
                     descargarComprobanteCsv(seleccionada, materiales, nombreArchivo)
                     store.notify('Se descargó el Excel del comprobante.')
                   }}
@@ -452,12 +474,16 @@ export function FacturasScreen({ buscarInicial, onCorregir }: Props) {
         >
           <HojaFactura
             numero={verDocumento.numero}
+            numeroTexto={`N° ${numeroDocumento('compra', verDocumento.numero, verDocumento.origen)}`}
             fecha={verDocumento.fecha}
             proveedorNombre={verDocumento.proveedorNombre}
             filas={filasDe(verDocumento)}
             totalCentavos={verDocumento.totalCentavos}
             anulada={verDocumento.estado === 'anulada'}
-            anticipoAplicadoCentavos={verDocumento.anticipoAplicadoCentavos ?? 0}
+            anticipoAplicadoCentavos={
+              verDocumento.origen === 'sucursal' ? 0 : (verDocumento.anticipoAplicadoCentavos ?? 0)
+            }
+            pagoTexto={verDocumento.origen === 'sucursal' ? 'a cuenta de la sucursal' : undefined}
           />
         </Modal>
       )}

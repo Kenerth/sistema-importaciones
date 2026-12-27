@@ -1,4 +1,4 @@
-import { totalCentavos, cantidadDeCompraItem } from '../lib/calc'
+import { SUCURSAL_ID, totalCentavos, cantidadDeCompraItem } from '../lib/calc'
 
 export type Unidad = 'lb' | 'kg'
 
@@ -13,6 +13,8 @@ export interface Proveedor {
   id: string
   nombre: string
   esGeneral?: boolean
+  /** Verdadero para la sucursal (Tipitapa / CrisMetal): no es un cliente más. */
+  esSucursal?: boolean
   telefono?: string
   notas?: string
 }
@@ -44,15 +46,25 @@ export interface VentaItem {
   precioCentavos: number
 }
 
-/** Movimiento de anticipo de un cliente: dinero adelantado y su aplicación a facturas. */
+/** Movimiento de anticipo de un cliente o de la sucursal. */
 export interface MovimientoAnticipo {
   id: string
   clienteId: string
   fecha: string
-  tipo: 'entrega' | 'aplicacion'
+  /** `reverso` devuelve lo aplicado cuando se anula una factura. */
+  tipo: 'entrega' | 'aplicacion' | 'reverso'
   montoCentavos: number
   /** Número de la factura en la que se aplicó (solo en las aplicaciones). */
   facturaNumero?: number
+  nota?: string
+}
+
+/** Movimiento de inventario que no sale de un comprobante (inventario inicial). */
+export interface MovimientoAjuste {
+  id: string
+  materialId: string
+  fecha: string
+  cantidadGramos: number
   nota?: string
 }
 
@@ -72,6 +84,8 @@ export interface ComprobanteCompra {
   reemplazadaPor?: number
   /** Parte del total pagada con el anticipo del cliente (el resto fue en efectivo). */
   anticipoAplicadoCentavos?: number
+  /** `sucursal` = compra de la sucursal CrisMetal (serie T-, fuera de los clientes). */
+  origen?: 'sucursal'
 }
 
 export interface ComprobanteVenta {
@@ -94,7 +108,9 @@ export interface AppState {
   precios: Precio[]
   comprobantes: Comprobante[]
   anticipos: MovimientoAnticipo[]
+  ajustes: MovimientoAjuste[]
   nextCompraNumero: number
+  nextCompraSucursalNumero: number
   nextVentaNumero: number
 }
 
@@ -158,6 +174,12 @@ export function crearEstadoInicial(): AppState {
     { id: 'p-carlos', nombre: 'Carlos Méndez', telefono: '8765-3390' },
     { id: 'p-taller', nombre: 'Taller El Progreso', telefono: '2270-4418' },
     { id: 'p-fatima', nombre: 'Doña Fátima' },
+    {
+      id: SUCURSAL_ID,
+      nombre: 'Tipitapa',
+      esSucursal: true,
+      notas: 'Sucursal CrisMetal — no es un cliente',
+    },
   ]
 
   // Precios generales (en centavos de córdoba por libra).
@@ -191,6 +213,20 @@ export function crearEstadoInicial(): AppState {
     { clienteId: 'p-taller', materialId: 'm-cobre1', precioCentavos: 1250 },
     { clienteId: 'p-taller', materialId: 'm-radiador', precioCentavos: 600 },
     { clienteId: 'p-taller', materialId: 'm-bateria', precioCentavos: 170 },
+    // Lista propia de la sucursal CrisMetal (Tipitapa): siempre distinta a la de los clientes.
+    { clienteId: SUCURSAL_ID, materialId: 'm-cobre2', precioCentavos: 850 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-cobre1', precioCentavos: 1000 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-bronce', precioCentavos: 700 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-lata', precioCentavos: 160 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-radiador', precioCentavos: 450 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-condensador', precioCentavos: 300 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-acero', precioCentavos: 250 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-aluminio', precioCentavos: 200 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-hierro', precioCentavos: 80 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-alambre', precioCentavos: 160 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-bateria', precioCentavos: 120 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-hule', precioCentavos: 40 },
+    { clienteId: SUCURSAL_ID, materialId: 'm-litografia', precioCentavos: 20 },
   ]
 
   const compra = (
@@ -294,6 +330,23 @@ export function crearEstadoInicial(): AppState {
       item('m-bateria', 170, [[65, 5]], 'c8-1'),
       item('m-cobre1', 1250, [[20, 0]], 'c8-2'),
     ]),
+    // --- Sucursal CrisMetal (Tipitapa): serie T- propia y precios de sucursal.
+    compra(
+      1,
+      hace(1, 2),
+      SUCURSAL_ID,
+      'Tipitapa',
+      [item('m-cobre2', 850, [[200, 0], [200, 0]], 's1-1'), item('m-lata', 160, [[110, 10]], 's1-2')],
+      { id: 's-1', origen: 'sucursal' },
+    ),
+    compra(
+      2,
+      hace(0, 3),
+      SUCURSAL_ID,
+      'Tipitapa',
+      [item('m-cobre1', 1000, [[210, 10]], 's2-1'), item('m-bronce', 700, [[80, 0]], 's2-2')],
+      { id: 's-2', origen: 'sucursal' },
+    ),
   ]
 
   return {
@@ -326,8 +379,43 @@ export function crearEstadoInicial(): AppState {
         montoCentavos: 100000,
         facturaNumero: 7,
       },
+      // Cuenta de la sucursal CrisMetal: anticipos diarios y aplicación de sus compras.
+      {
+        id: 'a-4',
+        clienteId: SUCURSAL_ID,
+        fecha: hace(1, 3),
+        tipo: 'entrega',
+        montoCentavos: 400000,
+        nota: 'Anticipo del día',
+      },
+      {
+        id: 'a-5',
+        clienteId: SUCURSAL_ID,
+        fecha: hace(0, 4),
+        tipo: 'entrega',
+        montoCentavos: 200000,
+        nota: 'Anticipo del día',
+      },
+      {
+        id: 'a-6',
+        clienteId: SUCURSAL_ID,
+        fecha: hace(1, 2),
+        tipo: 'aplicacion',
+        montoCentavos: 356000,
+        facturaNumero: 1,
+      },
+      {
+        id: 'a-7',
+        clienteId: SUCURSAL_ID,
+        fecha: hace(0, 3),
+        tipo: 'aplicacion',
+        montoCentavos: 256000,
+        facturaNumero: 2,
+      },
     ],
+    ajustes: [],
     nextCompraNumero: 9,
+    nextCompraSucursalNumero: 3,
     nextVentaNumero: 3,
   }
 }

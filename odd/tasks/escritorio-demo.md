@@ -61,6 +61,24 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
 - **S22** — "aveces se tiene mas de un cliente a la ves despachandose entonces quiero que como
   las pestañas de un navegador se puedan tener varias compras al mismo tiempo y al final
   cuando termine haya un boton de cerrar pestaña".
+- **S23** — "en el inventario agregar un boton que permita agregar mas materiales, tambien
+  quiero un apartado de precio promedio de materiales esto agregalo en el inventario tambien
+  en inventario quieo que dejes un boton para agregar el iventario que esta ya en bodega por
+  que no lo puedo meter como una compra que ese boton me deje elegir el material y el monto".
+- **S24** — "en reportes agrega mas lapsos de tiempos por ejemplo agrega 3 semanas y que pueda
+  ver por meses por ejemplo si quiero ver lo que se hizo en el mes de febrero enero y asi con
+  todos los meses pasados".
+- **S25** — "abajo de reporte quiero que hagas otro boton que diga crismetal este es un
+  subacopio que tiene la empresa el cual todos los dias lleva a la empresa pricipal el
+  material que se compro ... cuando lo toques se abran subpestañas o botones donde salga casi
+  lo mismo que en el principal con la diferencia que su unico cliente sera tipitapa ... solo
+  veremos el apartado de compra facturas e inventario ... este cliente que tiene est tienda
+  llamada tipitapa no la puedes incluir en los clientes de la empresa normal ... pero si
+  quiero que se agregue al inventario de la empresa lo que esta sucursal compro".
+- **S26** — "a esta empresa diario se le da un anticipo para que compre y pues en la tarde
+  cuando llegue a dejar el material vemos con cuanto le quedo del anticipo o si tuvo
+  ganancias ... cuando se le ingrese lo que vendio en compra poner cuanto gano en material y
+  ver cuanto queda debiendo o favor".
 
 ## Tasks
 
@@ -82,6 +100,11 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
 | T14 | S22 | inline | pestañas de compras |
 | T15 | S20 | inline | "Imprimir otra copia" tras emitir |
 | T16 | S19–S22 | inline | verificación y capturas 14–19 |
+| T17 | S23–S26 | inline | modelo: sucursal, ajustes, precio promedio, serie T- |
+| T18 | S23 | inline | Inventario: agregar material, inventario inicial, promedio |
+| T19 | S24, S25 | inline | Reportes: 3 semanas, meses, apartados de sucursal, botón CrisMetal |
+| T20 | S25, S26 | inline | Sección CrisMetal: sub-pestañas y cuenta de la sucursal |
+| T21 | S23–S26 | inline | verificación, capturas 20–27, docs |
 
 ## Log
 
@@ -128,3 +151,17 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
   aplicado (factura 00009: anticipo C$ 1,500.00 + efectivo C$ 689.00), "Dar anticipo" de
   C$ 500.00 → saldo C$ 2,000.00, dos pestañas con borradores independientes y cierre con
   confirmación, y botón "Imprimir otra copia" tras emitir.
+
+- **L8** — Tercera ronda (2026-12-27): inventario (agregar material, inventario inicial,
+  precio promedio con lapso), reportes (3 semanas, selector de meses, precios de sucursal
+  aparte, botón CrisMetal) y sucursal CrisMetal/Tipitapa (sub-pestañas Compra/Facturas/
+  Inventario, precios propios, serie T-, cuenta con anticipos y saldo a favor, suma al
+  inventario y a los reportes de la empresa pero no a los clientes, matriz de precios ni
+  promedio). Respuestas del dueño: promedio = lo pagado en compras en el lapso excluyendo
+  sucursal y anuladas; la sucursal suma a todo pero no aparece en el ranking de mejores
+  precios; saldo de la sucursal = anticipos entregados − total de compras; ganancia = saldo a
+  favor de la sucursal. Verificado con typecheck, build y recorridos headless: inventario
+  inicial de 50 lb (Cobre No. 2 pasa a 689 lb), material nuevo «Cobre Quemado» usable en
+  Compra, promedio de Cobre No. 2 = C$ 10.83 (239 lb, sin sucursal ni anulada), mes de
+  noviembre 2026 (C$ 700, 70 lb, 1 factura), T-00003 emitida por C$ 850.00 con la cuenta de
+  la sucursal en C$ 970.00 a favor, Tipitapa ausente de Clientes y de Facturas de la empresa.

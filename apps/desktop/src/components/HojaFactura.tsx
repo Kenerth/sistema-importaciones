@@ -13,20 +13,26 @@ export interface FilaHoja {
 /** Réplica del talonario "Orden de compra o requisa de materiales". */
 export function HojaFactura({
   numero,
+  numeroTexto,
   fecha,
   proveedorNombre,
   filas,
   totalCentavos,
   anulada = false,
   anticipoAplicadoCentavos = 0,
+  pagoTexto,
 }: {
   numero: number | null
+  /** Reemplaza al número por defecto (p. ej. "N° T-00001" o "BORRADOR"). */
+  numeroTexto?: string
   fecha: string
   proveedorNombre: string
   filas: FilaHoja[]
   totalCentavos: number
   anulada?: boolean
   anticipoAplicadoCentavos?: number
+  /** Texto fijo para la línea de pago (p. ej. "a cuenta de la sucursal"). */
+  pagoTexto?: string
 }) {
   return (
     <article className="hoja-factura" aria-label="Factura">
@@ -46,7 +52,7 @@ export function HojaFactura({
         <div className="hoja-documento">
           <span className="hoja-titulo-doc">{EMPRESA.tituloDocumento}</span>
           <strong className="hoja-numero">
-            {numero === null ? 'BORRADOR' : `N° ${numeroDocumento('compra', numero)}`}
+            {numeroTexto ?? (numero === null ? 'BORRADOR' : `N° ${numeroDocumento('compra', numero)}`)}
           </strong>
           <span className="hoja-fecha">{fechaHora(fecha)}</span>
         </div>
@@ -86,7 +92,11 @@ export function HojaFactura({
       </table>
 
       <p className="hoja-pago">
-        {anticipoAplicadoCentavos > 0 ? (
+        {pagoTexto ? (
+          <>
+            Pago: <strong>{pagoTexto}</strong>
+          </>
+        ) : anticipoAplicadoCentavos > 0 ? (
           <>
             Pago: <strong>anticipo {monto(anticipoAplicadoCentavos)}</strong> + efectivo{' '}
             <strong>{monto(totalCentavos - anticipoAplicadoCentavos)}</strong>

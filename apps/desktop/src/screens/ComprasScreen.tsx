@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ComprobanteCompra } from '../data/mock'
+import { SUCURSAL_ID } from '../lib/calc'
 import { crearDraft, hayPesadas } from '../state/draft'
 import { etiquetaPestana, type Pestana } from '../state/tabs'
 import { useStore } from '../state/store'
@@ -15,6 +16,8 @@ interface Props {
   onCerrar: (id: string) => void
   onPestana: (id: string, cambios: Partial<Pestana>) => void
   onVerFactura: (doc: ComprobanteCompra) => void
+  /** Verdadero dentro de CrisMetal (sucursal Tipitapa). */
+  sucursal?: boolean
 }
 
 /** Varias compras abiertas al mismo tiempo, como pestañas de un navegador. */
@@ -26,6 +29,7 @@ export function ComprasScreen({
   onCerrar,
   onPestana,
   onVerFactura,
+  sucursal = false,
 }: Props) {
   const store = useStore()
   const { proveedores } = store.state
@@ -46,7 +50,11 @@ export function ComprasScreen({
     onPestana(pestanaId, {
       emitida: doc,
       enVistaPrevia: true,
-      draft: crearDraft('general', store.state.materiales, store.state.precios),
+      draft: crearDraft(
+        sucursal ? SUCURSAL_ID : 'general',
+        store.state.materiales,
+        store.state.precios,
+      ),
     })
   }
 
@@ -86,6 +94,7 @@ export function ComprasScreen({
           <VistaPreviaScreen
             draft={activa.draft}
             emitida={activa.emitida}
+            sucursal={sucursal}
             onVolver={() => onPestana(activa.id, { enVistaPrevia: false })}
             onEmitida={(doc) => alEmitir(activa.id, doc)}
             onCerrarPestana={() => onCerrar(activa.id)}
@@ -94,6 +103,7 @@ export function ComprasScreen({
         ) : (
           <CompraScreen
             draft={activa.draft}
+            sucursal={sucursal}
             onDraft={(draft) => onPestana(activa.id, { draft })}
             onVistaPrevia={() => onPestana(activa.id, { enVistaPrevia: true })}
           />

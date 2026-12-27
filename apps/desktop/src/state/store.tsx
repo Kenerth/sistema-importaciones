@@ -1,15 +1,26 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import type {
   AppState,
+  Comprobante,
   ComprobanteCompra,
   ComprobanteVenta,
   CompraItem,
+  Material,
+  MovimientoAjuste,
   MovimientoAnticipo,
   Proveedor,
+  Unidad,
   VentaItem,
 } from '../data/mock'
 import { crearEstadoInicial } from '../data/mock'
-import { cantidadDeCompraItem, nuevoId, saldoAnticipo, totalCentavos } from '../lib/calc'
+import {
+  aGramos,
+  cantidadDeCompraItem,
+  materialPorId,
+  nuevoId,
+  saldoAnticipo,
+  totalCentavos,
+} from '../lib/calc'
 
 export interface NuevaCompraInput {
   proveedorId: string
@@ -17,6 +28,8 @@ export interface NuevaCompraInput {
   fecha: string
   items: CompraItem[]
   corrigeA?: number
+  /** `sucursal` = compra de CrisMetal (serie T-, el total va a la cuenta de la sucursal). */
+  origen?: 'sucursal'
   /** Anticipo que se aplica a esta factura (se recorta al total y al saldo). */
   anticipoAplicadoCentavos?: number
 }
@@ -34,6 +47,8 @@ export interface StoreApi {
   ) => void
   crearProveedor: (nombre: string) => Proveedor
   entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
+  agregarMaterial: (nombre: string, unidad: Unidad, precioGeneralCentavos: number) => Material
+  registrarInventarioInicial: (materialId: string, cantidad: number, nota?: string) => void
 }
 
 const StoreContext = createContext<StoreApi | null>(null)
@@ -50,16 +65,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   function agregarCompra(input: NuevaCompraInput): ComprobanteCompra {
-    const numero = state.nextCompraNumero
+    const esSucursal = input.origen === 'sucursal'
+    const numero = esSucursal ? state.nextCompraSucursalNumero : state.nextCompraNumero
     const total = input.items.reduce(
       (acc, it) => acc + totalCentavos(cantidadDeCompraItem(it), it.precioCentavos),
       0,
     )
     const saldo = saldoAnticipo(state.anticipos, input.proveedorId)
-    const aplicado = Math.max(
-      0,
-      Math.min(input.anticipoAplicadoCentavos ?? 0, total, saldo),
-    )
+    const aplicado = esSucursal
+      ? total
+      : Math.max(0, Math.min(input.anticipoAplicadoCentavos ?? 0, total, saldo))
     const doc: ComprobanteCompra = {
       id: nuevoId(),
       numero,
@@ -72,6 +87,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       totalCentavos: total,
       ...(input.corrigeA ? { corrigeA: input.corrigeA } : {}),
       ...(aplicado > 0 ? { anticipoAplicadoCentavos: aplicado } : {}),
+      ...(esSucursal ? { origen: 'sucursal' as const } : {}),
     }
     const aplicacion: MovimientoAnticipo[] =
       aplicado > 0
@@ -87,8 +103,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ]
         : []
     setState((prev) => {
-      const comprobantes = prev.comprobantes.map((c) => {
-        if (input.corrigeA && c.tipo === 'compra' && c.numero === input.corrigeA) {
+      const comprobantes = prev.comprobantes.map((c: Comprobante) => {
+        if (
+          input.corrigeA !== undefined &&
+          c.tipo === 'compra' &&
+          c.numero === input.corrigeA &&
+          (c.origen === 'sucursal') === esSucursal
+        ) {
           return { ...c, reemplazadaPor: numero }
         }
         return c
@@ -97,7 +118,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...prev,
         comprobantes: [...comprobantes, doc],
         anticipos: aplicacion.length > 0 ? [...prev.anticipos, ...aplicacion] : prev.anticipos,
-        nextCompraNumero: prev.nextCompraNumero + 1,
+        ...(esSucursal
+          ? { nextCompraSucursalNumero: prev.nextCompraSucursalNumero + 1 }
+          : { nextCompraNumero: prev.nextCompraNumero + 1 }),
       }
     })
     return doc
@@ -125,6 +148,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   function anularComprobante(id: string, motivo: string) {
     const anuladoEn = new Date().toISOString()
+    const objetivo = state.comprobantes.find((c) => c.id === id)
+    const aplicado = objetivo?.tipo === 'compra' ? (objetivo.anticipoAplicadoCentavos ?? 0) : 0
+    // Anular devuelve a la cuenta lo que la factura había aplicado.
+    const reverso: MovimientoAnticipo[] =
+      objetivo &&
+      objetivo.tipo === 'compra' &&
+      objetivo.estado === 'vigente' &&
+      aplicado > 0
+        ? [
+            {
+              id: nuevoId(),
+              clienteId: objetivo.proveedorId,
+              fecha: anuladoEn,
+              tipo: 'reverso',
+              montoCentavos: aplicado,
+              facturaNumero: objetivo.numero,
+            },
+          ]
+        : []
     setState((prev) => ({
       ...prev,
       comprobantes: prev.comprobantes.map((c) => {
@@ -135,6 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return { ...c, estado, motivoAnulacion: motivo, anuladoEn }
       }),
+      anticipos: reverso.length > 0 ? [...prev.anticipos, ...reverso] : prev.anticipos,
     }))
   }
 
@@ -187,6 +230,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, anticipos: [...prev.anticipos, movimiento] }))
   }
 
+  function agregarMaterial(nombre: string, unidad: Unidad, precioGeneralCentavos: number): Material {
+    const limpio = nombre.trim()
+    const material: Material = {
+      id: nuevoId(),
+      codigo: limpio.slice(0, 3).toUpperCase(),
+      nombre: limpio,
+      unidad,
+    }
+    setState((prev) => ({
+      ...prev,
+      materiales: [...prev.materiales, material],
+      precios:
+        precioGeneralCentavos > 0
+          ? [
+              ...prev.precios,
+              { clienteId: 'general', materialId: material.id, precioCentavos: precioGeneralCentavos },
+            ]
+          : prev.precios,
+    }))
+    return material
+  }
+
+  function registrarInventarioInicial(materialId: string, cantidad: number, nota?: string) {
+    const material = materialPorId(state.materiales, materialId)
+    if (!material || cantidad <= 0) return
+    const ajuste: MovimientoAjuste = {
+      id: nuevoId(),
+      materialId,
+      fecha: new Date().toISOString(),
+      cantidadGramos: aGramos(cantidad, material.unidad),
+      ...(nota && nota.trim() !== '' ? { nota: nota.trim() } : {}),
+    }
+    setState((prev) => ({ ...prev, ajustes: [...prev.ajustes, ajuste] }))
+  }
+
   const api: StoreApi = {
     state,
     toast,
@@ -197,6 +275,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     guardarPrecios,
     crearProveedor,
     entregarAnticipo,
+    agregarMaterial,
+    registrarInventarioInicial,
   }
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>

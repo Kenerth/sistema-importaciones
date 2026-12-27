@@ -322,3 +322,49 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
 - Límite conocido de la demo: anular una factura no revierte el anticipo aplicado; en el
   backend tiene que registrar el movimiento inverso.
 - Capturas nuevas: `docs/capturas/14` a `19`.
+
+### 2026-12-27 — inventario, reportes y sucursal CrisMetal
+
+**Inventario**
+- Botón **Agregar material**: nombre, unidad (lb/kg) y precio general opcional; el material
+  nuevo aparece en todos lados (compras, clientes, promedios, matriz).
+- Botón **Inventario inicial**: material + cantidad (+ nota opcional) para lo que ya está en
+  bodega y no entra como compra; queda como movimiento `inicial` («Inventario inicial») en el
+  libro, no cuenta como compra ni entra al precio promedio.
+- **Precio promedio de compra** por material, con lapso 1 día / 1 semana / 2 semanas / 3 semanas
+  / 1 mes: promedio ponderado por libras de lo pagado en compras vigentes de la empresa;
+  excluye la sucursal CrisMetal y las facturas anuladas.
+
+**Reportes**
+- Lapsos: 1 día, 1 semana, 2 semanas, **3 semanas**, 1 mes; y selector **por mes** (todos los
+  meses con datos, del más nuevo al más viejo) que filtran todo el reporte.
+- La matriz de precios por cliente **no incluye** a la sucursal; hay un apartado
+  **Precios de la sucursal (CrisMetal · Tipitapa)** con el precio de la sucursal y el mejor
+  precio de cliente para comparar.
+- Al final, tarjeta y botón **CrisMetal** que abre la sección de la sucursal.
+- Las compras de la sucursal **sí suman** al dinero invertido, materiales comprados, facturas
+  y ranking de proveedores (aparece como «Tipitapa»); solo quedan fuera de la matriz de
+  precios y del precio promedio.
+
+**CrisMetal (sucursal · Tipitapa)**
+- Sub-acopio de la empresa. Sub-pestañas: **Compra**, **Facturas**, **Inventario**; botón
+  «Volver a Reportes». Proveedor fijo **Tipitapa** (no aparece en Clientes ni en la lista de
+  proveedores de la empresa). Serie de numeración propia **T-00001**.
+- Lista de precios propia de la sucursal (no hereda la general; se edita en la factura con la
+  misma pregunta al emitir).
+- Lo que compra la sucursal **suma al inventario de la empresa** (un solo libro; en el estado
+  de cuenta aparece como «CrisMetal T-00001 · compra a Tipitapa»). Su pestaña Inventario es
+  el control propio de la sucursal.
+- **Cuenta de la sucursal**: anticipos entregados, total comprado y saldo. Saldo = anticipos
+  entregados − total de compras vigentes de la sucursal (respuesta del dueño). Si queda a
+  favor de la sucursal se muestra en verde («la empresa le debe a la sucursal»); si queda
+  pendiente de material, al revés. Cada compra emitida se aplica entera a la cuenta
+  (movimiento `aplicacion`); «Dar anticipo» registra una `entrega`. Anular una factura
+  devuelve a la cuenta lo aplicado con un movimiento `reverso` (esto también arregla el
+  pendiente que había quedado con los anticipos de clientes).
+- La «ganancia» de la sucursal se ve como el saldo **a favor de la sucursal** acumulado (lo
+  comprado menos lo entregado), según la respuesta del dueño a la pregunta de ganancia.
+- Estado de ejemplo: anticipos C$ 6,000.00; compras T-00001 (C$ 3,560.00) y T-00002
+  (C$ 2,560.00); saldo a favor de la sucursal C$ 120.00.
+
+Capturas nuevas: `docs/capturas/20` a `27`.

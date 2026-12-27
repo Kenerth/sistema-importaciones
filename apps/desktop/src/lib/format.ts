@@ -43,15 +43,28 @@ export function fechaHora(iso: string): string {
   return `${fechaLarga(iso)} · ${horaCorta(iso)}`
 }
 
-/** Número visible tal como lo llevaría el talonario: "00007" o "V-00002". */
-export function numeroDocumento(tipo: 'compra' | 'venta', numero: number): string {
+/** Número visible tal como lo llevaría el talonario: "00007", "V-00002" o "T-00003" (sucursal). */
+export function numeroDocumento(
+  tipo: 'compra' | 'venta',
+  numero: number,
+  origen?: 'sucursal',
+): string {
   const relleno = String(numero).padStart(5, '0')
-  return tipo === 'compra' ? relleno : `V-${relleno}`
+  if (tipo === 'venta') return `V-${relleno}`
+  return origen === 'sucursal' ? `T-${relleno}` : relleno
 }
 
-/** "Factura 00007" o "Venta V-00002". */
-export function codigoDocumento(c: { tipo: 'compra' | 'venta'; numero: number }): string {
-  return c.tipo === 'compra' ? `Factura ${numeroDocumento('compra', c.numero)}` : `Venta ${numeroDocumento('venta', c.numero)}`
+/** "Factura 00007", "Venta V-00002" o "CrisMetal T-00003". */
+export function codigoDocumento(c: {
+  tipo: 'compra' | 'venta'
+  numero: number
+  origen?: 'sucursal'
+}): string {
+  if (c.tipo === 'venta') return `Venta ${numeroDocumento('venta', c.numero)}`
+  if (c.origen === 'sucursal') {
+    return `CrisMetal ${numeroDocumento('compra', c.numero, 'sucursal')}`
+  }
+  return `Factura ${numeroDocumento('compra', c.numero)}`
 }
 
 /** Valor para el campo de precio: "11.00". */
