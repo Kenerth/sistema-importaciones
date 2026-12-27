@@ -1,0 +1,268 @@
+import { useState } from 'react'
+import { useStore } from '../state/store'
+import { materialPorId, precioEfectivo } from '../lib/calc'
+import { limpiarTextoPrecio, monto, precioATexto } from '../lib/format'
+import { Badge, Button, Icon, Modal } from '../components/ui'
+
+export function ClientesScreen() {
+  const store = useStore()
+  const { materiales, proveedores, precios } = store.state
+
+  const [seleccionado, setSeleccionado] = useState('general')
+  const [busqueda, setBusqueda] = useState('')
+  const [editandoMaterial, setEditandoMaterial] = useState<string | null>(null)
+  const [textoPrecio, setTextoPrecio] = useState('')
+  const [recienActualizado, setRecienActualizado] = useState<string | null>(null)
+  const [modalNuevo, setModalNuevo] = useState(false)
+  const [nombreNuevo, setNombreNuevo] = useState('')
+
+  const proveedor = proveedores.find((p) => p.id === seleccionado) ?? proveedores[0]
+  const filtrados = proveedores.filter((p) =>
+    p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()),
+  )
+
+  function abrirCambio(materialId: string) {
+    const actual = precioEfectivo(precios, proveedor.id, materialId) ?? 0
+    setEditandoMaterial(materialId)
+    setTextoPrecio(precioATexto(actual))
+  }
+
+  function guardarCambio() {
+    if (editandoMaterial === null) return
+    const centavos = Number(textoPrecio) * 100
+    const valor = Number.isFinite(centavos) ? Math.round(centavos) : 0
+    store.guardarPrecios(proveedor.id, [
+      { materialId: editandoMaterial, precioCentavos: valor },
+    ])
+    const nombre = materialPorId(materiales, editandoMaterial)?.nombre ?? editandoMaterial
+    store.notify(
+      `Nuevo precio de ${nombre} para ${proveedor.nombre}: ${monto(valor)} por libra.`,
+    )
+    setRecienActualizado(editandoMaterial)
+    setEditandoMaterial(null)
+  }
+
+  function crearCliente() {
+    const nombre = nombreNuevo.trim()
+    if (nombre === '') return
+    const nuevo = store.crearProveedor(nombre)
+    setSeleccionado(nuevo.id)
+    setModalNuevo(false)
+    setNombreNuevo('')
+    store.notify(`Cliente «${nombre}» creado. Usa los precios generales hasta que le cambies uno.`)
+  }
+
+  const materialEnEdicion =
+    editandoMaterial === null ? null : materialPorId(materiales, editandoMaterial)
+  const precioActual =
+    editandoMaterial === null ? 0 : (precioEfectivo(precios, proveedor.id, editandoMaterial) ?? 0)
+  const valorEscrito = Math.round(Number(textoPrecio) * 100)
+  const puedeGuardar =
+    textoPrecio.trim() !== '' && Number.isFinite(valorEscrito) && valorEscrito > 0
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Clientes</h1>
+          <p className="sub">
+            Elegí un proveedor para ver y cambiar sus precios de compra.
+          </p>
+        </div>
+        <Button variant="primario" onClick={() => setModalNuevo(true)}>
+          <Icon name="mas" size={20} /> Nuevo cliente
+        </Button>
+      </header>
+
+      <div className="rejilla-dos">
+        <section className="card panel-lista" aria-label="Proveedores">
+          <input
+            className="campo"
+            placeholder="Buscar proveedor…"
+            aria-label="Buscar proveedor"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+          <div className="lista-proveedores">
+            {filtrados.map((p) => (
+              <button
+                key={p.id}
+                className={`prov-item${p.id === proveedor.id ? ' elegido' : ''}`}
+                onClick={() => {
+                  setSeleccionado(p.id)
+                  setRecienActualizado(null)
+                }}
+              >
+                {p.nombre}
+                <span>
+                  {p.esGeneral
+                    ? 'Precios generales'
+                    : precios.some((x) => x.clienteId === p.id)
+                      ? 'Precios propios'
+                      : 'Usa los precios generales'}
+                </span>
+              </button>
+            ))}
+            {filtrados.length === 0 && (
+              <p className="ayuda">Ningún proveedor coincide con la búsqueda.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="card panel-detalle" aria-label="Precios del proveedor">
+          <div className="detalle-cabecera">
+            <h2>{proveedor.nombre}</h2>
+            {proveedor.esGeneral ? (
+              <Badge tone="info">Lista general</Badge>
+            ) : (
+              <Badge tone={precios.some((x) => x.clienteId === proveedor.id) ? 'positivo' : 'neutro'}>
+                {precios.some((x) => x.clienteId === proveedor.id)
+                  ? 'Precios propios'
+                  : 'Precios generales'}
+              </Badge>
+            )}
+          </div>
+
+          {(proveedor.telefono || proveedor.notas) && (
+            <div className="detalle-datos">
+              {proveedor.telefono && <span>Teléfono: {proveedor.telefono}</span>}
+              {proveedor.notas && <span>{proveedor.notas}</span>}
+            </div>
+          )}
+
+          <div className="tabla-scroll">
+            <table className="tabla-generica">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th className="der">Precio por libra</th>
+                  <th>Origen</th>
+                  <th className="der">Cambiar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {materiales.map((m) => {
+                  const esPropio =
+                    !proveedor.esGeneral &&
+                    precios.some((p) => p.clienteId === proveedor.id && p.materialId === m.id)
+                  const valor = precioEfectivo(precios, proveedor.id, m.id)
+                  return (
+                    <tr key={m.id}>
+                      <td>{m.nombre}</td>
+                      <td className="der">
+                        {valor === null ? 'Sin precio' : monto(valor)}
+                        {recienActualizado === m.id && (
+                          <>
+                            {' '}
+                            <Badge tone="aviso">actualizado</Badge>
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <Badge tone={esPropio ? 'positivo' : 'neutro'}>
+                          {esPropio ? 'Propio' : 'General'}
+                        </Badge>
+                      </td>
+                      <td className="der">
+                        <Button size="sm" onClick={() => abrirCambio(m.id)}>
+                          Cambiar precio
+                        </Button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {editandoMaterial !== null && materialEnEdicion && (
+        <Modal
+          title="Cambiar precio"
+          onClose={() => setEditandoMaterial(null)}
+          footer={
+            <>
+              <Button onClick={() => setEditandoMaterial(null)}>Cancelar</Button>
+              <Button variant="primario" disabled={!puedeGuardar} onClick={guardarCambio}>
+                Guardar nuevo precio
+              </Button>
+            </>
+          }
+        >
+          <p>
+            <strong>{materialEnEdicion.nombre}</strong> para <strong>{proveedor.nombre}</strong>
+          </p>
+          <div className="form-fila">
+            <label htmlFor="precio-nuevo">
+              Precio actual: {monto(precioActual)} por {materialEnEdicion.unidad} — nuevo precio
+              (C$)
+            </label>
+            <input
+              id="precio-nuevo"
+              className="campo"
+              autoFocus
+              inputMode="decimal"
+              value={textoPrecio}
+              onChange={(e) => setTextoPrecio(limpiarTextoPrecio(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && puedeGuardar) guardarCambio()
+              }}
+            />
+          </div>
+          <p className="ayuda">
+            Se le dará este precio a {proveedor.nombre} desde ahora. Las facturas ya emitidas no
+            cambian.
+          </p>
+        </Modal>
+      )}
+
+      {modalNuevo && (
+        <Modal
+          title="Nuevo cliente"
+          onClose={() => {
+            setModalNuevo(false)
+            setNombreNuevo('')
+          }}
+          footer={
+            <>
+              <Button
+                onClick={() => {
+                  setModalNuevo(false)
+                  setNombreNuevo('')
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="primario"
+                disabled={nombreNuevo.trim() === ''}
+                onClick={crearCliente}
+              >
+                Crear cliente
+              </Button>
+            </>
+          }
+        >
+          <div className="form-fila">
+            <label htmlFor="cliente-nombre">Nombre</label>
+            <input
+              id="cliente-nombre"
+              className="campo"
+              autoFocus
+              value={nombreNuevo}
+              placeholder="Ej.: Rosa Pérez"
+              onChange={(e) => setNombreNuevo(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && nombreNuevo.trim() !== '') crearCliente()
+              }}
+            />
+          </div>
+          <p className="ayuda">
+            Solo el nombre es obligatorio. El cliente arranca con los precios generales.
+          </p>
+        </Modal>
+      )}
+    </>
+  )
+}
