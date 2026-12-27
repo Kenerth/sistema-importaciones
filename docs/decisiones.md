@@ -1,0 +1,305 @@
+# Bitácora de decisiones y requisitos
+
+Registro de todo lo hablado con el dueño del proyecto. Se agrega al final, nunca se reescribe
+la historia: lo que se corrige, se agrega como corrección con fecha.
+
+Estado: **diseño en curso, sin código**. Última actualización: 2026-12-27.
+
+---
+
+## 1. El negocio
+
+- Empresa recicladora de metales no ferrosos en Nicaragua.
+- **Compra** material a personas (proveedores locales) y **exporta** ese material. No vende
+  localmente. El módulo de "ventas" existe solo para control de inventario e ingresos.
+- Datos de la empresa que van en el comprobante (del talonario real):
+  - Nombre: **Empresa Recicladora de Metales** — *Recicladora de Materiales No Ferrosos*
+  - Dirección: Km. 9½ Carretera nueva a León, frente a entrada Residencial Satélite Asososca
+    1c. arriba, Bodegas San Sebastián
+  - Teléfonos: 7869-6894 / 8119-9237
+- **Medidas: libras y kilos, mayormente libras.** El comprobante muestra la unidad tal como se
+  ingresó: si se pesó en libras, dice libras; no se convierte para imprimir.
+- Moneda: córdobas (NIO) — asumido, pendiente de confirmar.
+- La persona que opera el mostrador es una persona mayor: la interfaz tiene que parecerse al
+  papel que ya usa, con letra grande, pocos pasos y nada que se pueda tocar sin querer.
+
+## 2. Stack decidido
+
+- **Lenguaje**: TypeScript en todo. Rust solo para el módulo de impresión térmica ESC/POS
+  dentro de Tauri. Nada de Electron, nada de Kotlin/WinForms.
+- **Escritorio**: Tauri 2 + React + Vite. SQLite local vía `tauri-plugin-sql`.
+- **Móvil**: Expo (React Native). Android primero; iOS solo si se pide (requiere Mac y cuenta paga).
+- **Backend**: Node 22 + Fastify + Drizzle + PostgreSQL 16. JWT corto + refresh. Roles.
+- **Monorepo** pnpm: `apps/desktop`, `apps/mobile`, `apps/api`, `packages/shared` (tipos zod y
+  derivaciones compartidas entre dispositivos y servidor).
+- **Archivos** (fotos, PDFs): object storage con adaptador — disco local en el servidor
+  interno, S3-compatible en el VPS. Nunca BLOB dentro de PostgreSQL.
+- **Offline-first en el escritorio**: el mostrador opera contra SQLite local y sincroniza en
+  segundo plano. Si se corta internet, se sigue pesando, cobrando e imprimiendo.
+- **Despliegue**: primero servidor interno en la LAN; luego VPS chico (~USD 5-7/mes) con
+  Docker Compose (Postgres + API + MinIO + `pg_dump` diario). Es el mismo código: solo cambian
+  variables de entorno. El móvil entra por túnel (Tailscale) en la etapa interna.
+- **Impresora**: impresora térmica de voucher (ESC/POS), 80 mm recomendada. Impresión por el
+  lado Rust enviando bytes ESC/POS al spooler de Windows, nunca desde el WebView. Adaptador
+  por modelo; el modelo exacto no se conoce todavía.
+- **PDF y Excel** se generan en el dispositivo, sin internet (pdfmake / ExcelJS).
+- **Sincronización**: IDs UUIDv7 generados en el dispositivo, outbox local + cursor de cambios
+  del servidor, idempotente por id. Numeración de comprobantes en rangos reservados por
+  dispositivo. Dispositivos: `outbox` y `sync_cursor` locales, no viajan.
+
+## 3. Reglas de negocio acordadas
+
+1. **El comprobante es inmutable y copia el precio aplicado.** No referencia el precio por
+   lookup: guarda el precio que se cobró/pagó en ese momento. Cambiar la lista de precios no
+   modifica comprobantes anteriores.
+2. **Los precios se versionan, nunca se editan.** Tabla `precio` append-only con
+   `vigente_desde`: el precio aplicable es la fila más reciente con `vigente_desde` anterior al
+   momento del comprobante. Si no hay precio específico del cliente, rige el general
+   (`cliente_id` nulo = cliente común). Si no hay ningún precio, el sistema no permite emitir.
+3. **El inventario no es un contador: es un libro.** `movimiento_inventario` con cantidad en
+   gramos con signo; el stock es `SUM(cantidad_gramos)` por material. Nunca se borra un
+   movimiento: se agrega el inverso. Sin contadores mutables no hay conflictos de sync.
+4. **Peso y plata en enteros.** Peso normalizado en gramos, importes en centavos. Nunca float.
+   Equivalencia exacta: **1 lb = 453.59237 g** (no 454: el 0,09 % en 20 toneladas son 20 kg).
+5. **Redondeo del total al centavo, half-up**, calculado sobre la cantidad original en su
+   unidad (`libras × precio/libra`).
+6. **Cada línea guarda la cantidad original + unidad y una normalizada en gramos.** La
+   original es para mostrar e imprimir; la normalizada es solo para el libro de inventario.
+7. **Anular, nunca borrar.** Anulación = documento vinculado con motivo + movimientos inversos
+   + auditoría.
+
+## 4. Modelo de datos propuesto (v0, aún abierto)
+
+Catálogo:
+`sucursal`, `usuario` (rol, activo), `material` (código, nombre, categoría, unidad, activo),
+`categoria_material`, `proveedor` (cliente: nombre, documento, teléfono, email, dirección,
+observaciones, activo).
+
+Precios:
+`precio` (id, cliente_id — nulo = cliente común —, material_id, precio_centavos,
+vigente_desde, creado_por, creado_en, motivo).
+
+Documentos:
+`comprobante` (id UUIDv7, tipo compra/venta, número, fecha_hora, cliente_id, usuario_id,
+dispositivo_id, sucursal_id, estado vigente/anulado, total_centavos, observaciones),
+`comprobante_item` (comprobante_id, material_id, nombre_material copia, cantidad + unidad,
+cantidad_normalizada_g, pesos: bruto/tara/neto cuando aplique, precio_aplicado, subtotal),
+`comprobante_pago` (medio: efectivo/transferencia, monto), `adjunto` (documento_id, tipo,
+sha256, mime, clave_storage).
+
+Inventario:
+`movimiento_inventario` (fecha_hora, material_id, cantidad_gramos con signo, motivo
+compra/venta/ajuste/anonulación/transformación/merma, documento_id, usuario_id, sucursal_id).
+
+Infraestructura:
+`dispositivo`, `secuencia_comprobante`, `auditoria` (append-only), `parametro`.
+
+Local de cada dispositivo: `outbox`, `sync_cursor`.
+
+## 5. Requisitos y peticiones del cliente
+
+### 5.1 Comprobante / factura
+
+- Campos: **nombre de la empresa, fecha y hora (si cabe), número de factura, teléfono y
+  dirección**, nombre del proveedor, tabla de materiales con libras, precio y total, y total
+  general. Firma del proveedor si entra.
+- Debe poder **buscarse por número** (p. ej. si hubo un error, buscarla por su número).
+- Poder **corregirla o anularla**; el cliente pidió "eliminarla o modificarla" — se propone
+  anular con motivo + corregir generando un comprobante nuevo vinculado (ver punto 7 abierto).
+- La factura se guarda en el historial al emitirla (y **solo** al emitir, no al abrir el
+  formulario). Se puede **reimprimir** igual que el original.
+- La factura grabada por cada compra **agrega el material al inventario**.
+- Se guarda una **foto** del comprobante firmado (adjunto) además del PDF y Excel.
+- **PDF y Excel descargables y enviables** desde el celular (share sheet → WhatsApp).
+
+### 5.2 Materiales (del talonario real, en este orden)
+
+1. Cobre No. 2
+2. Cobre No. 1
+3. Bronce
+4. Lata
+5. Radiador Latón
+6. Condensador
+7. Acero Inoxidable
+8. Aluminio Mixto
+9. Hierro
+10. Alambre
+11. Batería
+12. Hule
+13. Litografía
+14. (fila libre en el talonario)
+
+El catálogo arranca con estos nombres y se puede editar/agregar después.
+
+### 5.3 Cómo se ingresa una compra (petición explícita)
+
+- La persona quiere cargar los datos **como lo hace a mano en la libreta**: varias pesadas por
+  material (peso — tara = neto), cada una con su tara, y el total del material es la suma de
+  las pesadas.
+- **No** una fila fija por material con una única pesada: botón "+" para agregar las pesadas
+  que hagan falta.
+- El precio de cada material se ve y se puede **editar arriba, debajo del nombre del
+  material** (no en otra pestaña): así ajusta antes de cerrar y ve el total actualizarse.
+- Total general visible siempre y **vista previa** de la factura al final, con **imprimir** y
+  **descargar** (PDF/Excel).
+- (Diseño propuesto en la conversación: ver sección 6.)
+
+### 5.4 Clientes y precios
+
+- Proveedores con **precios predefinidos por material** (lista individual).
+- Existe un **cliente común** con precios predefinidos generales, también editables.
+- **Botón "Cambiar precio"**: en el momento, el operador puede cambiar el precio de un
+  material a un cliente (ej. cobre de C$10 a C$11) y el nuevo precio **queda como el precio de
+  ese cliente** para las próximas facturas.
+- Un **apartado para buscar un cliente, ver sus precios y cambiarlos**. Esa pantalla la usan
+  también los usuarios del celular.
+- **Crear cliente desde la factura**: si el cliente es importante, botón para agregarlo en el
+  momento y que **los precios usados en esa factura queden guardados** en su lista.
+- Se pueden **elegir entre muchos clientes** al hacer una factura, o el cliente común.
+
+### 5.5 App móvil (rol jefe)
+
+- **No puede comprar ni vender.** Solo:
+  - ver y **cambiar precios** de los clientes,
+  - ver precios de clientes,
+  - ver **inventario**,
+  - **buscar facturas** de un cliente,
+  - descargar/compartir facturas en PDF o Excel.
+- El permiso se aplica en el servidor, no solo se oculta en la interfaz.
+
+### 5.6 Ventas (solo control)
+
+- La venta solo requiere material y cantidad y precio (lo pone la persona); **no hay clientes
+  compradores** porque el material se exporta.
+- Al registrar la venta **se descuenta del inventario** y se registra el monto vendido.
+- En el libro de compras se debe ver **cuánto se ha invertido** (monto total).
+- **Ganancia por material / costo de lo vendido: queda para después.** Idea anotada: costo
+  promedio por material; al vender, congelar el costo en el ítem de venta para poder calcular
+  la ganancia del período sin recalcular hacia atrás. No se diseña ahora.
+
+### 5.7 Módulos futuros (anotados, fuera del MVP)
+
+- **Limpieza de material**: un trabajador retira una cantidad de material sucio, lo limpia y
+  lo vuelve a ingresar pesado, declarando la basura retirada (merma). El valor debe dar
+  prácticamente igual, con umbral de tolerancia. La **quema** es un caso aparte (la ceniza no
+  se puede pesar). El libro de inventario ya lo soporta (consumo + generación + merma).
+- **Exportación**: embarque/venta al exterior, probablemente en otra moneda.
+- **Ganancia y costo** (ver 5.6).
+- Reportes.
+
+## 6. Diseño de la pantalla de compra (propuesta a confirmar)
+
+Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
+
+1. **Encabezado**: proveedor (buscador grande; "Cliente común" por defecto), fecha y hora,
+   número de factura.
+2. **Tabla de materiales**: filas como en el talonario (material | libras | precio | total).
+   - El **precio** editable va debajo del nombre del material (con botón "Cambiar precio" para
+     actualizar la lista del cliente).
+   - Al tocar un material, se despliegan sus **pesadas**: `peso` | `tara` | `= neto`, con
+     botón "+" para agregar otra y "×" para quitar. La suma de las pesadas es la cantidad del
+     material. La tara se precarga con el último valor usado para ese material.
+   - La cantidad total del material se muestra en la fila (la fila resumen es la del
+     talonario).
+3. **Total general** grande y fijo abajo, y botón "Vista previa".
+4. **Vista previa** (solo lectura): réplica de la factura → *Emitir e imprimir* / *Emitir* /
+   *Descargar PDF* / *Descargar Excel*. **Emitir** es lo único que asigna número definitivo,
+   descuenta/incrementa inventario y guarda en el historial.
+5. La factura en edición se **guarda como borrador** automáticamente: si se cierra la app o se
+   va la luz a mitad de carga, no se pierde el trabajo.
+
+## 7. Preguntas abiertas
+
+- [x] **Resuelto 2026-12-27** — Moneda: córdoba (NIO). Balanza sin decimales: las cantidades
+      son enteras (ver sección 10).
+- [x] **Resuelto 2026-12-27** — Numeración propia, formato del talonario (5 dígitos, desde
+      00001).
+- [x] **Resuelto 2026-12-27** — Semántica del precio editado dentro de la factura: tipear en el
+      campo cambia **solo esa factura**; al emitir, si el precio de la factura difiere del de la
+      lista del cliente, el sistema **pregunta** si quiere guardarlo como precio del cliente
+      para las próximas (opción elegida: "preguntar al emitir"). El botón "Cambiar precio"
+      (pantalla de cliente) actualiza la lista directo, sin preguntar.
+- [x] **Resuelto 2026-12-27** — "Eliminar o modificar factura": se acepta **anular con motivo
+      + comprobante de corrección vinculado**; nada se borra. El botón visible para la operadora
+      se llama "Corregir" y hace las dos cosas por ella.
+- [x] **Resuelto 2026-12-27** — Modelo de cliente: `proveedor` único (sin tipo). Solo el nombre
+      es obligatorio; sin cédula, sin RUC, sin crédito.
+- [x] **Resuelto 2026-12-27** — Datos de la empresa: logo y título editables (se cambian más
+      adelante); sin RUC.
+- [ ] Peticiones del cliente que falten por contar (el dueño dijo "hay otras peticiones pero
+      por el momento avancemos con lo que te dije").
+
+---
+
+## 10. Respuestas ronda 2 (2026-12-27)
+
+- **Moneda**: córdoba (NIO). Formato de importe con prefijo `C$` y dos decimales (como en la
+  captura de estado de cuenta que mostró: `C$3,435.78`).
+- **Balanza / pesos**: la balanza no marca decimales. **Los pesos son enteros**: 120 libras
+  son 120. Igual en kilos. La normalización a gramos se redondea a gramo entero.
+- **Numeración**: serie propia con el formato del talonario (5 dígitos: 00001 en adelante).
+- **Factura**: logo y título editables (los actuales del talonario, se cambiarán luego). Sin RUC.
+- **Caja y pagos**: siempre **efectivo**. A clientes grandes a veces se les paga por
+  transferencia, pero se decidió que el sistema registre todo como efectivo: sin selector de
+  medio de pago en la interfaz. El campo `medio` se conserva en el modelo para el futuro.
+- **Usuarios y equipos**: una sola operadora, una sola PC. El **socio** usa el celular: ver y
+  cambiar precios, agregar clientes, ver y descargar inventario y facturas. No compra ni vende.
+- **Balanza**: la operadora escribe el peso a mano.
+- **Clientes**: solo el nombre (nada de cédula, RUC ni datos de facturación). Sin crédito.
+- **Inventario**: un solo total por material, sin ubicaciones. Se pide que la vista sea un
+  **estado de cuenta** estilo banco (ver captura sondeada): cada fila un movimiento con fecha,
+  **código de factura** en lugar del nombre de la transacción, cuánto sumó o restó al
+  inventario, con saldo acumulado; verde para ingresos, rojo para egresos. Cada material se
+  puede ver por separado, y además hay una vista del total de todos los materiales (ej.
+  100 lb de cobre, 30 lb de aluminio) que se puede descargar en PDF o imagen.
+- **Reportes** (para el socio):
+  - material comprado y dinero invertido en ventanas de **1 día, 1 semana, 2 semanas y 1 mes**;
+  - inventario actual de cada material;
+  - cliente que más les vendió;
+  - lista de precios de todos los clientes por material, filtrable para ver **quién tiene el
+    mejor precio** en cada material.
+- **Orden de trabajo**: primero el **diseño/frontend de la escritorio** con datos fijos para
+  mostrárselo a la señora (que opine y se sienta cómoda); después el backend; después el móvil.
+
+## 8. Referencias
+
+- `docs/referencias/orden-de-compra.jpg` — talonario "Orden de compra o requisa de materiales",
+  N° 40178, 13 materiales preimpresos, columnas MATERIALES | LIBRAS | PRECIO | TOTAL.
+- `docs/referencias/libreta-pesadas.jpg` — libreta manuscrita: varias pesadas por material,
+  con tara restada (-6 lb), y desglose de batería (sólido, sin ácido, aceite).
+
+---
+
+## 9. Bitácora de la conversación
+
+### 2026-12-27
+
+- Creada la carpeta del proyecto en `~/Descargas/sistema_importaciones` con esta bitácora y las
+  fotos de referencia.
+- Resueltas dos reglas del flujo de factura: corrección por anulación + comprobante vinculado
+  (alternativa "preguntar al emitir" para el precio tipeado a mano).
+- Aprobado el diseño de la pantalla de compra (sección 6): un solo formulario tipo talonario,
+  precio en la fila del material, pesadas desplegables en la misma fila, borrador autoguardado
+  y emisión recién en la vista previa.
+- Aprobado el módulo de ventas como control de inventario e ingresos; la ganancia queda para
+  después (costo congelado en el ítem de venta al momento de vender).
+- Falta que el dueño cuente las peticiones que quedaron pendientes del cliente final.
+
+### 2026-12-27 — demo visual de escritorio terminada
+
+- Implementada en `apps/desktop` (React + Vite + TypeScript) con datos fijos en memoria; el
+  borrador de compra se autoguarda en `localStorage`.
+- Cómo correrla: `pnpm --filter @sistema/desktop dev` (o `cd apps/desktop && pnpm dev`) y abrir
+  `http://127.0.0.1:5173`. Pantalla pensada para 1920 × 1080, usable en 1366 × 768.
+- Atajos por hash para mostrar una sección directo: `#compra`, `#facturas`, `#clientes`,
+  `#inventario`, `#inventario/m-cobre2`, `#ventas`, `#reportes`.
+- Capturas de referencia en `docs/capturas/` (01 a 13).
+- Verificado: `pnpm typecheck`, `pnpm build` y recorridos con Chromium headless (cargar pesadas
+  y ver neto, cambiar precio en la factura y preguntar al emitir, emitir la factura 00009,
+  corregir y anular, venta con stock insuficiente, estado de cuenta del material, reportes).
+- Decisiones de diseño ya tomadas para la pantalla: precio debajo del nombre del material, panel
+  de pesadas desplegable en la misma fila, barra de total fija abajo, hoja réplica del talonario
+  en la vista previa, detalle de factura en panel lateral, inventario estilo estado de cuenta
+  bancario, reportes con lapso de 1 día / 1 semana / 2 semanas / 1 mes y matriz de precios.
+- Próximo paso: mostrarle la demo a la señora y al socio, anotar cambios, y después conectar el
+  backend (PostgreSQL + SQLite local) y Tauri con la impresora.
