@@ -25,7 +25,7 @@ import { Button, Icon, Modal } from '../components/ui'
 type SubTab = 'compra' | 'facturas' | 'inventario'
 
 /** Sucursal CrisMetal (Tipitapa): sub-acopio con su propia cuenta y su inventario. */
-export function CrisMetalScreen({ onVolver }: { onVolver: () => void }) {
+export function CrisMetalScreen() {
   const store = useStore()
   const { materiales, precios, comprobantes, anticipos } = store.state
   const [subTab, setSubTab] = useState<SubTab>('compra')
@@ -139,9 +139,6 @@ export function CrisMetalScreen({ onVolver }: { onVolver: () => void }) {
             proveedor es Tipitapa y no se mezcla con los clientes.
           </p>
         </div>
-        <Button onClick={onVolver}>
-          <Icon name="atras" size={20} /> Volver a Reportes
-        </Button>
       </header>
 
       <section className="card cuenta-sucursal" aria-label="Cuenta de la sucursal">

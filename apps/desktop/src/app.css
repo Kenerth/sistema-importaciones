@@ -1944,22 +1944,10 @@ th.col-tot {
   margin-bottom: 14px;
 }
 
-.cris-metal-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  border-left: 6px solid var(--primary);
-}
-
-.cris-metal-card > div {
-  max-width: 780px;
-}
-
-.cris-metal-card h2 {
-  font-size: 26px;
-  margin-bottom: 4px;
+.sidebar-pie {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 /* ------------------------------------------------------------- CrisMetal */

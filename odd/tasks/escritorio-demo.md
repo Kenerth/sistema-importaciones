@@ -165,3 +165,8 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
   Compra, promedio de Cobre No. 2 = C$ 10.83 (239 lb, sin sucursal ni anulada), mes de
   noviembre 2026 (C$ 700, 70 lb, 1 factura), T-00003 emitida por C$ 850.00 con la cuenta de
   la sucursal en C$ 970.00 a favor, Tipitapa ausente de Clientes y de Facturas de la empresa.
+
+- **L9** — Ajuste del dueño (2026-12-27): el botón CrisMetal no va dentro de Reportes, va
+  como ítem al final de la barra lateral, debajo de Reportes. Verificado por captura y
+  recorrido: ítem "CrisMetal" al fondo del menú, Reportes sin la tarjeta, clic abre la
+  sección y el ítem queda activo.

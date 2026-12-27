@@ -118,23 +118,28 @@ export default function App() {
           </span>
         </div>
         <nav className="sidebar-nav" aria-label="Secciones">
-          {NAV.map((item) => {
-            const activo =
-              ruta.pantalla === item.id ||
-              (item.id === 'reportes' && ruta.pantalla === 'crismetal')
-            return (
-              <button
-                key={item.id}
-                className={`nav-item${activo ? ' activo' : ''}`}
-                aria-current={activo ? 'page' : undefined}
-                onClick={() => setRuta({ pantalla: item.id })}
-              >
-                <Icon name={item.icono} />
-                {item.etiqueta}
-              </button>
-            )
-          })}
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              className={`nav-item${ruta.pantalla === item.id ? ' activo' : ''}`}
+              aria-current={ruta.pantalla === item.id ? 'page' : undefined}
+              onClick={() => setRuta({ pantalla: item.id })}
+            >
+              <Icon name={item.icono} />
+              {item.etiqueta}
+            </button>
+          ))}
         </nav>
+        <div className="sidebar-pie">
+          <button
+            className={`nav-item${ruta.pantalla === 'crismetal' ? ' activo' : ''}`}
+            aria-current={ruta.pantalla === 'crismetal' ? 'page' : undefined}
+            onClick={() => setRuta({ pantalla: 'crismetal' })}
+          >
+            <Icon name="compra" />
+            CrisMetal
+          </button>
+        </div>
       </aside>
 
       <main className="content">
@@ -164,13 +169,9 @@ export default function App() {
 
         {ruta.pantalla === 'ventas' && <VentasScreen />}
 
-        {ruta.pantalla === 'reportes' && (
-          <ReportesScreen onAbrirCrisMetal={() => setRuta({ pantalla: 'crismetal' })} />
-        )}
+        {ruta.pantalla === 'reportes' && <ReportesScreen />}
 
-        {ruta.pantalla === 'crismetal' && (
-          <CrisMetalScreen onVolver={() => setRuta({ pantalla: 'reportes' })} />
-        )}
+        {ruta.pantalla === 'crismetal' && <CrisMetalScreen />}
       </main>
 
       {store.toast && (

@@ -260,6 +260,8 @@ Todos los números con `monto()` y `entero()`.
 - **Reimpresión**: tras emitir, el botón principal es "Imprimir otra copia" (además de
   "Descargar Excel", "Ver en Facturas" y "Cerrar pestaña"); desde Facturas también se
   reimprime con "Reimprimir / PDF".
+- **CrisMetal en el menú**: el ítem CrisMetal va al final de la barra lateral, debajo de
+  Reportes y separado con una línea (no dentro de Reportes).
 
 ## 12. Comprobaciones antes de dar por cerrado
 

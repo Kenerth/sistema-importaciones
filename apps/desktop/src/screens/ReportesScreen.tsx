@@ -13,7 +13,7 @@ import {
   ventasEnRango,
 } from '../lib/calc'
 import { entero, monto } from '../lib/format'
-import { Button, Icon } from '../components/ui'
+import { Icon } from '../components/ui'
 
 type Lapso = 'dia' | 'semana' | 'dosSemanas' | 'tresSemanas' | 'mes'
 
@@ -57,7 +57,7 @@ function mesesDisponibles(comprobantes: Comprobante[]): string[] {
   return lista
 }
 
-export function ReportesScreen({ onAbrirCrisMetal }: { onAbrirCrisMetal: () => void }) {
+export function ReportesScreen() {
   const store = useStore()
   const { materiales, proveedores, precios, comprobantes, ajustes } = store.state
   const [lapso, setLapso] = useState<Lapso>('semana')
@@ -382,20 +382,6 @@ export function ReportesScreen({ onAbrirCrisMetal }: { onAbrirCrisMetal: () => v
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className="card bloque cris-metal-card">
-        <div>
-          <h2>CrisMetal</h2>
-          <p className="ayuda">
-            Sub-acopio de la empresa (Tipitapa). Todos los días le trae a la empresa principal el
-            material que compró. Tiene su control aparte: compras, facturas e inventario propios,
-            con su anticipo diario.
-          </p>
-        </div>
-        <Button variant="primario" size="lg" onClick={onAbrirCrisMetal}>
-          <Icon name="compra" size={20} /> Abrir CrisMetal
-        </Button>
       </section>
     </>
   )

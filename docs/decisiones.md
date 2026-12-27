@@ -368,3 +368,10 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
   (C$ 2,560.00); saldo a favor de la sucursal C$ 120.00.
 
 Capturas nuevas: `docs/capturas/20` a `27`.
+
+### 2026-12-27 — CrisMetal pasa al menú lateral
+
+- El botón de CrisMetal ya **no** está dentro de Reportes: es un ítem propio al final de la
+  barra lateral, debajo de Reportes (separado con una línea). Abre la sección de la sucursal
+  con sus sub-pestañas Compra / Facturas / Inventario y queda marcado como activo.
+- Se quitó la tarjeta "Abrir CrisMetal" de Reportes y el botón "Volver a Reportes".
