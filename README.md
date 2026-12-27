@@ -17,8 +17,16 @@ pnpm dev          # abre http://127.0.0.1:5173
 ```
 
 Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/m-cobre2`,
-`#ventas`, `#reportes`. Capturas de cada pantalla en `docs/capturas/`. Diseño de la interfaz
-en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+`#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `docs/capturas/`. Diseño de
+la interfaz en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+
+## Especificaciones (specs)
+
+El conjunto de specs para pasar de la demo al sistema real está en [`docs/specs/`](docs/specs/README.md):
+negocio y reglas, modelo de datos, API y sincronización, escritorio, CrisMetal, impresión,
+móvil, instalador Windows, pruebas y pendientes.
+
+Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 
 ## Stack decidido
 

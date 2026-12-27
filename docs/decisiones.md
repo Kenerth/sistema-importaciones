@@ -375,3 +375,18 @@ Capturas nuevas: `docs/capturas/20` a `27`.
   barra lateral, debajo de Reportes (separado con una línea). Abre la sección de la sucursal
   con sus sub-pestañas Compra / Facturas / Inventario y queda marcado como activo.
 - Se quitó la tarjeta "Abrir CrisMetal" de Reportes y el botón "Volver a Reportes".
+
+### 2026-12-27 — repositorio en GitHub y especificaciones
+
+- Repo privado creado: `github.com/Kenerth/sistema-importaciones`, ramas `main` y
+  `feature/escritorio-demo` publicadas; trabajo de specs en la rama `docs/specs`.
+- Specs en `docs/specs/` (01 a 10 + README): negocio y reglas, modelo de datos, API y
+  sincronización, escritorio, sucursal CrisMetal, impresión y documentos, móvil, instalador y
+  despliegue, pruebas y aceptación, pendientes.
+- Confirmado con el dueño: el servidor vive en la PC del mostrador con la app; el instalador
+  corre el asistente de configuración **una sola vez** y los datos quedan guardados en disco
+  (sobreviven apagones y reinicios).
+- El instalador `.exe` para la otra PC queda en la spec 08: se genera en GitHub Actions
+  (`windows-latest`) cuando existan `apps/api` y `apps/desktop/src-tauri`; no se puede
+  construir desde esta máquina Linux.
+- CI agregada (`.github/workflows/ci.yml`): typecheck y build del escritorio en cada push/PR.
