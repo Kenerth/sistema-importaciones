@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { limpiarTextoPrecio, parsearEntero, parsearPrecio, precioATexto } from '../lib/format'
+import { limpiarTextoPrecio, parsearEntero, parsearPrecio, precioATexto } from '@sistema/shared'
 
 export type IconName =
   | 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'

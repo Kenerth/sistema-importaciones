@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "pnpm --filter @sistema/desktop dev",
     "build": "pnpm --filter @sistema/desktop build",
-    "typecheck": "pnpm --filter @sistema/desktop typecheck"
+    "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/desktop typecheck",
+    "test": "pnpm --filter @sistema/shared test"
   }
 }

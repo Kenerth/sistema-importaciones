@@ -6,7 +6,7 @@ import {
   promedioCompraEnRango,
   stockDeMaterial,
   type MovimientoInventario,
-} from '../lib/calc'
+} from '@sistema/shared'
 import {
   entero,
   fechaHora,
@@ -14,7 +14,7 @@ import {
   monto,
   parsearEntero,
   parsearPrecio,
-} from '../lib/format'
+} from '@sistema/shared'
 import { imprimirInventario } from '../lib/impresion'
 import { useStore } from '../state/store'
 import { Button, Icon, Modal } from '../components/ui'

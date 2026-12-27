@@ -11,8 +11,8 @@ import {
   stockDeMaterial,
   totalCentavos,
   ventasEnRango,
-} from '../lib/calc'
-import { entero, monto } from '../lib/format'
+} from '@sistema/shared'
+import { entero, monto } from '@sistema/shared'
 import { Icon } from '../components/ui'
 
 type Lapso = 'dia' | 'semana' | 'dosSemanas' | 'tresSemanas' | 'mes'

@@ -8,8 +8,8 @@ import {
   nuevoId,
   precioEfectivo,
   totalCentavos,
-} from '../lib/calc'
-import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '../lib/format'
+} from '@sistema/shared'
+import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
 import { descargarComprobanteCsv } from '../lib/descargas'
 import { imprimirFactura } from '../lib/impresion'
 import { HojaFactura, type FilaHoja } from '../components/HojaFactura'

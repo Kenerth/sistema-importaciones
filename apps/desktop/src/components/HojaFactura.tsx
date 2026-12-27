@@ -1,5 +1,5 @@
 import { EMPRESA } from '../data/mock'
-import { fechaHora, monto, numeroDocumento } from '../lib/format'
+import { fechaHora, monto, numeroDocumento } from '@sistema/shared'
 import { Icon } from './ui'
 
 export interface FilaHoja {
