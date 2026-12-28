@@ -390,3 +390,13 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   (`windows-latest`) cuando existan `api` y `frontend/src-tauri`; no se puede
   construir desde esta máquina Linux.
 - CI agregada (`.github/workflows/ci.yml`): typecheck y build del escritorio en cada push/PR.
+
+### 2026-12-28 — impresora térmica y datos de la empresa (respuestas del dueño)
+
+- **P1 respondida**: la impresora es una **3nStar RPT004**, rollo térmico de 80 mm, USB + red
+  LAN, cortador automático, 230 mm/s. Queda por confirmar con el vendedor que hable ESC/POS
+  (el listado no lo especifica). El módulo Rust de impresión se diseñó con ancho 80 mm y
+  conexión USB como principal, LAN como alternativa.
+- **P2 postergada**: datos definitivos de la empresa (logo, título del documento) quedan para
+  el final del proyecto, cuando el dueño los pueda confirmar. Mientras tanto siguen los del
+  talonario y logo/título editables.
