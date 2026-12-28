@@ -263,9 +263,9 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
 
 ## 8. Referencias
 
-- `docs/referencias/orden-de-compra.jpg` — talonario "Orden de compra o requisa de materiales",
+- `specs/assets/referencias/orden-de-compra.jpg` — talonario "Orden de compra o requisa de materiales",
   N° 40178, 13 materiales preimpresos, columnas MATERIALES | LIBRAS | PRECIO | TOTAL.
-- `docs/referencias/libreta-pesadas.jpg` — libreta manuscrita: varias pesadas por material,
+- `specs/assets/referencias/libreta-pesadas.jpg` — libreta manuscrita: varias pesadas por material,
   con tara restada (-6 lb), y desglose de batería (sólido, sin ácido, aceite).
 
 ---
@@ -293,7 +293,7 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
   `http://127.0.0.1:5173`. Pantalla pensada para 1920 × 1080, usable en 1366 × 768.
 - Atajos por hash para mostrar una sección directo: `#compra`, `#facturas`, `#clientes`,
   `#inventario`, `#inventario/m-cobre2`, `#ventas`, `#reportes`.
-- Capturas de referencia en `docs/capturas/` (01 a 13).
+- Capturas de referencia en `specs/assets/capturas/` (01 a 13).
 - Verificado: `pnpm typecheck`, `pnpm build` y recorridos con Chromium headless (cargar pesadas
   y ver neto, cambiar precio en la factura y preguntar al emitir, emitir la factura 00009,
   corregir y anular, venta con stock insuficiente, estado de cuenta del material, reportes).
@@ -321,7 +321,7 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
 - **Reimpresión**: tras emitir, botón "Imprimir otra copia"; en Facturas sigue "Reimprimir / PDF".
 - Límite conocido de la demo: anular una factura no revierte el anticipo aplicado; en el
   backend tiene que registrar el movimiento inverso.
-- Capturas nuevas: `docs/capturas/14` a `19`.
+- Capturas nuevas: `specs/assets/capturas/14` a `19`.
 
 ### 2026-12-27 — inventario, reportes y sucursal CrisMetal
 
@@ -367,7 +367,7 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
 - Estado de ejemplo: anticipos C$ 6,000.00; compras T-00001 (C$ 3,560.00) y T-00002
   (C$ 2,560.00); saldo a favor de la sucursal C$ 120.00.
 
-Capturas nuevas: `docs/capturas/20` a `27`.
+Capturas nuevas: `specs/assets/capturas/20` a `27`.
 
 ### 2026-12-27 — CrisMetal pasa al menú lateral
 
@@ -380,7 +380,7 @@ Capturas nuevas: `docs/capturas/20` a `27`.
 
 - Repo privado creado: `github.com/Kenerth/sistema-importaciones`, ramas `main` y
   `feature/escritorio-demo` publicadas; trabajo de specs en la rama `docs/specs`.
-- Specs en `docs/specs/` (01 a 10 + README): negocio y reglas, modelo de datos, API y
+- Specs en `specs/guia/` (01 a 10 + README): negocio y reglas, modelo de datos, API y
   sincronización, escritorio, sucursal CrisMetal, impresión y documentos, móvil, instalador y
   despliegue, pruebas y aceptación, pendientes.
 - Confirmado con el dueño: el servidor vive en la PC del mostrador con la app; el instalador

@@ -5,9 +5,9 @@ las reglas ya acordadas con el dueño y trae ejemplos numéricos y criterios de 
 
 ## Cómo usar estas specs
 
-- **Fuente de verdad de las reglas**: `docs/decisiones.md` (negocio, reglas, bitácora),
-  `docs/diseno-escritorio.md` (interfaz aprobada), `odd/tasks/escritorio-demo.md` (specs S1–S26
-  citadas textuales del cliente) y `docs/capturas/` (evidencia visual).
+- **Fuente de verdad de las reglas**: `specs/guia/decisiones.md` (negocio, reglas, bitácora),
+  `specs/guia/diseno-escritorio.md` (interfaz aprobada), `odd/tasks/escritorio-demo.md` (specs S1–S26
+  citadas textuales del cliente) y `specs/assets/capturas/` (evidencia visual).
 - **Estado**: cada spec dice qué está **hecho en la demo** (datos fijos, sin backend) y qué
   **falta** para producción. La demo vive en `apps/desktop`.
 - **Ejemplos numéricos**: son parte de la acceptance. Si un ejemplo no se cumple, no está

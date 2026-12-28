@@ -7,12 +7,12 @@ térmica de voucher, historial y exportación a PDF/Excel, con app de escritorio
 ## Para asistentes de IA y colaboradores
 
 Punto de entrada: [`AGENTS.md`](AGENTS.md) (orden de lectura, reglas que no se negocian y cómo
-trabajar) y [`docs/hoja-de-ruta.md`](docs/hoja-de-ruta.md) (qué sigue, en qué orden).
+trabajar) y [`specs/guia/hoja-de-ruta.md`](specs/guia/hoja-de-ruta.md) (qué sigue, en qué orden).
 
 **Estado: demo visual de escritorio.** Todavía no hay backend ni Tauri; la interfaz de
 `apps/desktop` corre en el navegador con datos fijos para mostrársela a la dueña.
 La bitácora completa de lo hablado, las decisiones y lo que falta está en
-[`docs/decisiones.md`](docs/decisiones.md).
+[`specs/guia/decisiones.md`](specs/guia/decisiones.md).
 
 ## Cómo ver la demo
 
@@ -22,12 +22,12 @@ pnpm dev          # abre http://127.0.0.1:5173
 ```
 
 Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/m-cobre2`,
-`#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `docs/capturas/`. Diseño de
-la interfaz en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+`#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `specs/assets/capturas/`. Diseño de
+la interfaz en `specs/guia/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
 
 ## Especificaciones (specs)
 
-El conjunto de specs para pasar de la demo al sistema real está en [`docs/specs/`](docs/specs/README.md):
+El conjunto de specs para pasar de la demo al sistema real está en [`specs/guia/`](specs/guia/README.md):
 negocio y reglas, modelo de datos, API y sincronización, escritorio, CrisMetal, impresión,
 móvil, instalador Windows, pruebas y pendientes.
 
@@ -55,18 +55,18 @@ sistema_importaciones/
 │   └── api/              # Fastify + Drizzle + PostgreSQL
 ├── packages/
 │   └── shared/           # tipos, validaciones (zod) y derivaciones compartidas
-├── docs/
-│   ├── decisiones.md     # bitácora de decisiones y requisitos
-│   ├── diseno-escritorio.md  # brief de interfaz aprobado para la demo
-│   ├── capturas/         # capturas verificadas de cada pantalla
-│   └── referencias/      # fotos del talonario real y de la libreta de pesadas
+├── specs/
+│   ├── docs/             # descripción del proyecto y requisitos del producto
+│   ├── modules/          # backend, base de datos y frontend
+│   ├── guia/             # guía de trabajo: hoja de ruta, decisiones, specs y diseño
+│   └── assets/           # capturas de pantallas y referencias del negocio
 └── odd/                  # documentos de tarea
 ```
 
 ## Referencias del negocio
 
-- `docs/referencias/orden-de-compra.jpg` — talonario real: "Orden de compra o requisa de materiales".
-- `docs/referencias/libreta-pesadas.jpg` — libreta manuscrita: varias pesadas por material con tara restada.
+- `specs/assets/referencias/orden-de-compra.jpg` — talonario real: "Orden de compra o requisa de materiales".
+- `specs/assets/referencias/libreta-pesadas.jpg` — libreta manuscrita: varias pesadas por material con tara restada.
 
 Los artefactos técnicos (código, identificadores, tests, commits) se escriben en inglés.
 Esta bitácora y la documentación de negocio quedan en español.

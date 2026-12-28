@@ -1,7 +1,7 @@
 # Brief de interfaz — app de escritorio (demo con datos fijos)
 
 Este es el diseño aprobado en conversación con el dueño para la demo. Es la fuente para las
-pantallas de `apps/desktop`. Reglas de negocio y requisitos: `docs/decisiones.md` y
+pantallas de `apps/desktop`. Reglas de negocio y requisitos: `specs/guia/decisiones.md` y
 `odd/tasks/escritorio-demo.md`.
 
 ## 1. Quién la usa y qué necesita

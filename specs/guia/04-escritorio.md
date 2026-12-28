@@ -1,8 +1,8 @@
 # 04 — App de escritorio (el mostrador)
 
 **Stack**: Tauri 2 + React 19 + Vite + TypeScript, base local SQLite (reemplaza los datos
-fijos de la demo), Rust solo para la impresora. Diseño aprobado: `docs/diseno-escritorio.md`;
-evidencia visual: `docs/capturas/`. **La demo actual ya implementa todas las pantallas y
+fijos de la demo), Rust solo para la impresora. Diseño aprobado: `specs/guia/diseno-escritorio.md`;
+evidencia visual: `specs/assets/capturas/`. **La demo actual ya implementa todas las pantallas y
 flujos con datos fijos** (sin persistencia de negocio); lo que falta es conectar la base local
 + API (02/03).
 
@@ -138,7 +138,7 @@ flujos con datos fijos** (sin persistencia de negocio); lo que falta es conectar
 ## Lo que está hecho en la demo
 
 Todo lo anterior, con datos fijos en memoria + borradores en `localStorage`. Verificado con
-capturas en `docs/capturas/01` a `29` y recorridos automatizados con Chromium headless.
+capturas en `specs/assets/capturas/01` a `29` y recorridos automatizados con Chromium headless.
 
 ## Lo que falta
 

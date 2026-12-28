@@ -5,14 +5,14 @@ primero**, después seguir el orden de lectura.
 
 ## Orden de lectura (antes de escribir código)
 
-1. [`docs/hoja-de-ruta.md`](docs/hoja-de-ruta.md) — en qué fase está el proyecto, qué sigue y
+1. [`specs/guia/hoja-de-ruta.md`](specs/guia/hoja-de-ruta.md) — en qué fase está el proyecto, qué sigue y
    en qué orden.
-2. [`docs/specs/README.md`](docs/specs/README.md) + la spec de la tarea que vas a hacer
+2. [`specs/guia/README.md`](specs/guia/README.md) + la spec de la tarea que vas a hacer
    (`01` a `10`).
-3. [`docs/decisiones.md`](docs/decisiones.md) — bitácora y reglas acordadas con el dueño.
+3. [`specs/guia/decisiones.md`](specs/guia/decisiones.md) — bitácora y reglas acordadas con el dueño.
    Si algo se contradice con una spec, mandan `decisiones.md` + la spec de ese tema.
-4. Si vas a tocar interfaz: [`docs/diseno-escritorio.md`](docs/diseno-escritorio.md) y las
-   capturas de `docs/capturas/` (01–29) son el diseño aprobado.
+4. Si vas a tocar interfaz: [`specs/guia/diseno-escritorio.md`](specs/guia/diseno-escritorio.md) y las
+   capturas de `specs/assets/capturas/` (01–29) son el diseño aprobado.
 
 ## El proyecto en pocas líneas
 
@@ -44,7 +44,7 @@ pnpm --filter @sistema/desktop dev   # demo en http://127.0.0.1:5173
 Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/<id>`,
 `#ventas`, `#reportes`, `#crismetal`.
 
-## Reglas que NO se negocian (detalle en `docs/specs/01-negocio-y-reglas.md`)
+## Reglas que NO se negocian (detalle en `specs/guia/01-negocio-y-reglas.md`)
 
 - **Plata en centavos enteros, pesos enteros** (la balanza no marca decimales). Nunca `float`.
   `1 lb = 453.59237 g` exacto.
@@ -65,7 +65,7 @@ Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventa
   facturas, cambia precios y agrega clientes, pero **no compra ni vende** (lo aplica el
   servidor).
 - **No inventar reglas**: si falta una definición, mirar
-  [`docs/specs/10-pendientes.md`](docs/specs/10-pendientes.md). Si ahí tampoco está, anotarla
+  [`specs/guia/10-pendientes.md`](specs/guia/10-pendientes.md). Si ahí tampoco está, anotarla
   como pregunta nueva en ese archivo y preguntar antes de asumir.
 
 ## Cómo trabajar (definición de terminado)
@@ -73,14 +73,14 @@ Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventa
 1. Una tarea = **una spec + sus criterios de aceptación**. Leé la spec entera antes de tocar
    código; no agregues cosas que no estén en la spec o en `decisiones.md`.
 2. Si cambiás una regla de negocio: **primero el test que falla** (RED), después el arreglo
-   (GREEN). Los ejemplos deterministas de `docs/specs/09-pruebas-y-aceptacion.md` son tests.
+   (GREEN). Los ejemplos deterministas de `specs/guia/09-pruebas-y-aceptacion.md` son tests.
 3. Copia visible de la interfaz en **español** (Nicaragua); código, identificadores y commits
    en **inglés**. Commits convencionales: `feat(api): ...`, `test(shared): ...`, `docs(specs): ...`.
 4. Rama nueva desde `main` por tarea; PR a `main` con la lista de criterios tildados y lo que
    quedó sin verificar (si algo no se pudo verificar, decirlo; no dar por aprobado lo no
    verificado).
 5. Antes de cerrar: `pnpm typecheck && pnpm test && pnpm build` en verde. Si cambió una regla,
-   actualizar `docs/decisiones.md` y la spec correspondiente.
+   actualizar `specs/guia/decisiones.md` y la spec correspondiente.
 6. Si tocás código compartido por varias pantallas o flujos (precios, cálculo, redondeo), corré
    todos los tests y revisá los flujos afectados.
 
@@ -95,12 +95,17 @@ Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventa
 ## Mapa del repositorio
 
 ```
-docs/
-  hoja-de-ruta.md       ← QUÉ HACER Y EN QUÉ ORDEN (empezar acá)
-  decisiones.md         ← bitácora y reglas acordadas con el dueño
-  specs/                ← el contrato (01 negocio/reglas … 10 pendientes)
-  diseno-escritorio.md  ← brief de interfaz aprobado
-  capturas/             ← 29 capturas de la demo aprobada
+specs/
+  docs/                 ← descripción del proyecto y requisitos del producto
+  modules/              ← backend, base de datos y frontend
+  guia/
+    hoja-de-ruta.md     ← QUÉ HACER Y EN QUÉ ORDEN (empezar acá)
+    decisiones.md       ← bitácora y reglas acordadas con el dueño
+    diseno-escritorio.md ← brief de interfaz aprobado
+    01…10               ← el contrato detallado (negocio/reglas … pendientes)
+  assets/
+    capturas/           ← 29 capturas de la demo aprobada
+    referencias/        ← fotos del talonario real y la libreta de pesadas
 odd/                    ← registro de la demo (historia)
 apps/desktop/           ← demo (React + Vite + TS)
 packages/shared/        ← reglas puras + tests

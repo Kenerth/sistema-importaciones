@@ -1,7 +1,7 @@
 # 10 — Pendientes (decisiones abiertas)
 
 Cosas que falta decidir o que el dueño/cliente debe confirmar. Cada una: pregunta concreta,
-quién decide y qué se asume mientras tanto. Al resolverse se anota en `docs/decisiones.md` y se
+quién decide y qué se asume mientras tanto. Al resolverse se anota en `specs/guia/decisiones.md` y se
 actualiza la spec que corresponda.
 
 ## Para el dueño / cliente

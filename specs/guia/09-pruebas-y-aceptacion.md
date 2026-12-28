@@ -59,7 +59,7 @@ Copiados de `01-negocio-y-reglas.md`; cada uno es un test:
 - Criterios de aceptación de la spec, todos verificados con evidencia (test que pasa o
   captura/registro de recorrido manual).
 - `pnpm typecheck` y `pnpm build` en verde; tests nuevos en verde.
-- Documentación actualizada (esta carpeta de specs o `docs/decisiones.md` si cambia una regla).
+- Documentación actualizada (esta carpeta de specs o `specs/guia/decisiones.md` si cambia una regla).
 - Lo que quede sin verificar se anota en `10-pendientes.md` o en el reporte del trabajo.
 
 ## Datos de ejemplo para pruebas (seed)

@@ -2,7 +2,7 @@
 
 Primer entregable: la interfaz de la app de escritorio (React + Vite, se ve en el navegador)
 con datos fijos, para que la señora y el socio la prueben en 1920 × 1080. Sin backend, sin
-Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decisiones.md`.
+Tauri y sin impresión real todavía. Contexto completo y reglas: `specs/guia/decisiones.md`.
 
 ## Specs
 
@@ -140,7 +140,7 @@ Tauri y sin impresión real todavía. Contexto completo y reglas: `docs/decision
   movimiento en el inventario; corregir la 00008 (anula y abre borrador con su número);
   anular con motivo; venta con stock insuficiente bloqueada y venta de 10 lb que deja el
   stock en 229 lb; estado de cuenta por material; matriz de precios.
-  Capturas en `docs/capturas/`; brief en `docs/diseno-escritorio.md`.
+  Capturas en `specs/assets/capturas/`; brief en `specs/guia/diseno-escritorio.md`.
   Hallazgos corregidos: “Propio” aparecía en todas las filas del cliente común y la matriz
   marcaba como mejor a todos los proveedores cuando había empate de precio.
 

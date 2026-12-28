@@ -1,13 +1,13 @@
 # Hoja de ruta — de la demo al sistema real
 
 Orden de trabajo para cualquier persona o asistente que tome el proyecto. Cada tarea tiene su
-spec en `docs/specs/`; los criterios de aceptación de esa spec son la definición de terminado.
+spec en `specs/guia/`; los criterios de aceptación de esa spec son la definición de terminado.
 Marcar el avance acá y abrir un PR por tarea.
 
 ## Estado actual
 
 - [x] Demo de escritorio aprobada por el dueño (React + Vite + TS, datos fijos) y 29 capturas.
-- [x] Specs 01–10 en `docs/specs/`.
+- [x] Specs 01–10 en `specs/guia/`.
 - [x] `packages/shared`: reglas puras + tipos + 18 tests de Vitest (`pnpm test`).
 - [x] CI: typecheck + tests + build en cada push/PR.
 - [ ] Todo lo demás (ver abajo).
@@ -68,12 +68,12 @@ Marcar el avance acá y abrir un PR por tarea.
 
 - Exportación/embarques; limpieza de material con merma; costo y ganancia por venta;
   facturación fiscal (no hay RUC).
-- Preguntas abiertas: `docs/specs/10-pendientes.md` (P1–P10 al dueño/cliente, T1–T10
+- Preguntas abiertas: `specs/guia/10-pendientes.md` (P1–P10 al dueño/cliente, T1–T10
   técnicos). No asumir respuestas: preguntar o dejarlo anotado.
 
 ## Cómo tomar una tarea (checklist)
 
-- [ ] Leer `AGENTS.md`, la spec de la tarea y `docs/decisiones.md`.
+- [ ] Leer `AGENTS.md`, la spec de la tarea y `specs/guia/decisiones.md`.
 - [ ] Rama nueva desde `main` (`feat/…`, `fix/…`).
 - [ ] Si cambia una regla: test que falla primero, después el arreglo.
 - [ ] `pnpm typecheck && pnpm test && pnpm build` en verde.
