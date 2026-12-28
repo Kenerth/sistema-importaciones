@@ -5,11 +5,18 @@ export { uuidv7 } from './ids'
 export { DDL_STATEMENTS } from './schema'
 export {
   LocalRepository,
+  NumberRangeExhaustedError,
+  SIN_NUMEROS_DISPONIBLES,
   type AppendPrecioInput,
   type CounterKey,
+  type DispositivoRow,
   type NumberingCounters,
+  type NumberingRangeRow,
+  type NumberingSerie,
+  type OutboxResultEntry,
   type OutboxRow,
   type PrecioRow,
+  type PullChange,
   type SaveCompraOptions,
   type SaveVentaOptions,
 } from './repository'

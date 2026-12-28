@@ -60,15 +60,62 @@ export interface AppendPrecioInput {
   motivo?: string | null
 }
 
+export type NumberingSerie = 'C' | 'T' | 'V'
+
+export const SIN_NUMEROS_DISPONIBLES = 'Sin números disponibles hasta reconectar'
+
+export class NumberRangeExhaustedError extends Error {
+  constructor() {
+    super(SIN_NUMEROS_DISPONIBLES)
+    this.name = 'NumberRangeExhaustedError'
+  }
+}
+
+export interface NumberingRangeRow {
+  id: string
+  serie: NumberingSerie
+  dispositivoId: string
+  desde: number
+  hasta: number
+  siguiente: number
+  reservadoEn: string
+}
+
+export interface DispositivoRow {
+  id: string
+  nombre: string
+  tipo: string
+  usuarioId: string | null
+  ultimaSync: string | null
+}
+
+export interface PullChange {
+  seq?: number
+  entidad: string
+  entidadId?: string
+  entidad_id?: string
+  operacion: string
+  payload?: unknown
+  serverTs?: string
+}
+
+export interface OutboxResultEntry {
+  opId: string
+  ok: boolean
+  error?: string | null
+}
+
 export interface SaveCompraOptions {
   movimientos?: MovimientoAnticipo[]
   numbering?: NumberingCounters
   outbox?: boolean
+  numberingRange?: { id: string; siguiente: number }
 }
 
 export interface SaveVentaOptions {
   numbering?: NumberingCounters
   outbox?: boolean
+  numberingRange?: { id: string; siguiente: number }
 }
 
 async function enqueueOperation(
@@ -97,6 +144,559 @@ async function enqueueOperation(
     ],
   )
   return opId
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function pick(source: Record<string, unknown>, camel: string, snake?: string): unknown {
+  if (camel in source && source[camel] !== undefined) return source[camel]
+  if (snake && snake in source && source[snake] !== undefined) return source[snake]
+  return undefined
+}
+
+function asString(value: unknown): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'string') return value
+  return String(value)
+}
+
+function asInt(value: unknown, fallback = 0): number {
+  if (value === null || value === undefined || value === '') return fallback
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback
+}
+
+function asBoolInt(value: unknown, fallback = 0): number {
+  if (typeof value === 'boolean') return value ? 1 : 0
+  if (value === 1 || value === '1' || value === 'true') return 1
+  if (value === 0 || value === '0' || value === 'false') return 0
+  return fallback
+}
+
+function nonEmptyString(value: unknown): string | null {
+  const text = asString(value)
+  return text !== null && text.trim() !== '' ? text : null
+}
+
+async function readParametro(driver: SqlDriver, clave: string): Promise<string | null> {
+  const rows = await driver.query<Row>('SELECT * FROM parametro WHERE clave = ?', [clave])
+  return rows.length > 0 ? String(rows[0].valor) : null
+}
+
+async function writeParametro(driver: SqlDriver, clave: string, valor: string): Promise<void> {
+  const changed = await driver.execute('UPDATE parametro SET valor = ? WHERE clave = ?', [
+    valor,
+    clave,
+  ])
+  if (changed === 0) {
+    await driver.execute('INSERT INTO parametro (clave, valor) VALUES (?, ?)', [clave, valor])
+  }
+}
+
+async function writeSyncCursor(driver: SqlDriver, nombre: string, valor: number): Promise<void> {
+  const changed = await driver.execute('UPDATE sync_cursor SET valor = ? WHERE nombre = ?', [
+    valor,
+    nombre,
+  ])
+  if (changed === 0) {
+    await driver.execute('INSERT INTO sync_cursor (nombre, valor) VALUES (?, ?)', [nombre, valor])
+  }
+}
+
+function mapNumberingRange(row: Row): NumberingRangeRow {
+  const serie = String(row.serie)
+  return {
+    id: String(row.id),
+    serie: serie === 'T' || serie === 'V' ? serie : 'C',
+    dispositivoId: String(row.dispositivo_id),
+    desde: Number(row.desde),
+    hasta: Number(row.hasta),
+    siguiente: Number(row.siguiente),
+    reservadoEn: String(row.reservado_en ?? ''),
+  }
+}
+
+async function readNumberingRanges(
+  driver: SqlDriver,
+  serie?: NumberingSerie,
+): Promise<NumberingRangeRow[]> {
+  const rows = serie
+    ? await driver.query<Row>('SELECT * FROM rango_numeracion WHERE serie = ? ORDER BY rowid', [
+        serie,
+      ])
+    : await driver.query<Row>('SELECT * FROM rango_numeracion ORDER BY rowid')
+  return rows.map(mapNumberingRange).sort((a, b) => {
+    const bySerie = a.serie.localeCompare(b.serie)
+    if (bySerie !== 0) return bySerie
+    const byNext = a.siguiente - b.siguiente
+    return byNext !== 0 ? byNext : a.desde - b.desde
+  })
+}
+
+function activeNumberingRange(
+  ranges: NumberingRangeRow[],
+  serie: NumberingSerie,
+): NumberingRangeRow | null {
+  const active = ranges
+    .filter((range) => range.serie === serie && range.siguiente <= range.hasta)
+    .sort((a, b) => (a.siguiente !== b.siguiente ? a.siguiente - b.siguiente : a.desde - b.desde))
+  return active[0] ?? null
+}
+
+async function rowExists(driver: SqlDriver, table: string, id: string): Promise<boolean> {
+  const rows = await driver.query<Row>(`SELECT id FROM ${table} WHERE id = ?`, [id])
+  return rows.length > 0
+}
+
+async function ensureProveedorRef(
+  driver: SqlDriver,
+  id: string,
+  nombre?: string | null,
+): Promise<void> {
+  if (await rowExists(driver, 'proveedor', id)) return
+  const now = new Date().toISOString()
+  await driver.execute(
+    `INSERT INTO proveedor
+      (id, nombre, es_general, es_sucursal, telefono, notas, activo, creado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, nombre && nombre.trim() !== '' ? nombre : `Proveedor ${id.slice(0, 8)}`, 0, 0, null, null, 1, now],
+  )
+}
+
+async function ensureMaterialRef(
+  driver: SqlDriver,
+  id: string,
+  nombre?: string | null,
+  unidad?: string | null,
+): Promise<void> {
+  if (await rowExists(driver, 'material', id)) return
+  const now = new Date().toISOString()
+  const codigo = `S${id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 9).toUpperCase() || 'INC'}`
+  await driver.execute(
+    `INSERT INTO material (id, codigo, nombre, unidad, activo, creado_en)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      codigo,
+      nombre && nombre.trim() !== '' ? nombre : `Material ${id.slice(0, 8)}`,
+      unidad === 'kg' ? 'kg' : 'lb',
+      1,
+      now,
+    ],
+  )
+}
+
+async function ensureComprobanteRef(driver: SqlDriver, id: string): Promise<void> {
+  if (await rowExists(driver, 'comprobante', id)) return
+  const digits = Number.parseInt(id.replace(/[^0-9a-f]/gi, '').slice(0, 8) || '1', 16)
+  const placeholder = -(Math.abs(digits) % 2_000_000_000 + 1)
+  const now = new Date().toISOString()
+  await driver.execute(
+    `INSERT INTO comprobante
+      (id, tipo, origen, serie, numero, fecha, estado, anticipo_aplicado_centavos, total_centavos, creado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, 'compra', 'empresa', 'C', placeholder, now, 'vigente', 0, 0, now],
+  )
+}
+
+async function optionalUsuarioId(driver: SqlDriver, raw: unknown): Promise<string | null> {
+  const id = nonEmptyString(raw)
+  if (!id) return null
+  return (await rowExists(driver, 'usuario', id)) ? id : null
+}
+
+async function optionalDispositivoId(driver: SqlDriver, raw: unknown): Promise<string | null> {
+  const id = nonEmptyString(raw)
+  if (!id) return null
+  return (await rowExists(driver, 'dispositivo', id)) ? id : null
+}
+
+async function ensureComprobanteReferences(
+  driver: SqlDriver,
+  payload: Record<string, unknown>,
+  id: string,
+): Promise<{ proveedorId: string | null; proveedorNombre: string | null; corrigeA: string | null; reemplazadaPor: string | null }> {
+  const proveedorNombre = nonEmptyString(pick(payload, 'proveedorNombre', 'proveedor_nombre'))
+  const rawProveedorId = nonEmptyString(pick(payload, 'proveedorId', 'proveedor_id'))
+  if (rawProveedorId) await ensureProveedorRef(driver, rawProveedorId, proveedorNombre)
+  const rawCorrige = nonEmptyString(pick(payload, 'corrigeA', 'corrige_a'))
+  const corrigeA = rawCorrige && rawCorrige !== id && (await rowExists(driver, 'comprobante', rawCorrige)) ? rawCorrige : null
+  const rawReemplazada = nonEmptyString(pick(payload, 'reemplazadaPor', 'reemplazada_por'))
+  const reemplazadaPor = rawReemplazada && rawReemplazada !== id && (await rowExists(driver, 'comprobante', rawReemplazada)) ? rawReemplazada : null
+  return { proveedorId: rawProveedorId, proveedorNombre, corrigeA, reemplazadaPor }
+}
+
+async function upsertComprobante(
+  driver: SqlDriver,
+  payload: Record<string, unknown>,
+  fallbackId: string | null,
+): Promise<void> {
+  const id = nonEmptyString(pick(payload, 'id')) ?? fallbackId
+  if (!id) throw new Error('Cambio de comprobante sin id')
+  const refs = await ensureComprobanteReferences(driver, payload, id)
+  const tipo = asString(pick(payload, 'tipo')) === 'venta' ? 'venta' : 'compra'
+  const origen = asString(pick(payload, 'origen')) === 'sucursal' ? 'sucursal' : 'empresa'
+  const serieRaw = asString(pick(payload, 'serie'))
+  const serie = serieRaw === 'C' || serieRaw === 'T' || serieRaw === 'V'
+    ? serieRaw
+    : tipo === 'venta'
+      ? 'V'
+      : origen === 'sucursal'
+        ? 'T'
+        : 'C'
+  const numero = asInt(pick(payload, 'numero'), 1)
+  const fecha = asString(pick(payload, 'fecha')) ?? new Date().toISOString()
+  const estado = asString(pick(payload, 'estado')) === 'anulada' ? 'anulada' : 'vigente'
+  const motivoAnulacion = nonEmptyString(pick(payload, 'motivoAnulacion', 'motivo_anulacion'))
+  const anuladoEn = nonEmptyString(pick(payload, 'anuladoEn', 'anulado_en'))
+  const safeEstado = estado === 'anulada' && motivoAnulacion && anuladoEn ? 'anulada' : 'vigente'
+  const usuarioId = await optionalUsuarioId(driver, pick(payload, 'usuarioId', 'usuario_id'))
+  const dispositivoId = await optionalDispositivoId(driver, pick(payload, 'dispositivoId', 'dispositivo_id'))
+  const totalCentavos = asInt(pick(payload, 'totalCentavos', 'total_centavos'), 0)
+  const anticipoAplicado = asInt(
+    pick(payload, 'anticipoAplicadoCentavos', 'anticipo_aplicado_centavos'),
+    0,
+  )
+  const observaciones = nonEmptyString(pick(payload, 'observaciones'))
+  const creadoEn = asString(pick(payload, 'creadoEn', 'creado_en')) ?? new Date().toISOString()
+
+  const existing = await rowExists(driver, 'comprobante', id)
+  if (existing) {
+    await driver.execute(
+      `UPDATE comprobante SET
+        tipo = ?, origen = ?, serie = ?, numero = ?, fecha = ?, proveedor_id = ?,
+        proveedor_nombre = ?, usuario_id = ?, dispositivo_id = ?, estado = ?,
+        motivo_anulacion = ?, anulado_en = ?, corrige_a = ?, reemplazada_por = ?,
+        anticipo_aplicado_centavos = ?, total_centavos = ?, observaciones = ?, creado_en = ?
+       WHERE id = ?`,
+      [
+        tipo,
+        origen,
+        serie,
+        numero,
+        fecha,
+        refs.proveedorId,
+        refs.proveedorNombre,
+        usuarioId,
+        dispositivoId,
+        safeEstado,
+        safeEstado === 'anulada' ? motivoAnulacion : null,
+        safeEstado === 'anulada' ? anuladoEn : null,
+        refs.corrigeA,
+        refs.reemplazadaPor,
+        anticipoAplicado,
+        totalCentavos,
+        observaciones,
+        creadoEn,
+        id,
+      ],
+    )
+    const oldItems = await driver.query<Row>(
+      'SELECT id FROM comprobante_item WHERE comprobante_id = ?',
+      [id],
+    )
+    for (const item of oldItems) {
+      await driver.execute('DELETE FROM comprobante_item_pesada WHERE item_id = ?', [
+        String(item.id),
+      ])
+    }
+    await driver.execute('DELETE FROM comprobante_item WHERE comprobante_id = ?', [id])
+  } else {
+    await driver.execute(
+      `INSERT INTO comprobante
+        (id, tipo, origen, serie, numero, fecha, proveedor_id, proveedor_nombre,
+         usuario_id, dispositivo_id, estado, motivo_anulacion, anulado_en, corrige_a,
+         reemplazada_por, anticipo_aplicado_centavos, total_centavos, observaciones, creado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        tipo,
+        origen,
+        serie,
+        numero,
+        fecha,
+        refs.proveedorId,
+        refs.proveedorNombre,
+        usuarioId,
+        dispositivoId,
+        safeEstado,
+        safeEstado === 'anulada' ? motivoAnulacion : null,
+        safeEstado === 'anulada' ? anuladoEn : null,
+        refs.corrigeA,
+        refs.reemplazadaPor,
+        anticipoAplicado,
+        totalCentavos,
+        observaciones,
+        creadoEn,
+      ],
+    )
+  }
+
+  const rawItems = Array.isArray(payload.items) ? payload.items : []
+  for (let orden = 0; orden < rawItems.length; orden += 1) {
+    const item = asRecord(rawItems[orden])
+    const itemId = nonEmptyString(pick(item, 'id')) ?? uuidv7()
+    const materialId = nonEmptyString(pick(item, 'materialId', 'material_id')) ?? ''
+    if (!materialId) continue
+    const nombreMaterial = nonEmptyString(pick(item, 'nombreMaterial', 'nombre_material'))
+    const unidad = asString(pick(item, 'unidad'))
+    await ensureMaterialRef(driver, materialId, nombreMaterial, unidad)
+    const precioCentavos = asInt(pick(item, 'precioCentavos', 'precio_centavos'), 0)
+    const cantidad = asInt(pick(item, 'cantidad'), 0)
+    const subtotalCentavos = asInt(
+      pick(item, 'subtotalCentavos', 'subtotal_centavos'),
+      cantidad * precioCentavos,
+    )
+    const ordenItem = asInt(pick(item, 'orden'), orden)
+    await driver.execute(
+      `INSERT INTO comprobante_item
+        (id, comprobante_id, material_id, nombre_material, unidad, precio_centavos,
+         cantidad, subtotal_centavos, orden)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        itemId,
+        id,
+        materialId,
+        nombreMaterial ?? `Material ${materialId.slice(0, 8)}`,
+        unidad === 'kg' ? 'kg' : 'lb',
+        precioCentavos,
+        cantidad,
+        subtotalCentavos,
+        ordenItem,
+      ],
+    )
+    const rawPesadas = Array.isArray(item.pesadas) ? item.pesadas : []
+    for (const rawPesada of rawPesadas) {
+      const pesada = asRecord(rawPesada)
+      await driver.execute(
+        `INSERT INTO comprobante_item_pesada (id, item_id, peso, tara)
+         VALUES (?, ?, ?, ?)`,
+        [
+          nonEmptyString(pick(pesada, 'id')) ?? uuidv7(),
+          itemId,
+          asInt(pick(pesada, 'peso'), 0),
+          asInt(pick(pesada, 'tara'), 0),
+        ],
+      )
+    }
+  }
+}
+
+async function applyPullChange(driver: SqlDriver, cambio: PullChange): Promise<void> {
+  const entidad = cambio.entidad.trim().toLowerCase()
+  const operacion = cambio.operacion.trim().toLowerCase()
+  const rawPayload = typeof cambio.payload === 'string'
+    ? (() => { try { return JSON.parse(cambio.payload) as unknown } catch { return {} } })()
+    : cambio.payload
+  const payload = asRecord(rawPayload)
+  const fallbackId = nonEmptyString(cambio.entidadId ?? cambio.entidad_id ?? pick(payload, 'id'))
+
+  const deleteTable = (table: string, id: string) => driver.execute(`DELETE FROM ${table} WHERE id = ?`, [id])
+
+  if (operacion === 'delete') {
+    if (!fallbackId) return
+    if (entidad === 'comprobante' || entidad === 'compra' || entidad === 'venta') {
+      const items = await driver.query<Row>(
+        'SELECT id FROM comprobante_item WHERE comprobante_id = ?',
+        [fallbackId],
+      )
+      for (const item of items) {
+        await driver.execute('DELETE FROM comprobante_item_pesada WHERE item_id = ?', [String(item.id)])
+      }
+      await driver.execute('DELETE FROM comprobante_item WHERE comprobante_id = ?', [fallbackId])
+      await deleteTable('comprobante', fallbackId)
+      return
+    }
+    const tableByEntity: Record<string, string> = {
+      material: 'material',
+      materiales: 'material',
+      proveedor: 'proveedor',
+      proveedores: 'proveedor',
+      precio: 'precio',
+      precios: 'precio',
+      ajuste_inventario: 'ajuste_inventario',
+      ajuste: 'ajuste_inventario',
+      ajustes_inventario: 'ajuste_inventario',
+      movimiento_anticipo: 'movimiento_anticipo',
+      anticipo: 'movimiento_anticipo',
+      anticipos: 'movimiento_anticipo',
+      dispositivo: 'dispositivo',
+    }
+    const table = tableByEntity[entidad]
+    if (table) await deleteTable(table, fallbackId)
+    return
+  }
+
+  if (entidad === 'material' || entidad === 'materiales') {
+    const id = fallbackId
+    if (!id) throw new Error('Cambio de material sin id')
+    const codigo = nonEmptyString(pick(payload, 'codigo')) ?? `S${id.slice(0, 6).toUpperCase()}`
+    const nombre = nonEmptyString(pick(payload, 'nombre')) ?? `Material ${id.slice(0, 8)}`
+    const unidad = asString(pick(payload, 'unidad')) === 'kg' ? 'kg' : 'lb'
+    const activo = asBoolInt(pick(payload, 'activo'), 1)
+    const creadoEn = asString(pick(payload, 'creadoEn', 'creado_en')) ?? new Date().toISOString()
+    if (await rowExists(driver, 'material', id)) {
+      await driver.execute(
+        'UPDATE material SET codigo = ?, nombre = ?, unidad = ?, activo = ?, creado_en = ? WHERE id = ?',
+        [codigo, nombre, unidad, activo, creadoEn, id],
+      )
+    } else {
+      await driver.execute(
+        'INSERT INTO material (id, codigo, nombre, unidad, activo, creado_en) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, codigo, nombre, unidad, activo, creadoEn],
+      )
+    }
+    return
+  }
+
+  if (entidad === 'proveedor' || entidad === 'proveedores') {
+    const id = fallbackId
+    if (!id) throw new Error('Cambio de proveedor sin id')
+    const nombre = nonEmptyString(pick(payload, 'nombre')) ?? `Proveedor ${id.slice(0, 8)}`
+    const esGeneral = asBoolInt(pick(payload, 'esGeneral', 'es_general'), 0)
+    const esSucursal = asBoolInt(pick(payload, 'esSucursal', 'es_sucursal'), 0)
+    const telefono = nonEmptyString(pick(payload, 'telefono'))
+    const notas = nonEmptyString(pick(payload, 'notas'))
+    const activo = asBoolInt(pick(payload, 'activo'), 1)
+    const creadoEn = asString(pick(payload, 'creadoEn', 'creado_en')) ?? new Date().toISOString()
+    if (await rowExists(driver, 'proveedor', id)) {
+      await driver.execute(
+        `UPDATE proveedor SET nombre = ?, es_general = ?, es_sucursal = ?, telefono = ?, notas = ?,
+         activo = ?, creado_en = ? WHERE id = ?`,
+        [nombre, esGeneral, esSucursal, telefono, notas, activo, creadoEn, id],
+      )
+    } else {
+      await driver.execute(
+        `INSERT INTO proveedor
+          (id, nombre, es_general, es_sucursal, telefono, notas, activo, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, nombre, esGeneral, esSucursal, telefono, notas, activo, creadoEn],
+      )
+    }
+    return
+  }
+
+  if (entidad === 'precio' || entidad === 'precios') {
+    const id = fallbackId
+    if (!id) throw new Error('Cambio de precio sin id')
+    const clienteId = nonEmptyString(pick(payload, 'clienteId', 'cliente_id'))
+    const materialId = nonEmptyString(pick(payload, 'materialId', 'material_id'))
+    if (!clienteId || !materialId) throw new Error(`Cambio de precio incompleto: ${id}`)
+    await ensureProveedorRef(driver, clienteId)
+    await ensureMaterialRef(driver, materialId)
+    const precioCentavos = asInt(pick(payload, 'precioCentavos', 'precio_centavos'), 0)
+    const vigenteDesde = asString(pick(payload, 'vigenteDesde', 'vigente_desde')) ?? new Date().toISOString()
+    const creadoPor = await optionalUsuarioId(driver, pick(payload, 'creadoPor', 'creado_por'))
+    const creadoEn = asString(pick(payload, 'creadoEn', 'creado_en')) ?? new Date().toISOString()
+    const motivo = nonEmptyString(pick(payload, 'motivo'))
+    if (await rowExists(driver, 'precio', id)) {
+      await driver.execute(
+        `UPDATE precio SET cliente_id = ?, material_id = ?, precio_centavos = ?, vigente_desde = ?,
+         creado_por = ?, creado_en = ?, motivo = ? WHERE id = ?`,
+        [clienteId, materialId, precioCentavos, vigenteDesde, creadoPor, creadoEn, motivo, id],
+      )
+    } else {
+      await driver.execute(
+        `INSERT INTO precio
+          (id, cliente_id, material_id, precio_centavos, vigente_desde, creado_por, creado_en, motivo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, clienteId, materialId, precioCentavos, vigenteDesde, creadoPor, creadoEn, motivo],
+      )
+    }
+    return
+  }
+
+  if (entidad === 'comprobante' || entidad === 'compra' || entidad === 'venta') {
+    await upsertComprobante(driver, payload, fallbackId)
+    return
+  }
+
+  if (entidad === 'ajuste_inventario' || entidad === 'ajuste' || entidad === 'ajustes_inventario') {
+    const id = fallbackId
+    if (!id) throw new Error('Cambio de ajuste sin id')
+    const materialId = nonEmptyString(pick(payload, 'materialId', 'material_id'))
+    if (!materialId) throw new Error(`Cambio de ajuste sin material: ${id}`)
+    await ensureMaterialRef(driver, materialId)
+    const fecha = asString(pick(payload, 'fecha')) ?? new Date().toISOString()
+    const cantidadGramos = asInt(pick(payload, 'cantidadGramos', 'cantidad_gramos'), 0)
+    const tipo = nonEmptyString(pick(payload, 'tipo')) ?? 'inicial'
+    const nota = nonEmptyString(pick(payload, 'nota'))
+    const usuarioId = await optionalUsuarioId(driver, pick(payload, 'usuarioId', 'usuario_id'))
+    const dispositivoId = await optionalDispositivoId(driver, pick(payload, 'dispositivoId', 'dispositivo_id'))
+    if (await rowExists(driver, 'ajuste_inventario', id)) {
+      await driver.execute(
+        `UPDATE ajuste_inventario SET material_id = ?, fecha = ?, cantidad_gramos = ?, tipo = ?,
+         nota = ?, usuario_id = ?, dispositivo_id = ? WHERE id = ?`,
+        [materialId, fecha, cantidadGramos, tipo, nota, usuarioId, dispositivoId, id],
+      )
+    } else {
+      await driver.execute(
+        `INSERT INTO ajuste_inventario
+          (id, material_id, fecha, cantidad_gramos, tipo, nota, usuario_id, dispositivo_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, materialId, fecha, cantidadGramos, tipo, nota, usuarioId, dispositivoId],
+      )
+    }
+    return
+  }
+
+  if (entidad === 'movimiento_anticipo' || entidad === 'anticipo' || entidad === 'anticipos') {
+    const id = fallbackId
+    if (!id) throw new Error('Cambio de anticipo sin id')
+    const proveedorId = nonEmptyString(pick(payload, 'proveedorId', 'proveedor_id'))
+    if (!proveedorId) throw new Error(`Cambio de anticipo sin proveedor: ${id}`)
+    await ensureProveedorRef(driver, proveedorId)
+    const fecha = asString(pick(payload, 'fecha')) ?? new Date().toISOString()
+    const tipoRaw = asString(pick(payload, 'tipo'))
+    const tipo = tipoRaw === 'aplicacion' || tipoRaw === 'reverso' ? tipoRaw : 'entrega'
+    const montoCentavos = asInt(pick(payload, 'montoCentavos', 'monto_centavos'), 0)
+    const rawComprobanteId = nonEmptyString(pick(payload, 'comprobanteId', 'comprobante_id'))
+    let comprobanteId: string | null = rawComprobanteId
+    if (comprobanteId) await ensureComprobanteRef(driver, comprobanteId)
+    if (tipo === 'entrega') comprobanteId = null
+    const nota = nonEmptyString(pick(payload, 'nota'))
+    const usuarioId = await optionalUsuarioId(driver, pick(payload, 'usuarioId', 'usuario_id'))
+    const dispositivoId = await optionalDispositivoId(driver, pick(payload, 'dispositivoId', 'dispositivo_id'))
+    if (await rowExists(driver, 'movimiento_anticipo', id)) {
+      await driver.execute(
+        `UPDATE movimiento_anticipo SET proveedor_id = ?, fecha = ?, tipo = ?, monto_centavos = ?,
+         comprobante_id = ?, nota = ?, usuario_id = ?, dispositivo_id = ? WHERE id = ?`,
+        [proveedorId, fecha, tipo, montoCentavos, comprobanteId, nota, usuarioId, dispositivoId, id],
+      )
+    } else {
+      await driver.execute(
+        `INSERT INTO movimiento_anticipo
+          (id, proveedor_id, fecha, tipo, monto_centavos, comprobante_id, nota, usuario_id, dispositivo_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, proveedorId, fecha, tipo, montoCentavos, comprobanteId, nota, usuarioId, dispositivoId],
+      )
+    }
+    return
+  }
+
+  if (entidad === 'dispositivo') {
+    const id = fallbackId
+    if (!id) return
+    const nombre = nonEmptyString(pick(payload, 'nombre')) ?? `Dispositivo ${id.slice(0, 8)}`
+    const tipo = asString(pick(payload, 'tipo')) === 'movil' ? 'movil' : 'escritorio'
+    const usuarioId = await optionalUsuarioId(driver, pick(payload, 'usuarioId', 'usuario_id'))
+    const ultimaSync = nonEmptyString(pick(payload, 'ultimaSync', 'ultima_sync'))
+    if (await rowExists(driver, 'dispositivo', id)) {
+      await driver.execute(
+        'UPDATE dispositivo SET nombre = ?, tipo = ?, usuario_id = ?, ultima_sync = ? WHERE id = ?',
+        [nombre, tipo, usuarioId, ultimaSync, id],
+      )
+    } else {
+      await driver.execute(
+        'INSERT INTO dispositivo (id, nombre, tipo, usuario_id, ultima_sync) VALUES (?, ?, ?, ?, ?)',
+        [id, nombre, tipo, usuarioId, ultimaSync],
+      )
+    }
+  }
 }
 
 async function readNumbering(driver: SqlDriver): Promise<NumberingCounters> {
@@ -272,22 +872,138 @@ export class LocalRepository {
     await this.driver.transaction(() => writeNumbering(this.driver, counters))
   }
 
+  async getParametro(clave: string): Promise<string | null> {
+    return readParametro(this.driver, clave)
+  }
+
+  async setParametro(clave: string, valor: string): Promise<void> {
+    await writeParametro(this.driver, clave, valor)
+  }
+
   async getSyncCursor(nombre: string): Promise<number | null> {
     const rows = await this.driver.query<Row>('SELECT * FROM sync_cursor WHERE nombre = ?', [nombre])
     return rows.length > 0 ? Number(rows[0].valor) : null
   }
 
   async setSyncCursor(nombre: string, valor: number): Promise<void> {
-    const changed = await this.driver.execute(
-      'UPDATE sync_cursor SET valor = ? WHERE nombre = ?',
-      [valor, nombre],
-    )
-    if (changed === 0) {
-      await this.driver.execute('INSERT INTO sync_cursor (nombre, valor) VALUES (?, ?)', [
-        nombre,
-        valor,
-      ])
+    await writeSyncCursor(this.driver, nombre, valor)
+  }
+
+  async ensureDispositivo(input: {
+    id: string
+    nombre?: string
+    tipo?: string
+    usuarioId?: string | null
+    ultimaSync?: string | null
+  }): Promise<void> {
+    const nombre = input.nombre && input.nombre.trim() !== '' ? input.nombre : `Dispositivo ${input.id.slice(0, 8)}`
+    const tipo = input.tipo === 'movil' ? 'movil' : 'escritorio'
+    const usuarioId = input.usuarioId ?? null
+    const ultimaSync = input.ultimaSync ?? null
+    if (await rowExists(this.driver, 'dispositivo', input.id)) {
+      await this.driver.execute(
+        'UPDATE dispositivo SET nombre = ?, tipo = ?, usuario_id = ?, ultima_sync = ? WHERE id = ?',
+        [nombre, tipo, usuarioId, ultimaSync, input.id],
+      )
+    } else {
+      await this.driver.execute(
+        'INSERT INTO dispositivo (id, nombre, tipo, usuario_id, ultima_sync) VALUES (?, ?, ?, ?, ?)',
+        [input.id, nombre, tipo, usuarioId, ultimaSync],
+      )
     }
+  }
+
+  async listDispositivos(): Promise<DispositivoRow[]> {
+    const rows = await this.driver.query<Row>('SELECT * FROM dispositivo ORDER BY rowid')
+    return rows.map((row) => ({
+      id: String(row.id),
+      nombre: String(row.nombre),
+      tipo: String(row.tipo),
+      usuarioId:
+        row.usuario_id === null || row.usuario_id === undefined ? null : String(row.usuario_id),
+      ultimaSync:
+        row.ultima_sync === null || row.ultima_sync === undefined ? null : String(row.ultima_sync),
+    }))
+  }
+
+  async listNumberingRanges(serie?: NumberingSerie): Promise<NumberingRangeRow[]> {
+    return readNumberingRanges(this.driver, serie)
+  }
+
+  async findActiveNumberingRange(serie: NumberingSerie): Promise<NumberingRangeRow | null> {
+    return activeNumberingRange(await readNumberingRanges(this.driver, serie), serie)
+  }
+
+  async saveNumberingRange(input: {
+    id?: string
+    serie: NumberingSerie
+    dispositivoId: string
+    desde: number
+    hasta: number
+    siguiente?: number
+    reservadoEn?: string
+  }): Promise<NumberingRangeRow> {
+    const id = input.id ?? uuidv7()
+    const siguiente = input.siguiente ?? input.desde
+    const reservadoEn = input.reservadoEn ?? new Date().toISOString()
+    await this.driver.execute(
+      `INSERT INTO rango_numeracion
+        (id, serie, dispositivo_id, desde, hasta, siguiente, reservado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [id, input.serie, input.dispositivoId, input.desde, input.hasta, siguiente, reservadoEn],
+    )
+    return {
+      id,
+      serie: input.serie,
+      dispositivoId: input.dispositivoId,
+      desde: input.desde,
+      hasta: input.hasta,
+      siguiente,
+      reservadoEn,
+    }
+  }
+
+  async consumeNumberFromRange(serie: NumberingSerie): Promise<number> {
+    return this.driver.transaction(async () => {
+      const active = activeNumberingRange(await readNumberingRanges(this.driver, serie), serie)
+      if (!active) throw new NumberRangeExhaustedError()
+      const numero = active.siguiente
+      await this.driver.execute('UPDATE rango_numeracion SET siguiente = ? WHERE id = ?', [
+        numero + 1,
+        active.id,
+      ])
+      return numero
+    })
+  }
+
+  async applyOutboxResults(entries: OutboxResultEntry[]): Promise<void> {
+    if (entries.length === 0) return
+    await this.driver.transaction(async () => {
+      for (const entry of entries) {
+        const rows = await this.driver.query<Row>('SELECT intentos FROM outbox WHERE op_id = ?', [
+          entry.opId,
+        ])
+        if (rows.length === 0) continue
+        if (entry.ok) {
+          await this.driver.execute('DELETE FROM outbox WHERE op_id = ?', [entry.opId])
+          continue
+        }
+        const intentos = Number(rows[0].intentos ?? 0) + 1
+        await this.driver.execute(
+          'UPDATE outbox SET intentos = ?, ultimo_error = ? WHERE op_id = ?',
+          [intentos, entry.error && entry.error.trim() !== '' ? entry.error : 'ERROR', entry.opId],
+        )
+      }
+    })
+  }
+
+  async applyPullPage(cambios: PullChange[], cursor: number, cursorName = 'cambio'): Promise<void> {
+    await this.driver.transaction(async () => {
+      for (const cambio of cambios) {
+        await applyPullChange(this.driver, cambio)
+      }
+      await writeSyncCursor(this.driver, cursorName, cursor)
+    })
   }
 
   async listOutbox(): Promise<OutboxRow[]> {
@@ -530,6 +1246,13 @@ export class LocalRepository {
         await writeNumbering(this.driver, options.numbering)
       }
 
+      if (options.numberingRange) {
+        await this.driver.execute('UPDATE rango_numeracion SET siguiente = ? WHERE id = ?', [
+          options.numberingRange.siguiente,
+          options.numberingRange.id,
+        ])
+      }
+
       if (options.outbox !== false) {
         await enqueueOperation(this.driver, {
           entidad: 'comprobante',
@@ -600,6 +1323,13 @@ export class LocalRepository {
 
       if (options.numbering) {
         await writeNumbering(this.driver, options.numbering)
+      }
+
+      if (options.numberingRange) {
+        await this.driver.execute('UPDATE rango_numeracion SET siguiente = ? WHERE id = ?', [
+          options.numberingRange.siguiente,
+          options.numberingRange.id,
+        ])
       }
 
       if (options.outbox !== false) {
