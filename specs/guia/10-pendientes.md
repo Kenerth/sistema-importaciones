@@ -34,6 +34,33 @@ actualiza la spec que corresponda.
 | T9 | CI actual: solo typecheck/build del escritorio en Ubuntu (`ci.yml`). | Agregar tests al crear `packages/shared`. |
 | T10 | Reparar/usar `Sucursal` como organización vs `proveedor.es_sucursal` (dos conceptos). | Mantener ambos: `sucursal` (organización) y proveedor-especial Tipitapa. |
 
+## Pendientes de verificación en la computadora (anotados el 2026-12-28, desde el celular)
+
+Verificaciones manuales que no se pudieron hacer desde el teléfono. Quedan listas para retomar
+cuando el dueño esté frente a la PC del mostrador:
+
+- **V1 · Ventana Tauri** (`pnpm --filter @sistema/frontend tauri dev`): abrir la app nativa, emitir
+  una compra y reabrir para confirmar que la capa SQLite persiste. Hoy se verificó solo por
+  compilación (`cargo check`) y con tests sobre `node:sqlite`. Revisar además si las transacciones
+  `BEGIN IMMEDIATE`/`COMMIT` emitidas sobre `plugin-sql` son atómicas; si el pool usa varias
+  conexiones, mover la transacción a un comando Rust.
+- **V2 · Sync de punta a punta** con la API y PostgreSQL levantados: vincular el dispositivo con el
+  código de un solo uso, emitir una compra sin conexión, reconectar y ver el push del `outbox` y el
+  pull con cursor. La cobertura actual es con fetch simulado.
+- **V3 · Impresión física ESC/POS** (Fase 3): cuando llegue la **3nStar RPT004** (80 mm, USB + LAN),
+  confirmar con el vendedor que hable ESC/POS y hacer la prueba de original, copia, corte y acentos;
+  más el golden test de bytes en Rust.
+- **V4 · `JWT_SECRET` propio** en el entorno de la API (hoy cae a un secreto de desarrollo) al
+  levantar el servidor real del mostrador.
+- **V5 · Datos de la empresa y logo (P2)**: los confirma el dueño al final; hoy siguen los del
+  talonario.
+- **V6 · Pruebas manuales de la app móvil y del instalador Windows** (Fases 4 y 5), cuando existan.
+
+Deuda técnica anotada, no bloqueante: el push de `/sync` acepta número/serie explícitos sin
+comprobar que caigan dentro del rango reservado del dispositivo; el rate limit de `/auth` es en
+memoria por proceso; el build de `api` no limpia `api/dist` (pueden quedar artefactos viejos de un
+`tsc` anterior).
+
 ## Cosas que ya quedaron resueltas (para no volver a preguntar)
 
 - Moneda NIO, pesos enteros, 1 lb = 453.59237 g, redondeo al centavo, sin RUC, siempre
