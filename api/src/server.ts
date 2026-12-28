@@ -11,7 +11,17 @@ async function main(): Promise<void> {
 
   const config = loadConfig()
   const pool = createPool(config.databaseUrl)
-  const app = buildApp({ pool }, { logger: { level: config.logLevel } })
+  const app = buildApp(
+    {
+      pool,
+      auth: {
+        jwtSecret: config.jwtSecret,
+        accessTokenTtlSeconds: config.accessTokenTtlSeconds,
+        refreshTokenTtlSeconds: config.refreshTokenTtlSeconds,
+      },
+    },
+    { logger: { level: config.logLevel } },
+  )
 
   app.addHook('onClose', async () => {
     await pool.end()

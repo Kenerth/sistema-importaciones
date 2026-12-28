@@ -8,6 +8,13 @@
       "when": 1798417239593,
       "tag": "0000_tricky_gressill",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798476317761,
+      "tag": "0001_milky_puppet_master",
+      "breakpoints": true
     }
   ]
 }
