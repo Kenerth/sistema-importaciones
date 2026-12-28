@@ -14,7 +14,9 @@ import {
   totalCentavos,
 } from '@sistema/shared'
 import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
-import { descargarComprobanteCsv, nombreArchivoComprobante } from '@/lib/descargas'
+import { nombreArchivoComprobante } from '@/lib/descargas'
+import { descargarComprobanteExcel } from '@/lib/excelDocumento'
+import { descargarComprobantePdf } from '@/lib/pdfDocumento'
 import { imprimirFactura } from '@/lib/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
@@ -132,6 +134,24 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
         subtotalCentavos: totalCentavos(it.cantidad, it.precioCentavos),
       }
     })
+  }
+
+  async function descargarExcel(c: Comprobante) {
+    try {
+      await descargarComprobanteExcel(c, materiales)
+      store.notify('Se descargó el Excel del comprobante.')
+    } catch {
+      store.notify('No se pudo generar el Excel del comprobante.')
+    }
+  }
+
+  async function descargarPdf(c: Comprobante) {
+    try {
+      await descargarComprobantePdf(c, materiales)
+      store.notify('Se descargó el PDF del comprobante.')
+    } catch {
+      store.notify('No se pudo generar el PDF del comprobante.')
+    }
   }
 
   return (
@@ -328,17 +348,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                 <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
                   <Icon name="imprimir" size={18} /> Reimprimir / PDF
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    descargarComprobanteCsv(
-                      seleccionada,
-                      materiales,
-                      nombreArchivoComprobante(seleccionada, 'csv'),
-                    )
-                    store.notify('Se descargó el Excel del comprobante.')
-                  }}
-                >
+                <Button size="sm" onClick={() => void descargarExcel(seleccionada)}>
                   <Icon name="descargar" size={18} /> Descargar Excel
                 </Button>
               </div>
@@ -472,10 +482,12 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             <>
               <Button onClick={() => setVerDocumento(null)}>Cerrar</Button>
               <Button
-                variant="primario"
                 onClick={() => imprimirFactura(nombreArchivoComprobante(verDocumento, 'pdf'))}
               >
-                <Icon name="imprimir" size={20} /> Imprimir / PDF
+                <Icon name="imprimir" size={20} /> Imprimir
+              </Button>
+              <Button variant="primario" onClick={() => void descargarPdf(verDocumento)}>
+                <Icon name="descargar" size={20} /> Descargar PDF
               </Button>
             </>
           }
