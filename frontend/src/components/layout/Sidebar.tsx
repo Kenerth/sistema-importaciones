@@ -1,7 +1,21 @@
 import styles from './Sidebar.module.css'
 import { cx } from '@/lib/cx'
 import { Icon } from '@/components/common/ui'
+import { useBackupStatus } from '@/context/backupStatus'
 import { NAV, NAV_CRISMETAL, type Pantalla } from '@/lib/navegacion'
+
+function formatBackupDate(iso: string | null): string {
+  if (!iso) return 'nunca'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleString('es-NI', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 export function Sidebar({
   pantalla,
@@ -10,6 +24,7 @@ export function Sidebar({
   pantalla: Pantalla
   onNavegar: (pantalla: Pantalla) => void
 }) {
+  const backup = useBackupStatus()
   return (
     <aside className={cx(styles.sidebar)}>
       <div className={cx(styles.sidebarMarca)}>
@@ -35,6 +50,32 @@ export function Sidebar({
         ))}
       </nav>
       <div className={cx(styles.sidebarPie)}>
+        <section className={cx(styles.respaldo)} aria-label="Respaldo local">
+          <span className={cx(styles.respaldoTitulo)}>Respaldo local</span>
+          <span className={cx(styles.respaldoEstado)}>
+            {backup.available
+              ? `Último respaldo: ${formatBackupDate(backup.lastBackupAt)}`
+              : 'Solo disponible en la app de escritorio.'}
+          </span>
+          <button
+            type="button"
+            className={cx(styles.respaldoBoton)}
+            onClick={() => void backup.backupNow()}
+            disabled={backup.busy}
+          >
+            {backup.busy ? 'Respaldando…' : 'Respaldar ahora'}
+          </button>
+          {backup.message && (
+            <span className={cx(styles.respaldoMensaje)} role="status">
+              {backup.message}
+            </span>
+          )}
+          {backup.error && (
+            <span className={cx(styles.respaldoError)} role="alert">
+              {backup.error}
+            </span>
+          )}
+        </section>
         <button
           className={cx(styles.navItem, pantalla === 'crismetal' && styles.activo)}
           aria-current={pantalla === 'crismetal' ? 'page' : undefined}

@@ -876,6 +876,12 @@ export class LocalRepository {
     return readParametro(this.driver, clave)
   }
 
+  /** Writes a consistent copy of the whole database using SQLite `VACUUM INTO`. */
+  async vacuumInto(destinationPath: string): Promise<void> {
+    const escaped = destinationPath.replace(/'/g, "''")
+    await this.driver.execute(`VACUUM INTO '${escaped}'`)
+  }
+
   async setParametro(clave: string, valor: string): Promise<void> {
     await writeParametro(this.driver, clave, valor)
   }
