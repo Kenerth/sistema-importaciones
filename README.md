@@ -4,6 +4,11 @@ Sistema para una empresa recicladora de metales no ferrosos en Nicaragua: compra
 a proveedores locales, control de inventario por material, comprobantes impresos en impresora
 térmica de voucher, historial y exportación a PDF/Excel, con app de escritorio y app móvil.
 
+## Para asistentes de IA y colaboradores
+
+Punto de entrada: [`AGENTS.md`](AGENTS.md) (orden de lectura, reglas que no se negocian y cómo
+trabajar) y [`docs/hoja-de-ruta.md`](docs/hoja-de-ruta.md) (qué sigue, en qué orden).
+
 **Estado: demo visual de escritorio.** Todavía no hay backend ni Tauri; la interfaz de
 `apps/desktop` corre en el navegador con datos fijos para mostrársela a la dueña.
 La bitácora completa de lo hablado, las decisiones y lo que falta está en
