@@ -288,7 +288,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------------------------------------- FAB (centro del bottom nav) */
 
-.fab { display: none; }
 
 .fab-nav {
   width: 54px; height: 54px;
@@ -1028,6 +1027,9 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 @media (min-width: 1024px) {
   .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; }
 
+  .btn-volver { position: static; box-shadow: none; margin-bottom: 10px; }
+  .screen[data-screen="vista"] .page-head { padding-top: 0; }
+
   .sidebar {
     display: flex; flex-direction: column; gap: 20px;
     grid-column: 1; grid-row: 1;
@@ -1038,38 +1040,35 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
     color: var(--sidebar-ink);
   }
 
-  .content { grid-column: 2; padding: 26px 36px 110px; }
+  .content { grid-column: 2; padding: 26px 36px 132px; }
 
   .hamburguesa-flotante, .bottom-nav, .menu-drawer, .menu-scrim { display: none !important; }
 
-  .fab {
-    display: grid;
-    position: fixed;
-    right: 26px;
-    bottom: 26px;
-    z-index: 60;
-    width: 60px; height: 60px;
-    place-items: center;
-    border: 0; border-radius: 50%;
-    background: var(--primary);
-    color: var(--primary-ink);
-    cursor: pointer;
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 38%, transparent);
-  }
-  .fab .ico { width: 28px; height: 28px; stroke-width: 2.2; }
-  .fab:active { background: var(--primary-oscuro); }
 
   .barra-total {
-    position: static;
+    position: fixed;
+    left: 270px;
+    right: 0;
+    bottom: 0;
     flex-direction: row;
     align-items: center;
-    gap: 20px;
-    padding: 14px 18px;
+    gap: 28px;
+    margin: 0;
+    padding: 14px 36px;
+    background: var(--surface);
+    border: 0;
+    border-top: 2px solid var(--line);
+    border-radius: 0;
+    box-shadow: 0 -6px 24px rgba(30, 27, 22, 0.08);
+    z-index: 30;
   }
 
-  .barra-info { min-width: 180px; }
+  .barra-info { min-width: 220px; font-size: 17px; }
+  .guardado { font-size: 15px; }
   .barra-cifra { margin-left: auto; align-items: flex-end; }
-  .barra-accion { align-items: flex-end; }
+  .barra-cifra span { font-size: 16px; }
+  .barra-cifra strong { font-size: 40px; }
+  .barra-accion { align-items: flex-end; gap: 4px; }
   .barra-accion .btn { width: auto; }
 
   .form-venta { grid-template-columns: 1.3fr 0.6fr 0.8fr 0.9fr auto; }
@@ -1077,8 +1076,6 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 
   .page-head { margin-bottom: 20px; }
   .head-meta { align-items: flex-end; }
-
-  .barra-total { box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 8%, transparent); }
 }
 
 @media (max-width: 1023px) {
@@ -2095,11 +2092,6 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
     <svg class="ico"><use href="#i-menu"></use></svg>
   </button>
 </div>
-
-<!-- FAB de escritorio -->
-<button type="button" class="fab" data-open="acciones" aria-label="Acciones rápidas" aria-haspopup="dialog">
-  <svg class="ico"><use href="#i-mas"></use></svg>
-</button>
 
 <!-- ===================================================== MODALES -->
 
