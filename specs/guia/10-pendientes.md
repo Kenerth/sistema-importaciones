@@ -8,8 +8,8 @@ actualiza la spec que corresponda.
 
 | # | Pregunta | Se asume mientras tanto |
 | --- | --- | --- |
-| P1 | **Modelo de impresora térmica** (marca/modelo, 58 u 80 mm, USB o red). | Módulo ESC/POS con ancho configurable; falta prueba física. |
-| P2 | **Logo definitivo y título del documento** (¿sigue "ORDEN DE COMPRA O REQUISA DE MATERIALES"?). | Los del talonario; logo y título editables. |
+| P1 | ~~**Modelo de impresora térmica**~~ **Respondida (2026-12-28)**: 3nStar **RPT004**, rollo térmico **80 mm**, conexiones **USB + red LAN**, cortador automático, 230 mm/s. Falta confirmar con el vendedor que sea **ESC/POS** (el listado no lo dice). | Ancho 80 mm en el módulo ESC/POS; USB como conexión principal y LAN como alternativa; falta prueba física. |
+| P2 | **Logo definitivo y título del documento** (¿sigue "ORDEN DE COMPRA O REQUISA DE MATERIALES"?). **Decisión del dueño (2026-12-28): queda para el final**, junto con los datos definitivos de la empresa. | Los del talonario (`EMPRESA` en `frontend/src/data/mock.ts`); logo y título editables. |
 | P3 | **Ganancia de la sucursal**: ¿basta el saldo «a favor» acumulado o quieren verla por día (con corte diario)? | Saldo acumulado (R12). |
 | P4 | ¿La **sucursal** la opera la misma señora desde la PC o alguien más (otro dispositivo/usuario)? | Misma app y misma PC. |
 | P5 | **App móvil**: ¿el socio necesita ver Reportes también, o solo Clientes/precios, Inventario y Facturas? | Solo lo pedido (07). |
