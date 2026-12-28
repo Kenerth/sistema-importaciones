@@ -20,6 +20,11 @@ async function main(): Promise<void> {
         accessTokenTtlSeconds: config.accessTokenTtlSeconds,
         refreshTokenTtlSeconds: config.refreshTokenTtlSeconds,
       },
+      security: {
+        corsOrigins: config.corsOrigins,
+        authRateLimitMax: config.authRateLimitMax,
+        authRateLimitWindowMs: config.authRateLimitWindowMs,
+      },
     },
     { logger: { level: config.logLevel } },
   )

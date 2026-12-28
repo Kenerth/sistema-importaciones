@@ -5,6 +5,7 @@ export interface AccessTokenPayload {
   sub: string
   rol: Rol
   usuario: string
+  dispositivoId?: string
 }
 
 declare module '@fastify/jwt' {
