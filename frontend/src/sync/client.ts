@@ -79,11 +79,22 @@ function asRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {}
 }
 
-export function resolveApiBaseUrl(override?: string): string {
+function configuredApiUrl(): string | null {
   const meta = import.meta as ImportMeta & { env?: Record<string, string | undefined> }
   const configured = meta['env']?.VITE_API_URL
-  const raw = override ?? configured ?? DEFAULT_API_URL
-  return raw.replace(/\/+$/, '')
+  if (typeof configured !== 'string') return null
+  const trimmed = configured.trim()
+  return trimmed === '' ? null : trimmed.replace(/\/+$/, '')
+}
+
+export function isSyncConfigured(override?: string): boolean {
+  if (override !== undefined) return override.trim() !== ''
+  return configuredApiUrl() !== null
+}
+
+export function resolveApiBaseUrl(override?: string): string {
+  const raw = override !== undefined ? override : (configuredApiUrl() ?? DEFAULT_API_URL)
+  return raw.trim().replace(/\/+$/, '')
 }
 
 const TIPO_DISPOSITIVO_DEFAULT = 'escritorio' as const
@@ -447,6 +458,19 @@ export function createSyncClient(
   repository: LocalRepository,
   options: SyncClientOptions = {},
 ): SyncClient {
+  return new SyncClient(repository, options)
+}
+
+/**
+ * Creates the sync client only when a server URL is configured (`VITE_API_URL` or an
+ * explicit override). Without a server the desktop works fully local and never touches
+ * the network.
+ */
+export function createConfiguredSyncClient(
+  repository: LocalRepository,
+  options: SyncClientOptions = {},
+): SyncClient | null {
+  if (!isSyncConfigured(options.baseUrl)) return null
   return new SyncClient(repository, options)
 }
 
