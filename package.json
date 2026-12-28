@@ -6,6 +6,6 @@
     "dev:api": "pnpm --filter @sistema/api dev",
     "build": "pnpm --filter @sistema/desktop build && pnpm --filter @sistema/api build",
     "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/desktop typecheck && pnpm --filter @sistema/api typecheck",
-    "test": "pnpm --filter @sistema/shared test"
+    "test": "pnpm --filter @sistema/shared test && pnpm --filter @sistema/api test"
   }
 }
