@@ -6,6 +6,10 @@
     "dev:api": "pnpm --filter @sistema/api dev",
     "build": "pnpm --filter @sistema/frontend build && pnpm --filter @sistema/api build",
     "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/frontend typecheck && pnpm --filter @sistema/api typecheck",
-    "test": "pnpm --filter @sistema/shared test && pnpm --filter @sistema/api test && pnpm --filter @sistema/frontend test"
+    "test": "pnpm --filter @sistema/shared test && pnpm --filter @sistema/api test && pnpm --filter @sistema/frontend test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }
