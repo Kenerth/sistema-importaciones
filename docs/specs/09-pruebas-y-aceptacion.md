@@ -70,6 +70,9 @@ Rosa (1,500) y Taller (800), cuenta de sucursal a favor C$ 120.00.
 
 ## Estado actual
 
-- La demo se verificó con Chromium headless (script CDP) y capturas 01–29.
-- **No hay tests automatizados en el repo todavía**: al crear `packages/shared` se crean los
-  primeros con Vitest a partir de la tabla de ejemplos.
+- `packages/shared` ya existe con las reglas puras (calc + format + tipos) y **18 tests de
+  Vitest** que cubren los ejemplos numericos de esta spec: `pnpm test`.
+- La demo se verifico con Chromium headless (script CDP) y capturas 01-29; `pnpm typecheck`,
+  `pnpm test` y `pnpm build` en verde (tambien en CI).
+- Lo que falta: tests de API/sync, E2E automatizado con Playwright y los del modulo Rust de
+  impresion (golden test).

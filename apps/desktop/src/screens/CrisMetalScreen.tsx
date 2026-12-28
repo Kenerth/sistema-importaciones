@@ -7,8 +7,8 @@ import {
   movimientosDeMaterial,
   saldoAnticipo,
   stockDeMaterial,
-} from '../lib/calc'
-import { entero, fechaHora, limpiarTextoPrecio, monto, parsearPrecio } from '../lib/format'
+} from '@sistema/shared'
+import { entero, fechaHora, limpiarTextoPrecio, monto, parsearPrecio } from '@sistema/shared'
 import { hayPesadas, type CompraDraft } from '../state/draft'
 import {
   cargarPestanas,

@@ -1,5 +1,5 @@
 import type { Comprobante, Material } from '../data/mock'
-import { cantidadDeCompraItem, materialPorId } from './calc'
+import { cantidadDeCompraItem, materialPorId } from '@sistema/shared'
 
 /** Descarga el comprobante como CSV con BOM (Excel lo abre directo). */
 export function descargarComprobanteCsv(

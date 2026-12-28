@@ -20,7 +20,7 @@ import {
   nuevoId,
   saldoAnticipo,
   totalCentavos,
-} from '../lib/calc'
+} from '@sistema/shared'
 
 export interface NuevaCompraInput {
   proveedorId: string

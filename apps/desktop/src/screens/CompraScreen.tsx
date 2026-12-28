@@ -16,8 +16,8 @@ import {
   precioEfectivo,
   saldoAnticipo,
   totalCentavos,
-} from '../lib/calc'
-import { cantidadConUnidad, fechaLarga, horaCorta, monto } from '../lib/format'
+} from '@sistema/shared'
+import { cantidadConUnidad, fechaLarga, horaCorta, monto } from '@sistema/shared'
 import { Button, Icon, IntInput, Modal, PriceInput, useReloj } from '../components/ui'
 
 interface Props {

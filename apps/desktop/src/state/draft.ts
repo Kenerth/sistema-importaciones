@@ -1,5 +1,5 @@
 import type { CompraItem, Material, Pesada, Precio } from '../data/mock'
-import { cantidadDePesadas, materialPorId, precioEfectivo, totalCentavos } from '../lib/calc'
+import { cantidadDePesadas, materialPorId, precioEfectivo, totalCentavos } from '@sistema/shared'
 
 export interface DraftItem {
   materialId: string

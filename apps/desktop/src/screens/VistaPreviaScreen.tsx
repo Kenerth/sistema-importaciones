@@ -8,8 +8,8 @@ import {
   type CompraDraft,
 } from '../state/draft'
 import { useStore } from '../state/store'
-import { cantidadDeCompraItem, materialPorId, saldoAnticipo, totalCentavos } from '../lib/calc'
-import { monto, numeroDocumento } from '../lib/format'
+import { cantidadDeCompraItem, materialPorId, saldoAnticipo, totalCentavos } from '@sistema/shared'
+import { monto, numeroDocumento } from '@sistema/shared'
 import { descargarComprobanteCsv } from '../lib/descargas'
 import { imprimirFactura } from '../lib/impresion'
 import { HojaFactura, type FilaHoja } from '../components/HojaFactura'

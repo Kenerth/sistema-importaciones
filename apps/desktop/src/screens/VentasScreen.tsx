@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ComprobanteVenta } from '../data/mock'
 import { useStore } from '../state/store'
-import { materialPorId, stockDeMaterial, totalCentavos } from '../lib/calc'
+import { materialPorId, stockDeMaterial, totalCentavos } from '@sistema/shared'
 import {
   cantidadConUnidad,
   fechaLarga,
@@ -11,7 +11,7 @@ import {
   numeroDocumento,
   parsearEntero,
   parsearPrecio,
-} from '../lib/format'
+} from '@sistema/shared'
 import { Button } from '../components/ui'
 
 export function VentasScreen() {

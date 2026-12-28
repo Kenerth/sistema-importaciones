@@ -1,6 +1,6 @@
 import type { ComprobanteCompra, Material, Precio, Proveedor } from '../data/mock'
-import { SUCURSAL_ID, nuevoId } from '../lib/calc'
-import { numeroDocumento } from '../lib/format'
+import { SUCURSAL_ID, nuevoId } from '@sistema/shared'
+import { numeroDocumento } from '@sistema/shared'
 import { crearDraft, type CompraDraft } from './draft'
 
 /** Una compra abierta: como una pestaña del navegador, cada una con su borrador. */

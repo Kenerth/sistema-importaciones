@@ -7,8 +7,7 @@ import type {
   Pesada,
   Precio,
   Unidad,
-  VentaItem,
-} from '../data/mock'
+} from './types'
 import { codigoDocumento, numeroDocumento } from './format'
 
 /** 1 libra = 453.59237 gramos exactos (no 454). */
@@ -289,4 +288,3 @@ export function etiquetaVenta(numero: number): string {
   return `Venta ${numeroDocumento('venta', numero)}`
 }
 
-export type { CompraItem, VentaItem }

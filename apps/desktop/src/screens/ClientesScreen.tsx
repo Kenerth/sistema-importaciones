@@ -5,8 +5,8 @@ import {
   movimientosAnticipoDe,
   precioEfectivo,
   saldoAnticipo,
-} from '../lib/calc'
-import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '../lib/format'
+} from '@sistema/shared'
+import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '@sistema/shared'
 import { Badge, Button, Icon, Modal } from '../components/ui'
 
 export function ClientesScreen() {

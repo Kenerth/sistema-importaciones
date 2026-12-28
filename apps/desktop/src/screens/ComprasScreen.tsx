@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ComprobanteCompra } from '../data/mock'
-import { SUCURSAL_ID } from '../lib/calc'
+import { SUCURSAL_ID } from '@sistema/shared'
 import { crearDraft, hayPesadas } from '../state/draft'
 import { etiquetaPestana, type Pestana } from '../state/tabs'
 import { useStore } from '../state/store'
