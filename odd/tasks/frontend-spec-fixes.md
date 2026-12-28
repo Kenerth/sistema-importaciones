@@ -30,10 +30,10 @@ lista a 8 filas.
 
 ## Tasks
 
-- T1 — S1 — inline — commit: `fix(desktop): disable preview without weighings and drop mock preview rows`
-- T2 — S2 — inline — commit: `fix(desktop): lock lapse buttons on month and list only months with data`
-- T3 — S3 — inline — commit: `fix(desktop): show reprint/PDF action for sales in invoice detail`
-- T4 — S4 — inline — commit: `fix(desktop): list full CrisMetal account movements`
+- T1 — S1 — inline — `3f3724e` fix(desktop): disable preview without weighings and drop mock preview rows
+- T2 — S2 — inline — `c809acd` fix(desktop): lock lapse buttons on month and list only months with data
+- T3 — S3 — inline — `6c2d575` fix(desktop): show reprint/PDF action for sales in invoice detail
+- T4 — S4 — inline — `b452f87` fix(desktop): list full CrisMetal account movements
 
 ## Log
 
