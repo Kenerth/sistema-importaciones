@@ -1,0 +1,584 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  SUCURSAL_ID,
+  type ComprobanteCompra,
+  type ComprobanteVenta,
+  type MovimientoAnticipo,
+} from '@sistema/shared'
+import { LocalRepository } from './repository'
+import { NodeSqliteDriver } from './node-driver'
+import { MemorySqlDriver } from './memory-driver'
+import { openLocalDatabase } from './index'
+import { uuidv7 } from './ids'
+
+const FIXED_NOW = '2026-11-15T12:00:00.000Z'
+const UUIDV7_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+const drivers: Array<{ close: () => Promise<void> }> = []
+
+afterEach(async () => {
+  while (drivers.length > 0) {
+    const driver = drivers.pop()
+    await driver?.close()
+  }
+})
+
+async function openSeeded() {
+  const driver = new NodeSqliteDriver(':memory:')
+  drivers.push(driver)
+  const repo = new LocalRepository(driver)
+  await repo.migrate()
+  await repo.seedIfEmpty(FIXED_NOW)
+  return { driver, repo }
+}
+
+function compra(doc: Partial<ComprobanteCompra> = {}): ComprobanteCompra {
+  return {
+    id: uuidv7(),
+    numero: 1,
+    tipo: 'compra',
+    fecha: '2026-11-15T10:00:00.000Z',
+    proveedorId: 'general',
+    proveedorNombre: 'Cliente común',
+    estado: 'vigente',
+    items: [
+      {
+        materialId: 'm-cobre2',
+        precioCentavos: 1100,
+        pesadas: [
+          { id: uuidv7(), peso: 120, tara: 0 },
+          { id: uuidv7(), peso: 85, tara: 6 },
+        ],
+      },
+      {
+        materialId: 'm-lata',
+        precioCentavos: 210,
+        pesadas: [{ id: uuidv7(), peso: 60, tara: 2 }],
+      },
+    ],
+    totalCentavos: 231080,
+    ...doc,
+  }
+}
+
+describe('local SQLite schema and migration', () => {
+  it('creates the domain, outbox, cursor and numbering tables and is idempotent', async () => {
+    const driver = new NodeSqliteDriver(':memory:')
+    drivers.push(driver)
+    const repo = new LocalRepository(driver)
+    await repo.migrate()
+    await repo.migrate()
+
+    const tables = await driver.query<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    )
+    const names = tables.map((row) => row.name)
+    for (const expected of [
+      'material',
+      'proveedor',
+      'precio',
+      'comprobante',
+      'comprobante_item',
+      'comprobante_item_pesada',
+      'movimiento_anticipo',
+      'ajuste_inventario',
+      'parametro',
+      'rango_numeracion',
+      'outbox',
+      'sync_cursor',
+    ]) {
+      expect(names).toContain(expected)
+    }
+
+    const columns = await driver.query<{ name: string }>('PRAGMA table_info(comprobante)')
+    const columnNames = columns.map((row) => row.name)
+    expect(columnNames).toEqual(
+      expect.arrayContaining([
+        'id',
+        'tipo',
+        'origen',
+        'serie',
+        'numero',
+        'fecha',
+        'proveedor_id',
+        'proveedor_nombre',
+        'estado',
+        'motivo_anulacion',
+        'anulado_en',
+        'corrige_a',
+        'reemplazada_por',
+        'anticipo_aplicado_centavos',
+        'total_centavos',
+        'creado_en',
+      ]),
+    )
+  })
+})
+
+describe('seed of spec 02', () => {
+  it('seeds an empty database with the 13 materials, both price lists, providers and counters', async () => {
+    const { driver, repo } = await openSeeded()
+    const state = await repo.loadState()
+
+    expect(state.materiales).toHaveLength(13)
+    expect(state.materiales.map((m) => m.nombre)).toEqual([
+      'Cobre No. 2',
+      'Cobre No. 1',
+      'Bronce',
+      'Lata',
+      'Radiador Latón',
+      'Condensador',
+      'Acero Inoxidable',
+      'Aluminio Mixto',
+      'Hierro',
+      'Alambre',
+      'Batería',
+      'Hule',
+      'Litografía',
+    ])
+    expect(state.proveedores).toHaveLength(2)
+    expect(state.proveedores.find((p) => p.esGeneral)?.nombre).toBe('Cliente común')
+    expect(state.proveedores.find((p) => p.esSucursal)?.nombre).toBe('Tipitapa')
+    expect(state.precios).toHaveLength(26)
+    expect(await repo.listPrecios()).toHaveLength(26)
+
+    const generalCobre2 = state.precios.find(
+      (p) => p.clienteId === 'general' && p.materialId === 'm-cobre2',
+    )
+    const sucursalCobre2 = state.precios.find(
+      (p) => p.clienteId === SUCURSAL_ID && p.materialId === 'm-cobre2',
+    )
+    expect(generalCobre2?.precioCentavos).toBe(1000)
+    expect(sucursalCobre2?.precioCentavos).toBe(850)
+    expect(state.nextCompraNumero).toBe(1)
+    expect(state.nextCompraSucursalNumero).toBe(1)
+    expect(state.nextVentaNumero).toBe(1)
+
+    const inicializado = await driver.query<{ valor: string }>(
+      'SELECT valor FROM parametro WHERE clave = ?',
+      ['inicializado'],
+    )
+    expect(JSON.parse(inicializado[0].valor)).toBe(true)
+    expect(await repo.listOutbox()).toHaveLength(0)
+  })
+
+  it('never touches a database that already has data', async () => {
+    const { repo } = await openSeeded()
+    await repo.appendPrecio({
+      clienteId: 'general',
+      materialId: 'm-cobre2',
+      precioCentavos: 1150,
+      vigenteDesde: '2026-11-20T00:00:00.000Z',
+      motivo: 'Ajuste',
+    })
+
+    expect(await repo.seedIfEmpty('2027-01-01T00:00:00.000Z')).toBe(false)
+    expect(await repo.listPrecios()).toHaveLength(27)
+    const state = await repo.loadState()
+    expect(
+      state.precios.find((p) => p.clienteId === 'general' && p.materialId === 'm-cobre2')
+        ?.precioCentavos,
+    ).toBe(1150)
+    expect(state.nextCompraNumero).toBe(1)
+  })
+
+  it('does not seed a partially populated database either', async () => {
+    const driver = new NodeSqliteDriver(':memory:')
+    drivers.push(driver)
+    const repo = new LocalRepository(driver)
+    await repo.migrate()
+    await driver.execute(
+      'INSERT INTO proveedor (id, nombre, es_general, es_sucursal, activo) VALUES (?, ?, ?, ?, ?)',
+      ['p-1', 'Cliente de prueba', 0, 0, 1],
+    )
+    expect(await repo.seedIfEmpty(FIXED_NOW)).toBe(false)
+    const state = await repo.loadState()
+    expect(state.proveedores).toHaveLength(1)
+    expect(state.materiales).toHaveLength(0)
+    expect(await repo.listPrecios()).toHaveLength(0)
+  })
+})
+
+describe('comprobantes, numbering and outbox', () => {
+  it('stores a purchase with pesadas, advances numbering and enqueues one outbox operation', async () => {
+    const { driver, repo } = await openSeeded()
+    const doc = compra()
+    await repo.saveCompra(doc, {
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+
+    const state = await repo.loadState()
+    expect(state.comprobantes).toHaveLength(1)
+    expect(state.comprobantes[0]).toEqual(doc)
+    expect(state.nextCompraNumero).toBe(2)
+
+    const itemRows = await driver.query<{
+      cantidad: number
+      subtotal_centavos: number
+      precio_centavos: number
+    }>('SELECT cantidad, subtotal_centavos, precio_centavos FROM comprobante_item ORDER BY orden')
+    expect(itemRows).toEqual([
+      { cantidad: 199, subtotal_centavos: 218900, precio_centavos: 1100 },
+      { cantidad: 58, subtotal_centavos: 12180, precio_centavos: 210 },
+    ])
+
+    const outbox = await repo.listOutbox()
+    expect(outbox).toHaveLength(1)
+    expect(outbox[0].op_id).toMatch(UUIDV7_RE)
+    expect(outbox[0].entidad).toBe('comprobante')
+    expect(outbox[0].entidad_id).toBe(doc.id)
+    expect(outbox[0].operacion).toBe('upsert')
+    expect(outbox[0].payload).toEqual({
+      id: doc.id,
+      fecha: doc.fecha,
+      proveedorId: doc.proveedorId,
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1100,
+          pesadas: [
+            { peso: 120, tara: 0 },
+            { peso: 85, tara: 6 },
+          ],
+        },
+        {
+          materialId: 'm-lata',
+          precioCentavos: 210,
+          pesadas: [{ peso: 60, tara: 2 }],
+        },
+      ],
+    })
+  })
+
+  it('rolls back the whole purchase, numbering and outbox when a rule fails', async () => {
+    const { driver, repo } = await openSeeded()
+    const invalid = compra({
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1100,
+          pesadas: [{ id: 'bad', peso: 10, tara: 12 }],
+        },
+      ],
+      totalCentavos: 0,
+    })
+
+    await expect(
+      repo.saveCompra(invalid, {
+        numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+      }),
+    ).rejects.toThrow()
+
+    const state = await repo.loadState()
+    expect(state.comprobantes).toHaveLength(0)
+    expect(state.nextCompraNumero).toBe(1)
+    expect(await repo.listOutbox()).toHaveLength(0)
+    const rows = await driver.query<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM comprobante_item',
+    )
+    expect(Number(rows[0].n)).toBe(0)
+  })
+
+  it('saves a sale with its series, numbering and payload', async () => {
+    const { repo } = await openSeeded()
+    const sale: ComprobanteVenta = {
+      id: uuidv7(),
+      numero: 1,
+      tipo: 'venta',
+      fecha: '2026-11-15T11:00:00.000Z',
+      estado: 'vigente',
+      items: [{ materialId: 'm-cobre1', cantidad: 30, precioCentavos: 1400 }],
+      totalCentavos: 42000,
+    }
+    await repo.saveVenta(sale, {
+      numbering: { compraEmpresa: 1, compraSucursal: 1, venta: 2 },
+    })
+
+    const state = await repo.loadState()
+    expect(state.comprobantes).toEqual([sale])
+    expect(state.nextVentaNumero).toBe(2)
+    const outbox = await repo.listOutbox()
+    expect(outbox).toHaveLength(1)
+    expect(outbox[0].payload).toEqual({
+      id: sale.id,
+      fecha: sale.fecha,
+      items: [{ materialId: 'm-cobre1', cantidad: 30, precioCentavos: 1400 }],
+    })
+  })
+
+  it('saves a branch purchase with serie T and rejects one without full anticipation', async () => {
+    const { repo } = await openSeeded()
+    const branch: ComprobanteCompra = {
+      id: uuidv7(),
+      numero: 1,
+      tipo: 'compra',
+      origen: 'sucursal',
+      fecha: '2026-11-15T09:00:00.000Z',
+      proveedorId: SUCURSAL_ID,
+      proveedorNombre: 'Tipitapa',
+      estado: 'vigente',
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 850,
+          pesadas: [
+            { id: 's-1', peso: 200, tara: 0 },
+            { id: 's-2', peso: 200, tara: 0 },
+          ],
+        },
+        {
+          materialId: 'm-lata',
+          precioCentavos: 160,
+          pesadas: [{ id: 's-3', peso: 110, tara: 10 }],
+        },
+      ],
+      totalCentavos: 356000,
+      anticipoAplicadoCentavos: 356000,
+    }
+    await repo.saveCompra(branch, {
+      numbering: { compraEmpresa: 1, compraSucursal: 2, venta: 1 },
+    })
+    const state = await repo.loadState()
+    expect(state.comprobantes[0]).toEqual(branch)
+    expect(state.nextCompraSucursalNumero).toBe(2)
+
+    const invalidBranch = compra({
+      numero: 2,
+      origen: 'sucursal',
+      proveedorId: SUCURSAL_ID,
+      proveedorNombre: 'Tipitapa',
+      totalCentavos: 231080,
+      anticipoAplicadoCentavos: 100000,
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1100,
+          pesadas: [{ id: 'bad-branch', peso: 200, tara: 0 }],
+        },
+      ],
+    })
+    await expect(repo.saveCompra(invalidBranch)).rejects.toThrow()
+    expect(await repo.listOutbox()).toHaveLength(1)
+  })
+
+  it('links a correction and the replaced receipt without editing the original', async () => {
+    const { repo } = await openSeeded()
+    const original = compra({ id: 'compra-original', numero: 1 })
+    await repo.saveCompra(original)
+    const corrected = compra({ id: 'compra-corrected', numero: 2, corrigeA: 1 })
+    await repo.saveCompra(corrected)
+
+    const state = await repo.loadState()
+    const savedOriginal = state.comprobantes.find((c) => c.id === original.id)
+    const savedCorrected = state.comprobantes.find((c) => c.id === corrected.id)
+    expect(savedOriginal?.tipo === 'compra' && savedOriginal.reemplazadaPor).toBe(2)
+    expect(savedCorrected?.tipo === 'compra' && savedCorrected.corrigeA).toBe(1)
+  })
+
+  it('voids a purchase, records the reversal and rejects a blank reason without side effects', async () => {
+    const { repo } = await openSeeded()
+    const doc = compra({ anticipoAplicadoCentavos: 150000 })
+    const aplicacion: MovimientoAnticipo = {
+      id: uuidv7(),
+      clienteId: 'general',
+      fecha: doc.fecha,
+      tipo: 'aplicacion',
+      montoCentavos: 150000,
+      facturaNumero: 1,
+    }
+    await repo.saveCompra(doc, { movimientos: [aplicacion] })
+
+    const anuladoEn = '2026-11-15T13:00:00.000Z'
+    const reverso: MovimientoAnticipo = {
+      id: uuidv7(),
+      clienteId: 'general',
+      fecha: anuladoEn,
+      tipo: 'reverso',
+      montoCentavos: 150000,
+      facturaNumero: 1,
+    }
+    await repo.anularComprobante(doc.id, 'Se eligió el proveedor equivocado', anuladoEn, reverso)
+
+    let state = await repo.loadState()
+    const voided = state.comprobantes[0]
+    expect(voided.estado).toBe('anulada')
+    expect(voided.motivoAnulacion).toBe('Se eligió el proveedor equivocado')
+    expect(voided.anuladoEn).toBe(anuladoEn)
+    expect(state.anticipos).toHaveLength(2)
+    expect(state.anticipos.map((m) => m.tipo)).toEqual(['aplicacion', 'reverso'])
+    expect(state.anticipos.every((m) => m.facturaNumero === 1)).toBe(true)
+    const outbox = await repo.listOutbox()
+    expect(outbox).toHaveLength(2)
+    expect(outbox[1]).toMatchObject({
+      entidad: 'comprobante',
+      entidad_id: doc.id,
+      operacion: 'anular',
+      payload: { id: doc.id, motivo: 'Se eligió el proveedor equivocado' },
+    })
+
+    const second = compra({ id: 'compra-dos', numero: 2 })
+    await repo.saveCompra(second)
+    const outboxBefore = (await repo.listOutbox()).length
+    await expect(
+      repo.anularComprobante(second.id, '   ', anuladoEn, {
+        ...reverso,
+        id: uuidv7(),
+        facturaNumero: 2,
+      }),
+    ).rejects.toThrow()
+    state = await repo.loadState()
+    const stillOpen = state.comprobantes.find((c) => c.id === second.id)
+    expect(stillOpen?.estado).toBe('vigente')
+    expect(await repo.listOutbox()).toHaveLength(outboxBefore)
+    expect((await repo.loadState()).anticipos).toHaveLength(2)
+  })
+})
+
+describe('price history, counters and sync support', () => {
+  it('appends prices without deleting the previous row and enqueues each price', async () => {
+    const { repo } = await openSeeded()
+    await repo.appendPrecio({
+      clienteId: 'general',
+      materialId: 'm-cobre2',
+      precioCentavos: 1100,
+      vigenteDesde: '2026-11-16T00:00:00.000Z',
+      motivo: 'Subió el cobre',
+    })
+    await repo.appendPrecio({
+      clienteId: 'general',
+      materialId: 'm-cobre2',
+      precioCentavos: 1200,
+      vigenteDesde: '2026-11-20T00:00:00.000Z',
+    })
+
+    const historial = (await repo.listPrecios()).filter(
+      (p) => p.clienteId === 'general' && p.materialId === 'm-cobre2',
+    )
+    expect(historial.map((p) => p.precioCentavos)).toEqual([1000, 1100, 1200])
+    const state = await repo.loadState()
+    expect(
+      state.precios.find((p) => p.clienteId === 'general' && p.materialId === 'm-cobre2')
+        ?.precioCentavos,
+    ).toBe(1200)
+    const outbox = await repo.listOutbox()
+    expect(outbox).toHaveLength(2)
+    expect(outbox[0].payload).toMatchObject({
+      clienteId: 'general',
+      materialId: 'm-cobre2',
+      precioCentavos: 1100,
+      motivo: 'Subió el cobre',
+    })
+  })
+
+  it('rejects a negative price without adding history or outbox', async () => {
+    const { repo } = await openSeeded()
+    await expect(
+      repo.appendPrecio({
+        clienteId: 'general',
+        materialId: 'm-cobre2',
+        precioCentavos: -1,
+        vigenteDesde: '2026-11-16T00:00:00.000Z',
+      }),
+    ).rejects.toThrow()
+    expect(await repo.listPrecios()).toHaveLength(26)
+    expect(await repo.listOutbox()).toHaveLength(0)
+  })
+
+  it('persists numbering counters and the sync cursor', async () => {
+    const { repo } = await openSeeded()
+    expect(await repo.getNumbering()).toEqual({
+      compraEmpresa: 1,
+      compraSucursal: 1,
+      venta: 1,
+    })
+    await repo.saveNumbering({ compraEmpresa: 9, compraSucursal: 3, venta: 5 })
+    expect(await repo.getNumbering()).toEqual({
+      compraEmpresa: 9,
+      compraSucursal: 3,
+      venta: 5,
+    })
+    const state = await repo.loadState()
+    expect(state.nextCompraNumero).toBe(9)
+    expect(state.nextCompraSucursalNumero).toBe(3)
+    expect(state.nextVentaNumero).toBe(5)
+
+    expect(await repo.getSyncCursor('cambio')).toBeNull()
+    await repo.setSyncCursor('cambio', 42)
+    await repo.setSyncCursor('cambio', 43)
+    expect(await repo.getSyncCursor('cambio')).toBe(43)
+  })
+
+  it('writes through providers, materials, anticipations and initial inventory', async () => {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez', telefono: '7888-1204' })
+    const materialId = uuidv7()
+    await repo.createMaterial(
+      { id: materialId, codigo: 'OR', nombre: 'Oro', unidad: 'kg' },
+      50000,
+    )
+    const anticipoId = uuidv7()
+    await repo.saveMovimientoAnticipo({
+      id: anticipoId,
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:30:00.000Z',
+      tipo: 'entrega',
+      montoCentavos: 250000,
+      nota: 'Adelanto',
+    })
+    const ajusteId = uuidv7()
+    await repo.saveAjuste({
+      id: ajusteId,
+      materialId: 'm-cobre2',
+      fecha: '2026-11-15T12:40:00.000Z',
+      cantidadGramos: 90265,
+      nota: 'Conteo inicial',
+    })
+
+    const state = await repo.loadState()
+    expect(state.proveedores.find((p) => p.id === proveedorId)?.nombre).toBe('Rosa Pérez')
+    expect(state.materiales.find((m) => m.id === materialId)).toMatchObject({
+      nombre: 'Oro',
+      unidad: 'kg',
+    })
+    expect(
+      state.precios.find((p) => p.clienteId === 'general' && p.materialId === materialId)
+        ?.precioCentavos,
+    ).toBe(50000)
+    expect(state.anticipos.find((a) => a.id === anticipoId)).toMatchObject({
+      clienteId: proveedorId,
+      tipo: 'entrega',
+      montoCentavos: 250000,
+    })
+    expect(state.ajustes.find((a) => a.id === ajusteId)).toMatchObject({
+      materialId: 'm-cobre2',
+      cantidadGramos: 90265,
+    })
+    expect((await repo.listOutbox()).map((op) => op.entidad)).toEqual([
+      'proveedor',
+      'material',
+      'movimiento_anticipo',
+      'ajuste_inventario',
+    ])
+  })
+})
+
+describe('openLocalDatabase with the browser fallback', () => {
+  it('runs migration, seed, hydration and write-through on the in-memory driver', async () => {
+    const driver = new MemorySqlDriver()
+    drivers.push(driver)
+    const repo = await openLocalDatabase({ driver, now: () => FIXED_NOW })
+    let state = await repo.loadState()
+    expect(state.materiales).toHaveLength(13)
+    expect(state.proveedores).toHaveLength(2)
+    expect(state.precios).toHaveLength(26)
+
+    const doc = compra()
+    await repo.saveCompra(doc, {
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+    state = await repo.loadState()
+    expect(state.comprobantes[0]).toEqual(doc)
+    expect((await repo.listOutbox())[0].entidad_id).toBe(doc.id)
+  })
+})
