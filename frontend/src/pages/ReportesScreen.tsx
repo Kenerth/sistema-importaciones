@@ -47,18 +47,8 @@ function etiquetaMes(clave: string): string {
 
 /** Todos los meses con datos, del más nuevo al más viejo. */
 function mesesDisponibles(comprobantes: Comprobante[]): string[] {
-  if (comprobantes.length === 0) return []
-  const marcas = comprobantes.map((c) => new Date(c.fecha).getTime())
-  const masViejo = new Date(Math.min(...marcas))
-  const hoy = new Date()
-  const lista: string[] = []
-  const cursor = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
-  const fin = new Date(masViejo.getFullYear(), masViejo.getMonth(), 1)
-  while (cursor.getTime() >= fin.getTime()) {
-    lista.push(claveMes(cursor))
-    cursor.setMonth(cursor.getMonth() - 1)
-  }
-  return lista
+  const claves = new Set(comprobantes.map((c) => claveMes(new Date(c.fecha))))
+  return [...claves].sort((a, b) => b.localeCompare(a))
 }
 
 export function ReportesScreen() {
@@ -148,10 +138,8 @@ export function ReportesScreen() {
               key={l.id}
               className={cx(mes === '' && l.id === lapso && commonStyles.activo)}
               aria-pressed={mes === '' && l.id === lapso}
-              onClick={() => {
-                setMes('')
-                setLapso(l.id)
-              }}
+              disabled={mes !== ''}
+              onClick={() => setLapso(l.id)}
             >
               {l.etiqueta}
             </button>
