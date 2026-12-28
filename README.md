@@ -38,7 +38,7 @@ pnpm --filter @sistema/api dev          # http://127.0.0.1:3000/api/v1/health
 ```
 
 Variables de entorno: `DATABASE_URL` (obligatoria), `HOST` (`127.0.0.1`), `PORT` (`3000`),
-`LOG_LEVEL` (`info`). Los tests de integración de `apps/api` levantan su propio PostgreSQL 16
+`LOG_LEVEL` (`info`). Los tests de integración de `api` levantan su propio PostgreSQL 16
 en Docker; si `TEST_DATABASE_URL` está definida (como en el CI), usan esa base de prueba.
 
 ## Especificaciones (specs)
@@ -57,7 +57,7 @@ Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 | Escritorio | Tauri 2 + React + Vite + SQLite local (opera sin internet) |
 | Móvil | Expo (React Native) + TypeScript + SQLite local |
 | Backend | Node 22 + Fastify + Drizzle + PostgreSQL 16 |
-| Repositorio | Monorepo pnpm: `frontend`, `apps/mobile`, `apps/api`, `packages/shared` |
+| Repositorio | Monorepo pnpm: `frontend`, `api`, `apps/mobile`, `packages/shared` |
 | Archivos | Object storage por adaptador: disco local (servidor interno) o S3-compatible (VPS) |
 | Servidor | Primero interno en la LAN; listo para VPS sin cambiar código |
 
@@ -66,9 +66,9 @@ Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 ```
 sistema_importaciones/
 ├── frontend/             # Tauri 2 + React + Vite (mostrador)
+├── api/                  # Fastify + Drizzle + PostgreSQL
 ├── apps/
-│   ├── mobile/           # Expo (jefes: precios, inventario, facturas)
-│   └── api/              # Fastify + Drizzle + PostgreSQL
+│   └── mobile/           # Expo (jefes: precios, inventario, facturas)
 ├── packages/
 │   └── shared/           # tipos, validaciones (zod) y derivaciones compartidas
 ├── specs/

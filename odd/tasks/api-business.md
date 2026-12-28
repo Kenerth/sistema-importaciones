@@ -1,7 +1,7 @@
 # api-business — Fase 1 paso 3 (rebanada 2): endpoints de negocio de la API
 
 Rama `feat/api-business`. Continúa `feat/api-rest` (rebanada 1: sesión, roles, catálogo y
-precios). Trabaja solo en `apps/api/**`. Contrato: `specs/guia/03-api-y-sincronizacion.md`,
+precios). Trabaja solo en `api/**`. Contrato: `specs/guia/03-api-y-sincronizacion.md`,
 `specs/guia/01-negocio-y-reglas.md` (reglas de negocio),
 `specs/guia/02-modelo-de-datos.md` (tablas), `specs/guia/09-pruebas-y-aceptacion.md`.
 
@@ -28,7 +28,7 @@ S3. Consultas: `GET /inventario` («Stock por material + gramos + movimientos»)
 S4. `specs/guia/03-api-y-sincronizacion.md:49-50`: «Códigos de error: `{ code, message,
 detalles? }` en español con `message` listo para mostrar (p. ej. `SIN_PRECIO`,
 `STOCK_INSUFICIENTE`, `MOTIVO_REQUERIDO`, `TARA_INVALIDA`)». El sobre y `requireRole` ya
-existen en `apps/api/src/errors.ts` y `apps/api/src/auth/require-role.ts`.
+existen en `api/src/errors.ts` y `api/src/auth/require-role.ts`.
 
 S5. `specs/guia/09-pruebas-y-aceptacion.md` — «Ejemplos deterministas (base de tests)»: cada
 uno es un test. Entre otros: neto `199 lb` y `58 lb` ⇒ total **C$ 2,310.80**; anticipo cliente
@@ -55,6 +55,6 @@ las demás tareas del proyecto mientras esta sesión toma los validadores compar
 SQLite/Tauri. Carril `api-business` = Fase 1 paso 3, rebanada 2 de la hoja de ruta.
 
 Notas de arranque: los validadores Zod compartidos (`packages/shared`) los está haciendo otro
-carril; mientras tanto usá guardas locales como en `apps/api/src/validation.ts`. `POST
+carril; mientras tanto usá guardas locales como en `api/src/validation.ts`. `POST
 /sync/push`, `/sync/pull`, `/sync/numero`, `/adjuntos` y `POST /dispositivos/vincular` quedan
 para otras rebanadas. No toques `frontend/**` ni `packages/shared/**`.

@@ -30,7 +30,7 @@ actualiza la spec que corresponda.
 | T5 | Ventas offline que dejan stock negativo al sincronizar: rechazar la segunda con aviso y ofrecer ajuste manual. | Como en 03. |
 | T6 | `adjunto` en servidor local (disco) vs MinIO: carpeta del servidor con nombres por uuid + sha256. | Disco local primero. |
 | T7 | Exportación a Excel real (ExcelJS) y PDF (pdfmake) fuera del navegador/Tauri. | En la app Tauri. |
-| T8 | Job de GitHub Actions `windows-latest` que arma el `.exe` (08). | Cuando existan `apps/api` y `src-tauri`. |
+| T8 | Job de GitHub Actions `windows-latest` que arma el `.exe` (08). | Cuando existan `api` y `src-tauri`. |
 | T9 | CI actual: solo typecheck/build del escritorio en Ubuntu (`ci.yml`). | Agregar tests al crear `packages/shared`. |
 | T10 | Reparar/usar `Sucursal` como organización vs `proveedor.es_sucursal` (dos conceptos). | Mantener ambos: `sucursal` (organización) y proveedor-especial Tipitapa. |
 

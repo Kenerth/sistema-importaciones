@@ -21,7 +21,7 @@ plano (API + PostgreSQL). La app se conecta a `http://127.0.0.1:8787/api/v1`.
    (fuera de la carpeta del programa, para que las actualizaciones no lo toquen); base
    `recicladora`; usuario de aplicación con contraseña generada y guardada en el archivo de
    configuración del servicio (permisos restringidos).
-3. **API** (`apps/api` empaquetada para Windows + runtime de Node embebido en
+3. **API** (`api` empaquetada para Windows + runtime de Node embebido en
    `C:\Program Files\Recicladora\servidor\`): servicio de Windows `RecicladoraApi` (vía NSSM
    o wrapper) con arranque Automático; escucha en `127.0.0.1:8787`. Si el celular va a
    entrar por la red local, regla de firewall para el puerto 8787 solo en redes privadas.
@@ -78,11 +78,11 @@ No se puede compilar un instalador Windows desde esta PC Linux: la compilación 
    certificado).
 
 En el repo ya hay un `ci.yml` que corre typecheck y build del escritorio en cada push; el job
-de Windows se agrega cuando existan `src-tauri` y `apps/api`.
+de Windows se agrega cuando existan `src-tauri` y `api`.
 
 ## Destino B — VPS (cuando se decida, sin tocar código)
 
-`docker compose up -d` con: `postgres:16` (volumen), `api` (imagen desde `apps/api`), `minio`
+`docker compose up -d` con: `postgres:16` (volumen), `api` (imagen desde `api`), `minio`
 (opcional, si hay fotos/PDF en la nube), `caddy`/`nginx` con TLS. Restaurar el último respaldo
 del mostrador; configurar el móvil con la URL pública. La PC del mostrador puede quedar
 apuntando al VPS (y trabajar offline con su SQLite) o seguir con el servidor local.
@@ -104,6 +104,6 @@ apuntando al VPS (y trabajar offline con su SQLite) o seguir con el servidor loc
 
 - **Hecho**: demo web con `pnpm dev`; repo GitHub privado; CI de typecheck/build del
   escritorio (Ubuntu).
-- **Falta**: `apps/api`, `frontend/src-tauri`, job Windows que genere el `.exe`, el script
+- **Falta**: `api`, `frontend/src-tauri`, job Windows que genere el `.exe`, el script
   del instalador y el asistente de primera vez. Hasta entonces no existe un ejecutable para la
   otra PC.

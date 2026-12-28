@@ -49,7 +49,7 @@ las reglas ya acordadas con el dueño y trae ejemplos numéricos y criterios de 
   bases (PostgreSQL 16 y SQLite), Rust solo para la cáscara Tauri y la impresora ESC/POS, CSS
   para estilos.
 - **Monorepo pnpm**: `frontend` (React 19 + Vite + TypeScript; luego Tauri 2),
-  `apps/api` (Node LTS + Fastify + Drizzle + PostgreSQL), `apps/mobile` (Expo),
+  `api` (Node LTS + Fastify + Drizzle + PostgreSQL), `apps/mobile` (Expo),
   `packages/shared` (reglas puras + Zod).
 - **Código e identificadores en inglés**; copia visible del sistema en español de Nicaragua;
   documentación en español.

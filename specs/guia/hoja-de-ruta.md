@@ -10,17 +10,17 @@ Marcar el avance acá y abrir un PR por tarea.
 - [x] Specs 01–10 en `specs/guia/`.
 - [x] `packages/shared`: reglas puras + tipos + 18 tests de Vitest (`pnpm test`).
 - [x] CI: typecheck + tests + build en cada push/PR.
-- [x] Fase 1 paso 1: `apps/api` mínimo (Fastify + Drizzle + PostgreSQL 16, esquema de la
+- [x] Fase 1 paso 1: `api` mínimo (Fastify + Drizzle + PostgreSQL 16, esquema de la
   spec 02, migración versionada, seeds y `GET /api/v1/health`) — rama `feat/api-base`,
   detalle en `odd/tasks/api-base.md`.
 - [ ] Todo lo demás (ver abajo).
 
 ## Fase 1 — Cimientos del servidor (no depende de más decisiones)
 
-1. **`apps/api` mínimo**: Fastify + Drizzle + PostgreSQL 16 con el esquema de la spec 02
+1. **`api` mínimo**: Fastify + Drizzle + PostgreSQL 16 con el esquema de la spec 02
    (tablas, constraints, índices), migraciones versionadas y seeds de la spec 02.
-   - Tarea concreta: `packages/shared` ya tiene los tipos y `apps/api` se crea con
-     `pnpm-workspace.yaml` (ya incluye `apps/*`).
+   - Tarea concreta: `packages/shared` ya tiene los tipos y `api` se crea con
+     `pnpm-workspace.yaml` (ya incluye `api` y `apps/*`).
    - Aceptación: la API arranca, `GET /api/v1/health` responde, las migraciones crean el
      esquema y los seeds insertan los 13 materiales, precios generales y de sucursal,
      "Cliente común" y "Tipitapa" (ver spec 02).

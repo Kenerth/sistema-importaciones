@@ -30,7 +30,7 @@ Estado: **diseño en curso, sin código**. Última actualización: 2026-12-27.
 - **Escritorio**: Tauri 2 + React + Vite. SQLite local vía `tauri-plugin-sql`.
 - **Móvil**: Expo (React Native). Android primero; iOS solo si se pide (requiere Mac y cuenta paga).
 - **Backend**: Node 22 + Fastify + Drizzle + PostgreSQL 16. JWT corto + refresh. Roles.
-- **Monorepo** pnpm: `frontend`, `apps/mobile`, `apps/api`, `packages/shared` (tipos zod y
+- **Monorepo** pnpm: `frontend`, `api`, `apps/mobile`, `packages/shared` (tipos zod y
   derivaciones compartidas entre dispositivos y servidor).
 - **Archivos** (fotos, PDFs): object storage con adaptador — disco local en el servidor
   interno, S3-compatible en el VPS. Nunca BLOB dentro de PostgreSQL.
@@ -387,6 +387,6 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   corre el asistente de configuración **una sola vez** y los datos quedan guardados en disco
   (sobreviven apagones y reinicios).
 - El instalador `.exe` para la otra PC queda en la spec 08: se genera en GitHub Actions
-  (`windows-latest`) cuando existan `apps/api` y `frontend/src-tauri`; no se puede
+  (`windows-latest`) cuando existan `api` y `frontend/src-tauri`; no se puede
   construir desde esta máquina Linux.
 - CI agregada (`.github/workflows/ci.yml`): typecheck y build del escritorio en cada push/PR.

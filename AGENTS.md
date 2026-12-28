@@ -27,7 +27,7 @@ solo para la impresora térmica ESC/POS dentro de **Tauri**.
 | --- | --- |
 | `frontend` | **Demo funcional** (React 19 + Vite + TS + Tauri 2) con datos fijos en memoria; pantallas completas. Falta SQLite local + sync. |
 | `packages/shared` | **Reglas puras** (dinero en centavos, pesos enteros, precio efectivo, anticipos, libro de inventario, promedio) + 18 tests de Vitest. |
-| `apps/api` | No existe todavía (Fastify + Drizzle + PostgreSQL) — spec 02/03. |
+| `api` | No existe todavía (Fastify + Drizzle + PostgreSQL) — spec 02/03. |
 | `apps/mobile` | No existe todavía (Expo) — spec 07. |
 | `frontend/src-tauri` | Envoltorio Tauri 2 base (ventana + build); falta el comando Rust de impresión ESC/POS — spec 06. |
 

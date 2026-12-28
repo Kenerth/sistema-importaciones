@@ -126,7 +126,7 @@ movimiento_anticipo, ajuste_inventario, parametro) + dos tablas de sincronizaci�
 
 ## Herramientas
 
-- **Drizzle ORM + Drizzle Kit**: un esquema para Postgres (`apps/api`) y otro para SQLite
+- **Drizzle ORM + Drizzle Kit**: un esquema para Postgres (`api`) y otro para SQLite
   (paquete de datos de escritorio/móvil); migraciones versionadas en el repo.
 - **Reglas puras** (neto, redondeo, precio efectivo, promedio, saldo) en `packages/shared`
   con Zod, usadas por API y dispositivos. Los tests de `packages/shared` son la red de
@@ -140,7 +140,7 @@ movimiento_anticipo, ajuste_inventario, parametro) + dos tablas de sincronizaci�
 
 ## Lo que falta
 
-- Esquema Drizzle + migración + seeds de **PostgreSQL**: hechos en `apps/api`
+- Esquema Drizzle + migración + seeds de **PostgreSQL**: hechos en `api`
   (`src/db/schema.ts`, `drizzle/0000_*.sql`, `src/db/seed.ts`; ver `odd/tasks/api-base.md`).
   El seed crea la sucursal "Casa central", los 13 materiales, "Cliente común" (`es_general`),
   "Tipitapa" (`es_sucursal`), las dos listas de precios, `parametro.inicializado = true` y los

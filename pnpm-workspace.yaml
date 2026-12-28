@@ -1,5 +1,6 @@
 packages:
   - "frontend"
+  - "api"
   - "apps/*"
   - "packages/*"
 allowBuilds:
