@@ -9,9 +9,9 @@ térmica de voucher, historial y exportación a PDF/Excel, con app de escritorio
 Punto de entrada: [`AGENTS.md`](AGENTS.md) (orden de lectura, reglas que no se negocian y cómo
 trabajar) y [`specs/guia/hoja-de-ruta.md`](specs/guia/hoja-de-ruta.md) (qué sigue, en qué orden).
 
-**Estado: demo visual de escritorio.** Todavía no hay backend; el envoltorio Tauri 2 ya vive en
-`frontend/src-tauri` y la interfaz de `frontend` corre con datos fijos para mostrársela a la dueña.
-La bitácora completa de lo hablado, las decisiones y lo que falta está en
+**Estado: app de escritorio con SQLite local.** El envoltorio Tauri 2 y el empaquetado NSIS viven
+en `frontend/src-tauri`; el instalador Windows se arma en GitHub Actions (`windows-latest`). La
+bitácora completa de lo hablado, las decisiones y lo que falta está en
 [`specs/guia/decisiones.md`](specs/guia/decisiones.md).
 
 ## Cómo ver la demo
@@ -24,6 +24,30 @@ pnpm dev          # abre http://127.0.0.1:1420
 Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/m-cobre2`,
 `#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `specs/assets/capturas/`. Diseño de
 la interfaz en `specs/guia/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+
+## Instalador Windows (PC del mostrador, modo local)
+
+La PC del mostrador corre **solo la app de escritorio con SQLite embebido**; no instala
+PostgreSQL, API ni servicios de Windows. Los datos y los respaldos viven en
+`%APPDATA%\com.recicladora.mostrador\` (archivo `recicladora.db` y subcarpeta `respaldos`).
+
+- **Instalación local (PC Windows limpia)**: bajar `SistemaRecicladora-Setup-x.y.z.exe` del
+  release de GitHub (o del artefacto `windows-installer` del CI) y ejecutarlo. El instalador
+  crea los accesos directos de escritorio y del menú de inicio, arranca la app al iniciar sesión
+  y registra la tarea programada diaria de respaldo a las 20:00 (`recicladora.exe --backup`).
+  Al desinstalar se borra la tarea y los accesos directos; los datos quedan en `%APPDATA%`.
+- **El `.exe` en CI**: el job `windows-installer` de `.github/workflows/ci.yml` usa
+  `windows-latest`, pnpm, Node 22 y Rust, corre `pnpm install --frozen-lockfile` y
+  `tauri build` (NSIS), sube el `.exe` como artefacto y lo publica como release cuando se empuja
+  un tag `v*`.
+- **Construirlo en una PC Windows**: `pnpm install --frozen-lockfile` y luego
+  `pnpm --filter @sistema/frontend exec tauri build`; el instalador queda en
+  `frontend/src-tauri/target/release/bundle/nsis/`. En esta máquina Linux no se puede compilar
+  el NSIS: acá solo se verifica typecheck/tests/build del frontend y `cargo check`/tests de Rust.
+- **Pendiente**: la prueba manual de instalación, respaldo programado y restauración en una PC
+  Windows limpia (criterios en
+  [`specs/guia/08-instalador-y-despliegue.md`](specs/guia/08-instalador-y-despliegue.md), V10
+  en `specs/guia/10-pendientes.md`).
 
 ## Cómo correr la API
 

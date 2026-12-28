@@ -5,9 +5,10 @@ instala **únicamente la app de escritorio con SQLite embebido**; no se instala 
 API, ni servicios de Windows, ni asistente de servicios. El código del servidor (`api/`) y del
 móvil (`apps/mobile/`) se conserva en el repo como camino futuro, sin instalarse.
 
-> **Estado**: el ejecutable/instalador todavía no se puede generar en esta máquina Linux; la
-> compilación Windows se hará en GitHub Actions (`windows-latest`) o en una PC Windows. La app
-> ya funciona con SQLite local (esquema, seeds, sincronización opcional y respaldo local).
+> **Estado**: el empaquetado NSIS está configurado en `frontend/src-tauri` y el job
+> `windows-installer` de GitHub Actions (`windows-latest`) arma el `.exe`; en esta máquina Linux
+> no se puede compilar el instalador. La app ya funciona con SQLite local (esquema, seeds,
+> sincronización opcional y respaldo local). Falta la prueba manual en una PC Windows limpia.
 
 ## Destino A — PC del mostrador (Windows 10/11 x64), modo local
 
@@ -17,8 +18,9 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
 
 ### Qué instala el instalador (`SistemaRecicladora-Setup-x.y.z.exe`)
 
-1. **Aplicación de escritorio** (Tauri NSIS/MSI): acceso directo en el escritorio y en el menú
-   de inicio; arranca sola al iniciar sesión.
+1. **Aplicación de escritorio** (Tauri NSIS): acceso directo en el escritorio y en el menú de
+   inicio; arranca sola al iniciar sesión (acceso directo en la carpeta Inicio). El instalador
+   registra los accesos directos y el arranque automático en su hook NSIS.
 2. **Base SQLite local**: la app crea el archivo `recicladora.db` en su carpeta de datos, aplica
    el esquema y carga los seeds (13 materiales, precios generales y de sucursal, Tipitapa,
    Cliente común) la primera vez, sin asistente de servicios. No hay migraciones de PostgreSQL ni
@@ -36,8 +38,9 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
    - **Sin disco externo ni nube automáticos**: el respaldo es solo en la carpeta local. El dueño
      puede copiar la carpeta de respaldos a un USB cuando quiera (ver «Restauración»).
    - **Dos disparadores**: al abrir la app si pasaron ≥ 24 h (ya implementado) **y** una tarea
-     programada de Windows que corre el respaldo a una hora fija (p. ej. 20:00), que registra el
-     instalador (Fase 5).
+     programada de Windows que corre `recicladora.exe --backup` todos los días a las 20:00, que
+     registra el instalador NSIS y borra al desinstalar. El modo `--backup` corre sin ventana,
+     usa `VACUUM INTO`, conserva 30 días los respaldos y nunca pisa el archivo del día.
 5. **Respaldar ahora** en la barra lateral: muestra la fecha del último respaldo y permite
    lanzar un respaldo manual en cualquier momento. En el navegador (desarrollo) los respaldos no
    están disponibles y la app lo aclara; solo funcionan en la app de escritorio.
@@ -92,20 +95,24 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
 ### Cómo se construye el .exe (no en esta máquina)
 
 No se puede compilar un instalador Windows desde esta PC Linux: la compilación se hace en
-**GitHub Actions** con `windows-latest` (o en una PC Windows). El flujo de release del modo
-local:
+**GitHub Actions** con `windows-latest` (o en una PC Windows). El job `windows-installer` de
+`.github/workflows/ci.yml` instala pnpm, Node 22 y Rust, corre `pnpm install --frozen-lockfile`
+y `pnpm --filter @sistema/frontend exec tauri build` (bundle NSIS), renombra el resultado a
+`SistemaRecicladora-Setup-x.y.z.exe`, lo sube como artefacto `windows-installer` y lo publica
+como release cuando se empuja un tag `v*`.
 
-1. `pnpm install --frozen-lockfile && pnpm -r build` (bundle web del escritorio).
-2. `cargo tauri build` en `frontend/src-tauri` (genera el instalador NSIS/MSI de la app sola;
-   incluye `vs/runtime` necesarios; requiere WebView2 en Windows 10 — el instalador lo verifica).
-3. **Inno Setup / NSIS** (si hace falta) arma el instalador final: app Tauri únicamente. No
-   incluye API, Node portable ni PostgreSQL.
-4. Se publica como **artefacto del release** (`SistemaRecicladora-Setup-x.y.z.exe`) y se sube
-   al Release de GitHub. Firma de código: opcional (evita avisos de SmartScreen cuando haya
-   certificado).
+El archivo `frontend/src-tauri/installer-hooks.nsh` (`installerHooks` en `tauri.conf.json`) es el
+que crea los accesos directos, el arranque al iniciar sesión y la tarea programada diaria de las
+20:00; al desinstalar borra la tarea y los accesos directos sin tocar `%APPDATA%`.
 
-En el repo ya hay un `.github/workflows/ci.yml` que corre typecheck y build del escritorio en
-cada push. El job de Windows se agrega cuando se empaquete el `.exe`.
+Pasos equivalentes en una PC Windows (para probar en local):
+
+1. `pnpm install --frozen-lockfile`.
+2. `pnpm --filter @sistema/frontend exec tauri build` (build web + `cargo build` + instalador
+   NSIS de la app sola; requiere WebView2 en Windows 10 — el instalador lo verifica).
+3. El `.exe` queda en `frontend/src-tauri/target/release/bundle/nsis/`; se copia/renombra como
+   `SistemaRecicladora-Setup-x.y.z.exe`. No incluye API, Node portable ni PostgreSQL.
+4. Firma de código: opcional (evita avisos de SmartScreen cuando haya certificado).
 
 ## Destino B — VPS (futuro, sin tocar código)
 
@@ -132,8 +139,13 @@ se instala en el modo local actual.
 
 - **Hecho**: app de escritorio con SQLite local (esquema, seeds y repositorio), sync opcional
   apagado por defecto sin `VITE_API_URL`, respaldo local con `VACUUM INTO`, retención de 30 días,
-  botón «Respaldar ahora» y fecha del último respaldo, con tests de
-  Vitest; repo GitHub privado; CI de typecheck/build del escritorio (Ubuntu).
-- **Falta**: `api` (Fastify + Drizzle), empaquetado real de `frontend/src-tauri`, job Windows que
-  genere el `.exe` y la prueba manual de instalación/restauración en una PC Windows limpia. Hasta
-  entonces no existe un ejecutable para la otra PC.
+  botón «Respaldar ahora» y fecha del último respaldo, con tests de Vitest; modo sin ventana
+  `recicladora.exe --backup` con tests de Rust; empaquetado Tauri NSIS activado con los íconos
+  existentes; hook NSIS con accesos directos de escritorio/menú de inicio, arranque al iniciar
+  sesión y tarea programada diaria de las 20:00 que se borra al desinstalar; job de CI
+  `windows-installer` que arma y sube el `.exe` y lo publica como release con tags `v*`; repo
+  GitHub privado; CI de typecheck/build del escritorio (Ubuntu).
+- **Falta**: la prueba manual de instalación, respaldo programado y restauración en una PC
+  Windows limpia (criterios de aceptación de arriba, V10 en `10-pendientes.md`). Hasta que ese
+  job corra en Windows no hay un `.exe` verificado para la otra PC; en Linux solo se verifica
+  `cargo check`/tests de Rust, typecheck, tests y build del frontend.
