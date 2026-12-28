@@ -37,11 +37,11 @@ cambia: la capa nueva debe conservar el `StoreApi` que consumen las pantallas.
 
 ## Tasks
 
-- T1 — S2 — envoltorio Tauri: `tauri-plugin-sql` (feature sqlite) en `Cargo.toml`, registro del plugin en `src-tauri/src/lib.rs`, permisos en `capabilities/default.json`, dependencia `@tauri-apps/plugin-sql` en `frontend/package.json`.
-- T2 — S1/S4 — módulo `frontend/src/db/`: driver SQL abstraído (implementación Tauri con `@tauri-apps/plugin-sql` y respaldo en memoria para `pnpm dev` en navegador), DDL de las tablas del dominio + `outbox` + `sync_cursor` + `rango_numeracion`, y migración inicial idempotente.
-- T3 — S4 — seeds de la spec 02 cargados desde `frontend/src/data/mock.ts` al crear la base (base vacía ⇒ siembra; base con datos ⇒ no toca nada).
-- T4 — S3/S6 — `context/store.tsx`: hidratar desde SQLite al arrancar, escribir en SQLite en cada mutación (write-through) y encolar la operación en `outbox`, **sin cambiar el `StoreApi`** que usan las pantallas. `data/mock.ts` queda como datos semilla, no como estado vivo.
-- T5 — S5 — tests del módulo `frontend/src/db` con Vitest y SQLite real de Node (`node:sqlite`, disponible en Node 26) — alta/lectura de comprobante, append de precio, contadores y outbox — más `pnpm typecheck`, `pnpm test`, `pnpm build` y `cargo check --manifest-path frontend/src-tauri/Cargo.toml`.
+- T1 — S2 — `55c8b1d` — envoltorio Tauri: `tauri-plugin-sql` (feature sqlite) en `Cargo.toml`, registro del plugin en `src-tauri/src/lib.rs`, permisos en `capabilities/default.json`, dependencia `@tauri-apps/plugin-sql` en `frontend/package.json`.
+- T2 — S1/S4 — `55c8b1d` — módulo `frontend/src/db/`: driver SQL abstraído (implementación Tauri con `@tauri-apps/plugin-sql` y respaldo en memoria para `pnpm dev` en navegador), DDL de las tablas del dominio + `outbox` + `sync_cursor` + `rango_numeracion`, y migración inicial idempotente.
+- T3 — S4 — `55c8b1d` — seeds de la spec 02 cargados desde `frontend/src/data/mock.ts` al crear la base (base vacía ⇒ siembra; base con datos ⇒ no toca nada).
+- T4 — S3/S6 — `f69352e` — `context/store.tsx`: hidratar desde SQLite al arrancar, escribir en SQLite en cada mutación (write-through) y encolar la operación en `outbox`, **sin cambiar el `StoreApi`** que usan las pantallas. `data/mock.ts` queda como datos semilla, no como estado vivo.
+- T5 — S5 — `9faed20` — tests del módulo `frontend/src/db` con Vitest y SQLite real de Node (`node:sqlite`, disponible en Node 26) — alta/lectura de comprobante, append de precio, contadores y outbox — más `pnpm typecheck`, `pnpm test`, `pnpm build` y `cargo check --manifest-path frontend/src-tauri/Cargo.toml`.
 
 ## Log
 
@@ -54,3 +54,12 @@ impresión ESC/POS quedan para carriles siguientes: esta rebanada solo deja las 
 outbox y la persistencia. Ojo: las escrituras a SQLite son asíncronas mientras las pantallas
 son síncronas — el patrón acordado es espejo en memoria + write-through, con la hidratación al
 arranque.
+
+Notas de cierre (2026-12-28):
+- Verificación: `pnpm typecheck` ✓, `pnpm test` ✓ (shared 39, api 36, frontend 15), `pnpm build` ✓,
+  `cargo check --manifest-path frontend/src-tauri/Cargo.toml` ✓.
+- El script `test` de la raíz ahora incluye `pnpm --filter @sistema/frontend test` (commit `9faed20`), así que CI
+  corre los tests de la capa local.
+- Riesgos declarados: las transacciones se emiten con `BEGIN IMMEDIATE`/`COMMIT` sobre plugin-sql y no se
+  probaron en la ventana Tauri real (solo compilación); el driver de navegador es en memoria y vuelve a
+  sembrar en cada recarga; el cliente de sync (`/sync/push`, `/sync/pull`, `/sync/numero`) sigue pendiente.
