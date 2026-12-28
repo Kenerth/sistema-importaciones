@@ -54,3 +54,10 @@ reemplazar el estado en memoria por SQLite: escribí los selectores por texto vi
 (copia en español) y por rol, no por clases CSS ni por detalles internos del store. No toques
 `frontend/src/**` salvo permiso explícito: tu superficie es `e2e/**`, `package.json` (raíz),
 `.github/workflows/ci.yml` y este documento.
+
+L2 — Cierre (2026-12-28): commits `e2e31cb` (arnés), `3010295` (recorridos 1, 2a, 2b, 3a, 3b),
+`c763ebb` (recorridos 4, 5, 6, 7a, 7b), `d533fea` (job de CI).
+Verificación: `pnpm test:e2e` → 10 passed (6.5s); `pnpm typecheck`, `pnpm test` (shared 39 + api 53 +
+frontend 28) y `pnpm build` en 0. No se modificó código de la app. Fechas controladas con
+`page.clock.setFixedTime`; selectores por rol y copia visible. Chromium instalado en la caché local
+de Playwright y en CI vía `npx playwright install --with-deps chromium`.
