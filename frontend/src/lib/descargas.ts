@@ -1,52 +1,107 @@
 import type { Comprobante, Material } from '@/data/mock'
-import { cantidadDeCompraItem, materialPorId, numeroDocumento } from '@sistema/shared'
+import {
+  cantidadDeCompraItem,
+  materialPorId,
+  monto,
+  numeroDocumento,
+  totalCentavos,
+} from '@sistema/shared'
 
-/** Nombre de archivo del comprobante: factura-00009, venta-V-00002 o factura-T-00003. */
+export type ExtensionDescarga = 'pdf' | 'xlsx'
+
+export interface OpcionesDescarga {
+  /** Nombre de archivo explícito (p. ej. para un borrador). */
+  nombreArchivo?: string
+  /** Reemplaza el número visible en el documento (p. ej. "BORRADOR"). */
+  numeroTexto?: string
+}
+
+/** Nombre de archivo del comprobante: factura-00009, venta-V-00002 o CrisMetal-T-00003. */
 export function nombreArchivoComprobante(
   comprobante: Comprobante,
-  extension: 'csv' | 'pdf',
+  extension: ExtensionDescarga,
 ): string {
   if (comprobante.tipo === 'venta') {
     return `venta-${numeroDocumento('venta', comprobante.numero)}.${extension}`
   }
-  return `factura-${numeroDocumento('compra', comprobante.numero, comprobante.origen)}.${extension}`
+  if (comprobante.origen === 'sucursal') {
+    return `CrisMetal-${numeroDocumento('compra', comprobante.numero, 'sucursal')}.${extension}`
+  }
+  return `factura-${numeroDocumento('compra', comprobante.numero)}.${extension}`
 }
 
-/** Descarga el comprobante como CSV con BOM (Excel lo abre directo). */
-export function descargarComprobanteCsv(
+/** Número visible en la hoja: "N° 00009", "N° V-00002" o "N° T-00003". */
+export function numeroComprobanteVisible(comprobante: Comprobante, override?: string): string {
+  if (override) return override
+  if (comprobante.tipo === 'venta') return `N° ${numeroDocumento('venta', comprobante.numero)}`
+  return `N° ${numeroDocumento('compra', comprobante.numero, comprobante.origen)}`
+}
+
+/** Nombre de archivo de una vista previa que todavía no se emite. */
+export function nombreArchivoBorrador(
+  sucursal: boolean,
+  extension: ExtensionDescarga,
+): string {
+  return `${sucursal ? 'CrisMetal' : 'factura'}-borrador.${extension}`
+}
+
+export interface FilaComprobante {
+  nombre: string
+  cantidad: number
+  unidad: string
+  precioCentavos: number
+  totalCentavos: number
+}
+
+/** Filas del comprobante con pesos enteros y centavos enteros (sin aritmética flotante). */
+export function filasComprobante(
   comprobante: Comprobante,
   materiales: Material[],
-  nombreArchivo: string,
-): void {
-  const filas: string[][] = [['Material', 'Libras', 'Precio', 'Total']]
-
+): FilaComprobante[] {
   if (comprobante.tipo === 'compra') {
-    for (const item of comprobante.items) {
-      const nombre = materialPorId(materiales, item.materialId)?.nombre ?? item.materialId
+    return comprobante.items.map((item) => {
+      const material = materialPorId(materiales, item.materialId)
       const cantidad = cantidadDeCompraItem(item)
-      filas.push([
-        nombre,
-        String(cantidad),
-        (item.precioCentavos / 100).toFixed(2),
-        ((cantidad * item.precioCentavos) / 100).toFixed(2),
-      ])
+      return {
+        nombre: material?.nombre ?? item.materialId,
+        cantidad,
+        unidad: material?.unidad ?? 'lb',
+        precioCentavos: item.precioCentavos,
+        totalCentavos: totalCentavos(cantidad, item.precioCentavos),
+      }
+    })
+  }
+  return comprobante.items.map((item) => {
+    const material = materialPorId(materiales, item.materialId)
+    return {
+      nombre: material?.nombre ?? item.materialId,
+      cantidad: item.cantidad,
+      unidad: material?.unidad ?? 'lb',
+      precioCentavos: item.precioCentavos,
+      totalCentavos: totalCentavos(item.cantidad, item.precioCentavos),
     }
-  } else {
-    for (const item of comprobante.items) {
-      const nombre = materialPorId(materiales, item.materialId)?.nombre ?? item.materialId
-      filas.push([
-        nombre,
-        String(item.cantidad),
-        (item.precioCentavos / 100).toFixed(2),
-        ((item.cantidad * item.precioCentavos) / 100).toFixed(2),
-      ])
+  })
+}
+
+/** Línea de pago visible del comprobante, en córdobas nicaragüenses. */
+export function textoPagoComprobante(comprobante: Comprobante): string {
+  if (comprobante.tipo === 'compra') {
+    if (comprobante.origen === 'sucursal') return 'a cuenta de la sucursal'
+    const anticipo = comprobante.anticipoAplicadoCentavos ?? 0
+    if (anticipo > 0) {
+      return `anticipo ${monto(anticipo)} + efectivo ${monto(comprobante.totalCentavos - anticipo)}`
     }
   }
+  return 'efectivo'
+}
 
-  filas.push(['TOTAL', '', '', (comprobante.totalCentavos / 100).toFixed(2)])
+/** Convierte centavos enteros al valor numérico de una celda de Excel. */
+export function centavosANumeroExcel(centavos: number): number {
+  return Math.round(centavos) / 100
+}
 
-  const texto = '\uFEFF' + filas.map((f) => f.join(';')).join('\r\n')
-  const blob = new Blob([texto], { type: 'text/csv;charset=utf-8;' })
+/** Dispara la descarga de un blob en el navegador/WebView. */
+export function descargarBlob(blob: Blob, nombreArchivo: string): void {
   const url = URL.createObjectURL(blob)
   const enlace = document.createElement('a')
   enlace.href = url
