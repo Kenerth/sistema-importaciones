@@ -1,0 +1,27 @@
+export const theme = {
+  colors: {
+    background: '#f5f6f2',
+    surface: '#ffffff',
+    border: '#d8ddd2',
+    text: '#1f2a22',
+    muted: '#5c6a5f',
+    primary: '#1f6b45',
+    primaryText: '#ffffff',
+    warningBg: '#fff4d6',
+    warningText: '#6b4d00',
+    errorBg: '#fde4e1',
+    errorText: '#8a2317',
+    infoBg: '#e6f0fb',
+    infoText: '#1d4470',
+    successBg: '#e3f2e8',
+    successText: '#1f6b45',
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+  },
+  radius: 12,
+} as const

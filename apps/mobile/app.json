@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Sistema Móvil",
+    "slug": "sistema-movil",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "sistema-movil",
+    "android": {
+      "package": "com.sistema.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.sistema.mobile",
+      "supportsTablet": false
+    },
+    "plugins": ["expo-secure-store", "expo-sqlite"]
+  }
+}
