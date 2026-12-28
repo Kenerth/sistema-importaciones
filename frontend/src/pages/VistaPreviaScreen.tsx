@@ -18,25 +18,6 @@ import { imprimirFactura } from '@/lib/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Button, Icon, Modal } from '@/components/common/ui'
 
-const FILAS_MOCK: FilaHoja[] = [
-  {
-    nombre: 'Cobre No. 1',
-    cantidad: 199,
-    unidad: 'lb',
-    precioCentavos: 1100,
-    subtotalCentavos: 218900,
-  },
-  {
-    nombre: 'Aluminio Mixto',
-    cantidad: 58,
-    unidad: 'lb',
-    precioCentavos: 210,
-    subtotalCentavos: 12180,
-  },
-]
-
-const ANTICIPO_MOCK = 100000
-
 interface Props {
   draft: CompraDraft
   emitida: ComprobanteCompra | null
@@ -95,9 +76,7 @@ export function VistaPreviaScreen({
     })
   }
 
-  const filasReales = emitida ? filasDesdeEmitida(emitida) : filasDesdeDraft()
-  const esMock = !emitida && filasReales.length === 0
-  const filas = esMock ? FILAS_MOCK : filasReales
+  const filas = emitida ? filasDesdeEmitida(emitida) : filasDesdeDraft()
   const total = emitida ? emitida.totalCentavos : filas.reduce((acc, f) => acc + f.subtotalCentavos, 0)
   const numeroVisible = sucursal ? store.state.nextCompraSucursalNumero : store.state.nextCompraNumero
   const numeroTexto = (numero: number | null) =>
@@ -106,14 +85,10 @@ export function VistaPreviaScreen({
       : `N° ${numeroDocumento('compra', numero, sucursal ? 'sucursal' : undefined)}`
 
   const saldoCliente = saldoAnticipo(store.state.anticipos, draft.proveedorId)
-  const aplicadoDraft = sucursal ? 0 : esMock ? ANTICIPO_MOCK : anticipoAplicable(draft, saldoCliente)
+  const aplicadoDraft = sucursal ? 0 : anticipoAplicable(draft, saldoCliente)
   const anticipoMostrado = emitida ? (emitida.anticipoAplicadoCentavos ?? 0) : aplicadoDraft
 
   function emitir(guardarEnLista: boolean) {
-    if (esMock) {
-      store.notify('Cargá al menos una pesada para emitir.')
-      return
-    }
     if (guardarEnLista && cambios.length > 0) {
       store.guardarPrecios(
         draft.proveedorId,
@@ -134,10 +109,6 @@ export function VistaPreviaScreen({
   }
 
   function manejarEmitir() {
-    if (esMock) {
-      store.notify('Cargá al menos una pesada para emitir.')
-      return
-    }
     if (cambios.length > 0) {
       setPreguntando(true)
       return
@@ -253,25 +224,17 @@ export function VistaPreviaScreen({
         </div>
       </header>
 
-      {esMock && (
-        <p className={cx(styles.avisoMock)}>
-          Vista previa de ejemplo (mock): cargá al menos una pesada para emitir.
-        </p>
-      )}
-
       <div className={cx(styles.hojaAcciones)}>
         <Button onClick={() => imprimirFactura()}>
           <Icon name="imprimir" size={20} /> Descargar PDF
         </Button>
-        <Button onClick={descargarExcel} disabled={esMock}>
+        <Button onClick={descargarExcel}>
           <Icon name="descargar" size={20} /> Descargar Excel
         </Button>
-        <Button variant="primario" size="lg" onClick={manejarEmitir} disabled={esMock}>
+        <Button variant="primario" size="lg" onClick={manejarEmitir}>
           <Icon name="check" size={20} /> Emitir e imprimir
         </Button>
-        <Button onClick={manejarEmitir} disabled={esMock}>
-          Solo emitir
-        </Button>
+        <Button onClick={manejarEmitir}>Solo emitir</Button>
       </div>
 
       <HojaFactura

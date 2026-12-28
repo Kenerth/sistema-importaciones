@@ -61,8 +61,6 @@ export function CompraScreen({
   }, [accionInicial, sucursal, onAccionConsumida])
 
   const problemas = problemasDraft(draft, materiales)
-  const soloFaltaPesada =
-    problemas.length === 1 && problemas[0] === 'Todavía no hay ninguna pesada cargada.'
   const total = totalDraft(draft)
   const conCantidad = itemsConCantidad(draft)
   const totalPesadas = draft.items.reduce(
@@ -467,13 +465,11 @@ export function CompraScreen({
           )}
         </div>
         <div className={cx(styles.barraAccion)}>
-          {problemas.length > 0 && !soloFaltaPesada && (
-            <span className={cx(styles.problema)}>{problemas[0]}</span>
-          )}
+          {problemas.length > 0 && <span className={cx(styles.problema)}>{problemas[0]}</span>}
           <Button
             variant="primario"
             size="lg"
-            disabled={problemas.length > 0 && !soloFaltaPesada}
+            disabled={problemas.length > 0}
             onClick={onVistaPrevia}
           >
             Vista previa →
