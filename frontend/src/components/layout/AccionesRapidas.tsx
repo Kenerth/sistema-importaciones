@@ -1,16 +1,7 @@
-import s from './AccionesRapidas.module.css'
+import styles from './AccionesRapidas.module.css'
 import { cx } from '@/lib/cx'
 import { Icon, Modal, type IconName } from '@/components/common/ui'
-
-export type AccionRapida =
-  | 'nueva-compra'
-  | 'vista-previa'
-  | 'venta'
-  | 'anticipo'
-  | 'nuevo-cliente'
-  | 'nuevo-proveedor'
-  | 'nuevo-material'
-  | 'inventario-inicial'
+import type { AccionRapida } from '@/lib/acciones'
 
 const ACCIONES: Array<{
   id: AccionRapida
@@ -80,18 +71,18 @@ export function AccionesRapidas({
   if (!abierto) return null
   return (
     <Modal title="Acciones rápidas" onClose={onCerrar} variant="sheet">
-      <div className={cx(s.lista)}>
+      <div className={cx(styles.lista)}>
         {ACCIONES.map((accion) => (
           <button
             key={accion.id}
             type="button"
-            className={cx(s.item)}
+            className={cx(styles.item)}
             onClick={() => onAccion(accion.id)}
           >
-            <span className={cx(s.icono)}>
+            <span className={cx(styles.icono)}>
               <Icon name={accion.icono} size={22} />
             </span>
-            <span className={cx(s.texto)}>
+            <span className={cx(styles.texto)}>
               <strong>{accion.titulo}</strong>
               <span>{accion.detalle}</span>
             </span>

@@ -1,4 +1,4 @@
-import s from './ComprasScreen.module.css'
+import styles from './ComprasScreen.module.css'
 import { cx } from '@/lib/cx'
 import { useState } from 'react'
 import type { ComprobanteCompra } from '@/data/mock'
@@ -66,14 +66,14 @@ export function ComprasScreen({
 
   return (
     <>
-      <nav className={cx(s.pestanas)} aria-label="Compras abiertas">
+      <nav className={cx(styles.pestanas)} aria-label="Compras abiertas">
         {pestanas.map((p) => {
           const etiqueta = etiquetaPestana(p, proveedores)
           const activaEsta = p.id === activa?.id
           return (
-            <div key={p.id} className={cx(s.pestana, activaEsta && s.activa)}>
+            <div key={p.id} className={cx(styles.pestana, activaEsta && styles.activa)}>
               <button
-                className={cx(s.pestanaTitulo)}
+                className={cx(styles.pestanaTitulo)}
                 onClick={() => onActivar(p.id)}
                 aria-current={activaEsta ? 'page' : undefined}
                 title={etiqueta}
@@ -81,7 +81,7 @@ export function ComprasScreen({
                 {etiqueta}
               </button>
               <button
-                className={cx(s.pestanaCerrar)}
+                className={cx(styles.pestanaCerrar)}
                 aria-label={`Cerrar pestaña de ${etiqueta}`}
                 onClick={() => pedirCerrar(p)}
               >
@@ -90,7 +90,7 @@ export function ComprasScreen({
             </div>
           )
         })}
-        <button className={cx(s.pestanaNueva)} onClick={onNueva}>
+        <button className={cx(styles.pestanaNueva)} onClick={onNueva}>
           <Icon name="mas" size={18} /> Nueva compra
         </button>
       </nav>

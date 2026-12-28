@@ -1,5 +1,5 @@
-import s from './VistaPreviaScreen.module.css'
-import common from '@/styles/common.module.css'
+import styles from './VistaPreviaScreen.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useState } from 'react'
 import type { Comprobante, ComprobanteCompra } from '@/data/mock'
@@ -164,19 +164,19 @@ export function VistaPreviaScreen({
   if (emitida) {
     const conAnticipo = !sucursal && (emitida.anticipoAplicadoCentavos ?? 0) > 0
     return (
-      <div className={cx(s.hojaWrap)}>
-        <button type="button" className={cx(s.btnVolver)} onClick={onVolver}>
+      <div className={cx(styles.hojaWrap)}>
+        <button type="button" className={cx(styles.btnVolver)} onClick={onVolver}>
           <Icon name="atras" size={20} /> Regresar
         </button>
-        <section className={cx(common.card, s.exito, common.noImprimir)} role="status">
-          <span className={cx(s.exitoIcono)}>
+        <section className={cx(commonStyles.card, styles.exito, commonStyles.noImprimir)} role="status">
+          <span className={cx(styles.exitoIcono)}>
             <Icon name="check" size={30} />
           </span>
-          <h1 className={cx(s.exitoTitulo)}>
+          <h1 className={cx(styles.exitoTitulo)}>
             {sucursal ? 'Compra de sucursal ' : 'Factura '}
             {numeroDocumento('compra', emitida.numero, emitida.origen)} emitida
           </h1>
-          <p className={cx(s.exitoTexto)}>
+          <p className={cx(styles.exitoTexto)}>
             Se agregó al inventario y quedó en el historial.{' '}
             {sucursal ? (
               <>
@@ -197,11 +197,11 @@ export function VistaPreviaScreen({
               </>
             )}
           </p>
-          <p className={cx(s.exitoTexto)}>
+          <p className={cx(styles.exitoTexto)}>
             Se mandó a la impresora de voucher (simulado en la demo). Si el cliente pide otra
             copia, reimprimila acá o desde Facturas.
           </p>
-          <div className={cx(s.exitoAcciones)}>
+          <div className={cx(styles.exitoAcciones)}>
             <Button variant="primario" onClick={() => imprimirFactura()}>
               <Icon name="imprimir" size={20} /> Imprimir otra copia
             </Button>
@@ -236,16 +236,16 @@ export function VistaPreviaScreen({
   }
 
   return (
-    <div className={cx(s.hojaWrap)}>
-      <button type="button" className={cx(s.btnVolver)} onClick={onVolver}>
+    <div className={cx(styles.hojaWrap)}>
+      <button type="button" className={cx(styles.btnVolver)} onClick={onVolver}>
         <Icon name="atras" size={20} /> Regresar
       </button>
       <header
-        className={cx(common.pageHead, common.noImprimir, s.encabezadoVista)}
+        className={cx(commonStyles.pageHead, commonStyles.noImprimir, styles.encabezadoVista)}
       >
         <div>
           <h1>Vista previa</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             Así se ve la factura. Todavía no se emitió: al emitir se le asigna el número{' '}
             {numeroDocumento('compra', numeroVisible, sucursal ? 'sucursal' : undefined)} y entra al
             inventario.
@@ -254,12 +254,12 @@ export function VistaPreviaScreen({
       </header>
 
       {esMock && (
-        <p className={cx(s.avisoMock)}>
+        <p className={cx(styles.avisoMock)}>
           Vista previa de ejemplo (mock): cargá al menos una pesada para emitir.
         </p>
       )}
 
-      <div className={cx(s.hojaAcciones)}>
+      <div className={cx(styles.hojaAcciones)}>
         <Button onClick={() => imprimirFactura()}>
           <Icon name="imprimir" size={20} /> Descargar PDF
         </Button>
@@ -312,19 +312,19 @@ export function VistaPreviaScreen({
           }
         >
           <p>Estos precios no son los de la lista de {nombreProveedor}:</p>
-          <table className={cx(common.tablaGenerica)}>
+          <table className={cx(commonStyles.tablaGenerica)}>
             <tbody>
               {cambios.map((c) => (
                 <tr key={c.materialId}>
                   <td>{c.nombre}</td>
-                  <td className={cx(common.der)}>
+                  <td className={cx(commonStyles.der)}>
                     {c.de === null ? 'sin precio' : monto(c.de)} → <strong>{monto(c.a)}</strong>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             ¿Guardar estos precios para {nombreProveedor} en las próximas compras?
           </p>
         </Modal>

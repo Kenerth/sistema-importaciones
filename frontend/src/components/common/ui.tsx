@@ -1,4 +1,4 @@
-import s from './ui.module.css'
+import styles from './ui.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { limpiarTextoPrecio, parsearEntero, parsearPrecio, precioATexto } from '@sistema/shared'
@@ -140,7 +140,7 @@ export function Button({
   title?: string
   ariaLabel?: string
 }) {
-  const clases = cx(s.btn, s[`btn-${variant}`], s[`btn-${size}`], block && s.btnBlock)
+  const clases = cx(styles.btn, styles[`btn-${variant}`], styles[`btn-${size}`], block && styles.btnBlock)
   return (
     <button
       type={type}
@@ -162,7 +162,7 @@ export function Badge({
   tone?: 'neutro' | 'positivo' | 'negativo' | 'aviso' | 'info'
   children: ReactNode
 }) {
-  return <span className={cx(s.badge, tone !== 'neutro' && s[`badge-${tone}`])}>{children}</span>
+  return <span className={cx(styles.badge, tone !== 'neutro' && styles[`badge-${tone}`])}>{children}</span>
 }
 
 export function Modal({
@@ -206,28 +206,28 @@ export function Modal({
   return (
     <div
       className={cx(
-        s.modalOverlay,
-        variant === 'sheet' && s.modalOverlaySheet,
-        abierto && s.abierto,
+        styles.modalOverlay,
+        variant === 'sheet' && styles.modalOverlaySheet,
+        abierto && styles.abierto,
       )}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
-        className={cx(s.modal, ancho && s.modalAncho)}
+        className={cx(styles.modal, ancho && styles.modalAncho)}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <header className={cx(s.modalHead)}>
+        <header className={cx(styles.modalHead)}>
           <h2>{title}</h2>
-          <button className={cx(s.iconBtn)} onClick={onClose} aria-label="Cerrar">
+          <button className={cx(styles.iconBtn)} onClick={onClose} aria-label="Cerrar">
             <Icon name="equis" />
           </button>
         </header>
-        <div className={cx(s.modalBody)}>{children}</div>
-        {footer && <footer className={cx(s.modalFoot)}>{footer}</footer>}
+        <div className={cx(styles.modalBody)}>{children}</div>
+        {footer && <footer className={cx(styles.modalFoot)}>{footer}</footer>}
       </div>
     </div>
   )
@@ -253,7 +253,7 @@ export function PriceInput({
 
   return (
     <input
-      className={cx(s.numField, s.priceField)}
+      className={cx(styles.numField, styles.priceField)}
       inputMode="decimal"
       aria-label={label}
       value={texto}
@@ -287,7 +287,7 @@ export function IntInput({
 }) {
   return (
     <input
-      className={cx(s.numField)}
+      className={cx(styles.numField)}
       inputMode="numeric"
       aria-label={label}
       placeholder="0"

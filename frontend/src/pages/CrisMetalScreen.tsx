@@ -1,6 +1,6 @@
-import s from './CrisMetalScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './CrisMetalScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import type { ComprobanteCompra } from '@/data/mock'
@@ -134,34 +134,34 @@ export function CrisMetalScreen() {
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
-          <span className={cx(common.etiqueta)}>Sucursal de la empresa</span>
+          <span className={cx(commonStyles.etiqueta)}>Sucursal de la empresa</span>
           <h1>CrisMetal · Tipitapa</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             Sub-acopio: todos los días le lleva a la empresa principal el material que compró. Su
             proveedor es Tipitapa y no se mezcla con los clientes.
           </p>
         </div>
       </header>
 
-      <section className={cx(common.card, s.cuentaSucursal)} aria-label="Cuenta de la sucursal">
-        <div className={cx(s.cuentaDato)}>
-          <span className={cx(common.etiqueta)}>Anticipos entregados</span>
+      <section className={cx(commonStyles.card, styles.cuentaSucursal)} aria-label="Cuenta de la sucursal">
+        <div className={cx(styles.cuentaDato)}>
+          <span className={cx(commonStyles.etiqueta)}>Anticipos entregados</span>
           <strong>{monto(totalEntregado)}</strong>
         </div>
-        <div className={cx(s.cuentaDato)}>
-          <span className={cx(common.etiqueta)}>Comprado por la sucursal</span>
+        <div className={cx(styles.cuentaDato)}>
+          <span className={cx(commonStyles.etiqueta)}>Comprado por la sucursal</span>
           <strong>{monto(totalComprado)}</strong>
         </div>
-        <div className={cx(s.cuentaDato, s.cuentaSaldo)}>
-          <span className={cx(common.etiqueta)}>
+        <div className={cx(styles.cuentaDato, styles.cuentaSaldo)}>
+          <span className={cx(commonStyles.etiqueta)}>
             {saldo < 0 ? 'A favor de la sucursal' : saldo > 0 ? 'Pendiente de material' : 'Saldo'}
           </span>
-          <strong className={saldo < 0 ? common.montoPositivo : saldo > 0 ? common.montoNegativo : ''}>
+          <strong className={saldo < 0 ? commonStyles.montoPositivo : saldo > 0 ? commonStyles.montoNegativo : ''}>
             {monto(Math.abs(saldo))}
           </strong>
-          <span className={cx(common.ayuda)}>
+          <span className={cx(commonStyles.ayuda)}>
             {saldo < 0
               ? 'la empresa le debe a la sucursal'
               : saldo > 0
@@ -175,14 +175,14 @@ export function CrisMetalScreen() {
       </section>
 
       {movimientosCuenta.length > 0 && (
-        <details className={cx(s.cuentaMovimientos)}>
+        <details className={cx(styles.cuentaMovimientos)}>
           <summary>Ver movimientos de la cuenta de la sucursal</summary>
-          <table className={cx(common.tablaGenerica)}>
+          <table className={cx(commonStyles.tablaGenerica)}>
             <thead>
               <tr>
                 <th>Fecha</th>
                 <th>Movimiento</th>
-                <th className={cx(common.der)}>Monto</th>
+                <th className={cx(commonStyles.der)}>Monto</th>
               </tr>
             </thead>
             <tbody>
@@ -197,7 +197,7 @@ export function CrisMetalScreen() {
                         : `Aplicado por la compra T-${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
                     {mv.nota ? ` · ${mv.nota}` : ''}
                   </td>
-                  <td className={cx(common.der, mv.tipo !== 'aplicacion' && common.montoPositivo)}>
+                  <td className={cx(commonStyles.der, mv.tipo !== 'aplicacion' && commonStyles.montoPositivo)}>
                     {mv.tipo === 'aplicacion' ? '−' : '+'}
                     {monto(mv.montoCentavos)}
                   </td>
@@ -208,11 +208,11 @@ export function CrisMetalScreen() {
         </details>
       )}
 
-      <div className={cx(s.subtabs)} role="tablist" aria-label="Secciones de CrisMetal">
+      <div className={cx(styles.subtabs)} role="tablist" aria-label="Secciones de CrisMetal">
         <button
           role="tab"
           aria-selected={subTab === 'compra'}
-          className={cx(subTab === 'compra' && s.activo)}
+          className={cx(subTab === 'compra' && styles.activo)}
           onClick={() => abrirSubTab('compra')}
         >
           Compra
@@ -220,7 +220,7 @@ export function CrisMetalScreen() {
         <button
           role="tab"
           aria-selected={subTab === 'facturas'}
-          className={cx(subTab === 'facturas' && s.activo)}
+          className={cx(subTab === 'facturas' && styles.activo)}
           onClick={() => abrirSubTab('facturas')}
         >
           Facturas
@@ -228,7 +228,7 @@ export function CrisMetalScreen() {
         <button
           role="tab"
           aria-selected={subTab === 'inventario'}
-          className={cx(subTab === 'inventario' && s.activo)}
+          className={cx(subTab === 'inventario' && styles.activo)}
           onClick={() => abrirSubTab('inventario')}
         >
           Inventario
@@ -274,11 +274,11 @@ export function CrisMetalScreen() {
             Se le entrega dinero a Tipitapa (CrisMetal) para que compre material. Cuando traiga el
             material, se carga en la pestaña Compra y se descuenta de esta cuenta.
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="anticipo-sucursal">Monto (C$)</label>
             <input
               id="anticipo-sucursal"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               inputMode="decimal"
               placeholder="0.00"
@@ -289,17 +289,17 @@ export function CrisMetalScreen() {
               }}
             />
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="anticipo-sucursal-nota">Nota (opcional)</label>
             <input
               id="anticipo-sucursal-nota"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               placeholder="Ej.: anticipo del día"
               value={notaAnticipo}
               onChange={(e) => setNotaAnticipo(e.target.value)}
             />
           </div>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             Saldo actual de la sucursal:{' '}
             <strong>
               {saldo < 0 ? `a favor ${monto(Math.abs(saldo))}` : monto(saldo)}
@@ -328,34 +328,34 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
             <Icon name="atras" size={20} /> Todos los materiales
           </Button>
         </div>
-        <section className={cx(common.card, common.estadoCabecera)}>
+        <section className={cx(commonStyles.card, commonStyles.estadoCabecera)}>
           <div>
-            <span className={cx(common.etiqueta)}>Comprado por la sucursal</span>
+            <span className={cx(commonStyles.etiqueta)}>Comprado por la sucursal</span>
             <h2>{material.nombre}</h2>
           </div>
-          <div className={cx(common.stockGrande)}>
+          <div className={cx(commonStyles.stockGrande)}>
             <strong>
               {entero(stock)} {material.unidad}
             </strong>
             <span>acumulado de CrisMetal</span>
           </div>
         </section>
-        <ul className={cx(common.estadoLista)}>
+        <ul className={cx(commonStyles.estadoLista)}>
           {movimientos.length === 0 && (
-            <li className={cx(common.estadoFila)}>
-              <span className={cx(common.ayuda)}>La sucursal todavía no compró este material.</span>
+            <li className={cx(commonStyles.estadoFila)}>
+              <span className={cx(commonStyles.ayuda)}>La sucursal todavía no compró este material.</span>
             </li>
           )}
           {movimientos.map((mv) => (
-            <li key={mv.id} className={cx(common.estadoFila)}>
-              <div className={cx(common.estadoIzq)}>
+            <li key={mv.id} className={cx(commonStyles.estadoFila)}>
+              <div className={cx(commonStyles.estadoIzq)}>
                 <strong>
                   {mv.referencia} · compra a {mv.contraparte}
                 </strong>
                 <span>{fechaHora(mv.fecha)}</span>
               </div>
-              <div className={cx(common.estadoDer)}>
-                <strong className={mv.gramos > 0 ? common.montoPositivo : common.montoNegativo}>
+              <div className={cx(commonStyles.estadoDer)}>
+                <strong className={mv.gramos > 0 ? commonStyles.montoPositivo : commonStyles.montoNegativo}>
                   {mv.gramos > 0 ? '+' : '−'}
                   {entero(Math.abs(mv.cantidad))} {mv.unidad}
                 </strong>
@@ -371,14 +371,14 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
   }
 
   return (
-    <section className={cx(common.card, common.tablaScroll)}>
-      <table className={cx(common.tablaGenerica)}>
+    <section className={cx(commonStyles.card, commonStyles.tablaScroll)}>
+      <table className={cx(commonStyles.tablaGenerica)}>
         <thead>
           <tr>
             <th>Material</th>
-            <th className={cx(common.der)}>Comprado por la sucursal</th>
-            <th className={cx(common.der)}>Movimientos</th>
-            <th className={cx(common.der)}>Estado de cuenta</th>
+            <th className={cx(commonStyles.der)}>Comprado por la sucursal</th>
+            <th className={cx(commonStyles.der)}>Movimientos</th>
+            <th className={cx(commonStyles.der)}>Estado de cuenta</th>
           </tr>
         </thead>
         <tbody>
@@ -386,19 +386,19 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
             const stock = stockDeMaterial(compras, m.id, m.unidad)
             const movs = movimientosDeMaterial(compras, m.id, m.unidad).length
             return (
-              <tr key={m.id} className={cx(common.filaClick)} onClick={() => setMaterialId(m.id)}>
+              <tr key={m.id} className={cx(commonStyles.filaClick)} onClick={() => setMaterialId(m.id)}>
                 <td>{m.nombre}</td>
-                <td className={cx(common.der)}>
+                <td className={cx(commonStyles.der)}>
                   {stock > 0 ? (
                     <strong>
                       {entero(stock)} {m.unidad}
                     </strong>
                   ) : (
-                    <span className={cx(common.vacio)}>—</span>
+                    <span className={cx(commonStyles.vacio)}>—</span>
                   )}
                 </td>
-                <td className={cx(common.der)}>{movs}</td>
-                <td className={cx(common.der)}>
+                <td className={cx(commonStyles.der)}>{movs}</td>
+                <td className={cx(commonStyles.der)}>
                   <Button size="sm" onClick={() => setMaterialId(m.id)}>
                     Ver estado de cuenta
                   </Button>

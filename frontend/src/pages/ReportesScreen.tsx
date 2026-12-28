@@ -1,6 +1,6 @@
-import s from './ReportesScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './ReportesScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useState } from 'react'
 import type { Comprobante } from '@/data/mock'
@@ -132,21 +132,21 @@ export function ReportesScreen() {
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
           <h1>Reportes</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             Cuánto se compró, cuánto se invirtió y quién tiene el mejor precio.
           </p>
         </div>
       </header>
 
-      <div className={cx(s.filtrosReporte)}>
-        <div className={cx(common.segmentado)} role="group" aria-label="Lapso del reporte">
+      <div className={cx(styles.filtrosReporte)}>
+        <div className={cx(commonStyles.segmentado)} role="group" aria-label="Lapso del reporte">
           {LAPSOS.map((l) => (
             <button
               key={l.id}
-              className={cx(mes === '' && l.id === lapso && common.activo)}
+              className={cx(mes === '' && l.id === lapso && commonStyles.activo)}
               aria-pressed={mes === '' && l.id === lapso}
               onClick={() => {
                 setMes('')
@@ -157,11 +157,11 @@ export function ReportesScreen() {
             </button>
           ))}
         </div>
-        <div className={cx(ui.formFila, s.selectorMes)}>
+        <div className={cx(uiStyles.formFila, styles.selectorMes)}>
           <label htmlFor="reporte-mes">O por mes</label>
           <select
             id="reporte-mes"
-            className={cx(ui.campo)}
+            className={cx(uiStyles.campo)}
             value={mes}
             onChange={(e) => setMes(e.target.value)}
           >
@@ -174,53 +174,53 @@ export function ReportesScreen() {
           </select>
         </div>
       </div>
-      <p className={cx(common.ayuda, s.lapsoActual)}>{descripcionLapso}</p>
+      <p className={cx(commonStyles.ayuda, styles.lapsoActual)}>{descripcionLapso}</p>
 
-      <div className={cx(s.kpis)}>
-        <div className={cx(common.card, s.kpi)}>
-          <span className={cx(s.kpiLabel)}>Dinero invertido</span>
-          <span className={cx(s.kpiValor)}>{monto(invertido)}</span>
+      <div className={cx(styles.kpis)}>
+        <div className={cx(commonStyles.card, styles.kpi)}>
+          <span className={cx(styles.kpiLabel)}>Dinero invertido</span>
+          <span className={cx(styles.kpiValor)}>{monto(invertido)}</span>
         </div>
-        <div className={cx(common.card, s.kpi)}>
-          <span className={cx(s.kpiLabel)}>Materiales comprados</span>
-          <span className={cx(s.kpiValor)}>{entero(totalLibras)} lb</span>
+        <div className={cx(commonStyles.card, styles.kpi)}>
+          <span className={cx(styles.kpiLabel)}>Materiales comprados</span>
+          <span className={cx(styles.kpiValor)}>{entero(totalLibras)} lb</span>
         </div>
-        <div className={cx(common.card, s.kpi)}>
-          <span className={cx(s.kpiLabel)}>Ventas</span>
-          <span className={cx(s.kpiValor)}>{monto(vendido)}</span>
+        <div className={cx(commonStyles.card, styles.kpi)}>
+          <span className={cx(styles.kpiLabel)}>Ventas</span>
+          <span className={cx(styles.kpiValor)}>{monto(vendido)}</span>
         </div>
-        <div className={cx(common.card, s.kpi)}>
-          <span className={cx(s.kpiLabel)}>Facturas del lapso</span>
-          <span className={cx(s.kpiValor)}>{facturasDelLapso}</span>
+        <div className={cx(commonStyles.card, styles.kpi)}>
+          <span className={cx(styles.kpiLabel)}>Facturas del lapso</span>
+          <span className={cx(styles.kpiValor)}>{facturasDelLapso}</span>
         </div>
       </div>
 
-      <div className={cx(s.rejillaReportes)}>
-        <section className={cx(common.card, common.bloque)}>
+      <div className={cx(styles.rejillaReportes)}>
+        <section className={cx(commonStyles.card, commonStyles.bloque)}>
           <h2>Material comprado en el lapso</h2>
-          <div className={cx(common.tablaScroll)}>
-            <table className={cx(common.tablaGenerica)}>
+          <div className={cx(commonStyles.tablaScroll)}>
+            <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
                 <tr>
                   <th>Material</th>
-                  <th className={cx(common.der)}>Libras</th>
-                  <th className={cx(common.der)}>Invertido</th>
+                  <th className={cx(commonStyles.der)}>Libras</th>
+                  <th className={cx(commonStyles.der)}>Invertido</th>
                 </tr>
               </thead>
               <tbody>
                 {compradosEnLapso.map((x) => (
                   <tr key={x.material.id}>
                     <td>{x.material.nombre}</td>
-                    <td className={cx(common.der)}>
+                    <td className={cx(commonStyles.der)}>
                       {entero(x.libras)} {x.material.unidad}
                     </td>
-                    <td className={cx(common.der)}>{monto(x.invertido)}</td>
+                    <td className={cx(commonStyles.der)}>{monto(x.invertido)}</td>
                   </tr>
                 ))}
                 {compradosEnLapso.length === 0 && (
                   <tr>
                     <td colSpan={3}>
-                      <span className={cx(common.ayuda)}>No hubo compras en este lapso.</span>
+                      <span className={cx(commonStyles.ayuda)}>No hubo compras en este lapso.</span>
                     </td>
                   </tr>
                 )}
@@ -229,14 +229,14 @@ export function ReportesScreen() {
           </div>
         </section>
 
-        <section className={cx(common.card, common.bloque)}>
+        <section className={cx(commonStyles.card, commonStyles.bloque)}>
           <h2>Inventario actual</h2>
-          <div className={cx(common.tablaScroll)}>
-            <table className={cx(common.tablaGenerica)}>
+          <div className={cx(commonStyles.tablaScroll)}>
+            <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
                 <tr>
                   <th>Material</th>
-                  <th className={cx(common.der)}>En bodega</th>
+                  <th className={cx(commonStyles.der)}>En bodega</th>
                 </tr>
               </thead>
               <tbody>
@@ -245,11 +245,11 @@ export function ReportesScreen() {
                   return (
                     <tr key={m.id}>
                       <td>{m.nombre}</td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>
                         {stock > 0 ? (
                           `${entero(stock)} ${m.unidad}`
                         ) : (
-                          <span className={cx(common.vacio)}>—</span>
+                          <span className={cx(commonStyles.vacio)}>—</span>
                         )}
                       </td>
                     </tr>
@@ -261,33 +261,33 @@ export function ReportesScreen() {
         </section>
       </div>
 
-      <section className={cx(common.card, common.bloque)} style={{ marginBottom: 18 }}>
+      <section className={cx(commonStyles.card, commonStyles.bloque)} style={{ marginBottom: 18 }}>
         <h2>Proveedores que más nos vendieron</h2>
         {ranking.length === 0 ? (
-          <p className={cx(common.ayuda)}>No hubo compras en este lapso.</p>
+          <p className={cx(commonStyles.ayuda)}>No hubo compras en este lapso.</p>
         ) : (
-          <ol className={cx(s.ranking)}>
+          <ol className={cx(styles.ranking)}>
             {ranking.map((r, i) => (
               <li key={r.nombre}>
-                <span className={cx(s.rankPuesto)}>{i + 1}</span>
-                <span className={cx(s.rankNombre)}>{r.nombre}</span>
-                <span className={cx(s.rankDetalle)}>
+                <span className={cx(styles.rankPuesto)}>{i + 1}</span>
+                <span className={cx(styles.rankNombre)}>{r.nombre}</span>
+                <span className={cx(styles.rankDetalle)}>
                   {r.facturas} {r.facturas === 1 ? 'factura' : 'facturas'}
                 </span>
-                <span className={cx(s.rankTotal)}>{monto(r.total)}</span>
+                <span className={cx(styles.rankTotal)}>{monto(r.total)}</span>
               </li>
             ))}
           </ol>
         )}
       </section>
 
-      <section className={cx(common.card, common.bloque)} style={{ marginBottom: 18 }}>
+      <section className={cx(commonStyles.card, commonStyles.bloque)} style={{ marginBottom: 18 }}>
         <h2>Precios por proveedor</h2>
-        <div className={cx(ui.formFila, s.filtroMatriz)}>
+        <div className={cx(uiStyles.formFila, styles.filtroMatriz)}>
           <label htmlFor="filtro-material">Filtrar por material</label>
           <select
             id="filtro-material"
-            className={cx(ui.campo)}
+            className={cx(uiStyles.campo)}
             value={filtroMaterial}
             onChange={(e) => setFiltroMaterial(e.target.value)}
           >
@@ -299,8 +299,8 @@ export function ReportesScreen() {
             ))}
           </select>
         </div>
-        <div className={cx(s.matrizScroll)}>
-          <table className={cx(s.matriz)}>
+        <div className={cx(styles.matrizScroll)}>
+          <table className={cx(styles.matriz)}>
             <thead>
               <tr>
                 <th>Material</th>
@@ -323,7 +323,7 @@ export function ReportesScreen() {
                     {valores.map(({ proveedor, valor }) => {
                       const esMejor = cuantosMejor === 1 && valor !== null && mejor > 0 && valor === mejor
                       return (
-                        <td key={proveedor.id} className={cx(esMejor && s.celdaMejor)}>
+                        <td key={proveedor.id} className={cx(esMejor && styles.celdaMejor)}>
                           {valor === null ? '—' : monto(valor)}
                           {esMejor && (
                             <>
@@ -340,25 +340,25 @@ export function ReportesScreen() {
             </tbody>
           </table>
         </div>
-        <p className={cx(s.matrizPie)}>
+        <p className={cx(styles.matrizPie)}>
           La estrella marca el precio más alto de cada material: el proveedor que mejor paga.
           La sucursal CrisMetal no entra en esta matriz.
         </p>
       </section>
 
-      <section className={cx(common.card, common.bloque)} style={{ marginBottom: 18 }}>
+      <section className={cx(commonStyles.card, commonStyles.bloque)} style={{ marginBottom: 18 }}>
         <h2>Precios de la sucursal (CrisMetal · Tipitapa)</h2>
-        <p className={cx(common.ayuda)}>
+        <p className={cx(commonStyles.ayuda)}>
           Aparte de los clientes: la sucursal tiene siempre sus propios precios, por eso no
           compite en la matriz de arriba.
         </p>
-        <div className={cx(common.tablaScroll)}>
-          <table className={cx(common.tablaGenerica)}>
+        <div className={cx(commonStyles.tablaScroll)}>
+          <table className={cx(commonStyles.tablaGenerica)}>
             <thead>
               <tr>
                 <th>Material</th>
-                <th className={cx(common.der)}>Precio de la sucursal</th>
-                <th className={cx(common.der)}>Mejor precio de cliente</th>
+                <th className={cx(commonStyles.der)}>Precio de la sucursal</th>
+                <th className={cx(commonStyles.der)}>Mejor precio de cliente</th>
               </tr>
             </thead>
             <tbody>
@@ -370,15 +370,15 @@ export function ReportesScreen() {
                 return (
                   <tr key={m.id}>
                     <td>{m.nombre}</td>
-                    <td className={cx(common.der)}>
+                    <td className={cx(commonStyles.der)}>
                       {precioSucursal === null ? (
-                        <span className={cx(common.vacio)}>—</span>
+                        <span className={cx(commonStyles.vacio)}>—</span>
                       ) : (
                         <strong>{monto(precioSucursal)}</strong>
                       )}
                     </td>
-                    <td className={cx(common.der)}>
-                      {mejorCliente > 0 ? monto(mejorCliente) : <span className={cx(common.vacio)}>—</span>}
+                    <td className={cx(commonStyles.der)}>
+                      {mejorCliente > 0 ? monto(mejorCliente) : <span className={cx(commonStyles.vacio)}>—</span>}
                     </td>
                   </tr>
                 )

@@ -1,6 +1,6 @@
-import s from './InventarioScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './InventarioScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import type { Unidad } from '@/data/mock'
@@ -122,16 +122,16 @@ export function InventarioScreen({
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
           <h1>Inventario</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             {material
               ? 'Estado de cuenta del material: cada compra y cada venta, con su saldo.'
               : 'Total en bodega de cada material, precio promedio y carga inicial.'}
           </p>
         </div>
-        <div className={cx(common.acciones, common.noImprimir)}>
+        <div className={cx(commonStyles.acciones, commonStyles.noImprimir)}>
           {!material && (
             <>
               <Button variant="primario" onClick={() => setModalMaterial(true)}>
@@ -153,7 +153,7 @@ export function InventarioScreen({
 
       {material ? (
         <>
-          <div className={cx(common.noImprimir)} style={{ marginBottom: 14 }}>
+          <div className={cx(commonStyles.noImprimir)} style={{ marginBottom: 14 }}>
             <Button variant="fantasma" onClick={() => setMaterialId(null)}>
               <Icon name="atras" size={20} /> Todos los materiales
             </Button>
@@ -162,14 +162,14 @@ export function InventarioScreen({
         </>
       ) : (
         <>
-          <section className={cx(common.card, common.tablaScroll)}>
-            <table className={cx(common.tablaGenerica)}>
+          <section className={cx(commonStyles.card, commonStyles.tablaScroll)}>
+            <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
                 <tr>
                   <th>Material</th>
-                  <th className={cx(common.der)}>En bodega</th>
-                  <th className={cx(common.der)}>Movimientos</th>
-                  <th className={cx(common.der)}>Estado de cuenta</th>
+                  <th className={cx(commonStyles.der)}>En bodega</th>
+                  <th className={cx(commonStyles.der)}>Movimientos</th>
+                  <th className={cx(commonStyles.der)}>Estado de cuenta</th>
                 </tr>
               </thead>
               <tbody>
@@ -182,19 +182,19 @@ export function InventarioScreen({
                     ajustes,
                   ).length
                   return (
-                    <tr key={m.id} className={cx(common.filaClick)} onClick={() => setMaterialId(m.id)}>
+                    <tr key={m.id} className={cx(commonStyles.filaClick)} onClick={() => setMaterialId(m.id)}>
                       <td>{m.nombre}</td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>
                         {stock > 0 ? (
                           <strong>
                             {entero(stock)} {m.unidad}
                           </strong>
                         ) : (
-                          <span className={cx(common.vacio)}>—</span>
+                          <span className={cx(commonStyles.vacio)}>—</span>
                         )}
                       </td>
-                      <td className={cx(common.der)}>{movimientos}</td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>{movimientos}</td>
+                      <td className={cx(commonStyles.der)}>
                         <Button size="sm" onClick={() => setMaterialId(m.id)}>
                           Ver estado de cuenta
                         </Button>
@@ -206,20 +206,20 @@ export function InventarioScreen({
             </table>
           </section>
 
-          <section className={cx(common.card, common.bloque)} style={{ marginTop: 18 }}>
-            <div className={cx(s.promedioCabecera)}>
+          <section className={cx(commonStyles.card, commonStyles.bloque)} style={{ marginTop: 18 }}>
+            <div className={cx(styles.promedioCabecera)}>
               <div>
                 <h2>Precio promedio de compra</h2>
-                <p className={cx(common.ayuda)}>
+                <p className={cx(commonStyles.ayuda)}>
                   Lo que pagó la empresa por libra en el lapso, ponderado por libras. No cuenta
                   la sucursal CrisMetal ni las facturas anuladas.
                 </p>
               </div>
-              <div className={cx(common.segmentado, common.segmentadoChico)} role="group" aria-label="Lapso del promedio">
+              <div className={cx(commonStyles.segmentado, commonStyles.segmentadoChico)} role="group" aria-label="Lapso del promedio">
                 {LAPSOS_PROMEDIO.map((l) => (
                   <button
                     key={l.id}
-                    className={cx(l.id === lapsoPromedio && common.activo)}
+                    className={cx(l.id === lapsoPromedio && commonStyles.activo)}
                     aria-pressed={l.id === lapsoPromedio}
                     onClick={() => setLapsoPromedio(l.id)}
                   >
@@ -228,14 +228,14 @@ export function InventarioScreen({
                 ))}
               </div>
             </div>
-            <div className={cx(common.tablaScroll)}>
-              <table className={cx(common.tablaGenerica)}>
+            <div className={cx(commonStyles.tablaScroll)}>
+              <table className={cx(commonStyles.tablaGenerica)}>
                 <thead>
                   <tr>
                     <th>Material</th>
-                    <th className={cx(common.der)}>Precio promedio</th>
-                    <th className={cx(common.der)}>Libras compradas</th>
-                    <th className={cx(common.der)}>Invertido</th>
+                    <th className={cx(commonStyles.der)}>Precio promedio</th>
+                    <th className={cx(commonStyles.der)}>Libras compradas</th>
+                    <th className={cx(commonStyles.der)}>Invertido</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -250,25 +250,25 @@ export function InventarioScreen({
                     return (
                       <tr key={m.id}>
                         <td>{m.nombre}</td>
-                        <td className={cx(common.der)}>
+                        <td className={cx(commonStyles.der)}>
                           {p.precioCentavos === null ? (
-                            <span className={cx(common.vacio)}>—</span>
+                            <span className={cx(commonStyles.vacio)}>—</span>
                           ) : (
                             <strong>{monto(p.precioCentavos)}</strong>
                           )}
                         </td>
-                        <td className={cx(common.der)}>
+                        <td className={cx(commonStyles.der)}>
                           {p.cantidad > 0 ? (
                             `${entero(p.cantidad)} ${m.unidad}`
                           ) : (
-                            <span className={cx(common.vacio)}>—</span>
+                            <span className={cx(commonStyles.vacio)}>—</span>
                           )}
                         </td>
-                        <td className={cx(common.der)}>
+                        <td className={cx(commonStyles.der)}>
                           {p.invertidoCentavos > 0 ? (
                             monto(p.invertidoCentavos)
                           ) : (
-                            <span className={cx(common.vacio)}>—</span>
+                            <span className={cx(commonStyles.vacio)}>—</span>
                           )}
                         </td>
                       </tr>
@@ -298,11 +298,11 @@ export function InventarioScreen({
             </>
           }
         >
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="nuevo-material-nombre">Nombre del material</label>
             <input
               id="nuevo-material-nombre"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               value={nombreNuevo}
               placeholder="Ej.: Acero al carbón"
@@ -312,11 +312,11 @@ export function InventarioScreen({
               }}
             />
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="nuevo-material-unidad">Unidad</label>
             <select
               id="nuevo-material-unidad"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               value={unidadNueva}
               onChange={(e) => setUnidadNueva(e.target.value === 'kg' ? 'kg' : 'lb')}
             >
@@ -324,18 +324,18 @@ export function InventarioScreen({
               <option value="kg">Kilos (kg)</option>
             </select>
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="nuevo-material-precio">Precio general (C$, opcional)</label>
             <input
               id="nuevo-material-precio"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               inputMode="decimal"
               placeholder="0.00"
               value={precioNuevo}
               onChange={(e) => setPrecioNuevo(limpiarTextoPrecio(e.target.value))}
             />
           </div>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             El precio general es lo que se le paga al cliente común; después se puede cambiar
             por cliente. La sucursal no hereda este precio: tiene el suyo.
           </p>
@@ -363,11 +363,11 @@ export function InventarioScreen({
             Para el material que ya está en bodega y no entra como compra. Queda como movimiento
             «Inventario inicial» en el estado de cuenta, no suma en el precio promedio.
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="inicial-material">Material</label>
             <select
               id="inicial-material"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               value={inicialMaterialId}
               onChange={(e) => setInicialMaterialId(e.target.value)}
             >
@@ -378,22 +378,22 @@ export function InventarioScreen({
               ))}
             </select>
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="inicial-cantidad">Cantidad en bodega ({inicialUnidad})</label>
             <input
               id="inicial-cantidad"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               inputMode="numeric"
               placeholder="0"
               value={inicialCantidad === 0 ? '' : String(inicialCantidad)}
               onChange={(e) => setInicialCantidad(parsearEntero(e.target.value))}
             />
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="inicial-nota">Nota (opcional)</label>
             <input
               id="inicial-nota"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               value={inicialNota}
               placeholder="Ej.: conteo del 1 de diciembre"
               onChange={(e) => setInicialNota(e.target.value)}
@@ -417,12 +417,12 @@ function EstadoDeCuenta({ materialId }: { materialId: string }) {
 
   return (
     <>
-      <section className={cx(common.card, common.estadoCabecera)}>
+      <section className={cx(commonStyles.card, commonStyles.estadoCabecera)}>
         <div>
-          <span className={cx(common.etiqueta)}>Material</span>
+          <span className={cx(commonStyles.etiqueta)}>Material</span>
           <h2>{material.nombre}</h2>
         </div>
-        <div className={cx(common.stockGrande)}>
+        <div className={cx(commonStyles.stockGrande)}>
           <strong>
             {entero(stock)} {material.unidad}
           </strong>
@@ -430,25 +430,25 @@ function EstadoDeCuenta({ materialId }: { materialId: string }) {
         </div>
       </section>
 
-      <ul className={cx(common.estadoLista)}>
+      <ul className={cx(commonStyles.estadoLista)}>
         {movimientos.length === 0 && (
-          <li className={cx(common.estadoFila)}>
-            <span className={cx(common.ayuda)}>Todavía no hay movimientos de este material.</span>
+          <li className={cx(commonStyles.estadoFila)}>
+            <span className={cx(commonStyles.ayuda)}>Todavía no hay movimientos de este material.</span>
           </li>
         )}
         {movimientos.map((mv) => {
           const positivo = mv.gramos > 0
           return (
-            <li key={mv.id} className={cx(common.estadoFila)}>
-              <div className={cx(common.estadoIzq)}>
+            <li key={mv.id} className={cx(commonStyles.estadoFila)}>
+              <div className={cx(commonStyles.estadoIzq)}>
                 <strong>{tituloMovimiento(mv)}</strong>
                 <span>{fechaHora(mv.fecha)}</span>
                 {mv.motivo && mv.clase !== 'inicial' && (
-                  <span className={cx(s.estadoMotivo)}>Motivo: {mv.motivo}</span>
+                  <span className={cx(styles.estadoMotivo)}>Motivo: {mv.motivo}</span>
                 )}
               </div>
-              <div className={cx(common.estadoDer)}>
-                <strong className={positivo ? common.montoPositivo : common.montoNegativo}>
+              <div className={cx(commonStyles.estadoDer)}>
+                <strong className={positivo ? commonStyles.montoPositivo : commonStyles.montoNegativo}>
                   {positivo ? '+' : '−'}
                   {entero(Math.abs(mv.cantidad))} {mv.unidad}
                 </strong>

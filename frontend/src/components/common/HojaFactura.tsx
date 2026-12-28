@@ -1,4 +1,4 @@
-import s from './HojaFactura.module.css'
+import styles from './HojaFactura.module.css'
 import { cx } from '@/lib/cx'
 import { EMPRESA } from '@/data/mock'
 import { fechaHora, monto, numeroDocumento } from '@sistema/shared'
@@ -37,34 +37,34 @@ export function HojaFactura({
   pagoTexto?: string
 }) {
   return (
-    <article className={cx(s.hojaFactura)} aria-label="Factura">
-      {anulada && <div className={cx(s.hojaSello)}>ANULADA</div>}
-      <header className={cx(s.hojaEncabezado)}>
-        <div className={cx(s.hojaEmpresa)}>
-          <span className={cx(s.hojaLogo)} aria-hidden="true">
+    <article className={cx(styles.hojaFactura)} aria-label="Factura">
+      {anulada && <div className={cx(styles.hojaSello)}>ANULADA</div>}
+      <header className={cx(styles.hojaEncabezado)}>
+        <div className={cx(styles.hojaEmpresa)}>
+          <span className={cx(styles.hojaLogo)} aria-hidden="true">
             <Icon name="reciclar" size={38} />
           </span>
           <div>
-            <strong className={cx(s.hojaEmpresaNombre)}>{EMPRESA.nombre}</strong>
-            <span className={cx(s.hojaEmpresaLinea)}>{EMPRESA.linea}</span>
-            <span className={cx(s.hojaEmpresaDatos)}>{EMPRESA.direccion}</span>
-            <span className={cx(s.hojaEmpresaDatos)}>Cel.: {EMPRESA.telefonos}</span>
+            <strong className={cx(styles.hojaEmpresaNombre)}>{EMPRESA.nombre}</strong>
+            <span className={cx(styles.hojaEmpresaLinea)}>{EMPRESA.linea}</span>
+            <span className={cx(styles.hojaEmpresaDatos)}>{EMPRESA.direccion}</span>
+            <span className={cx(styles.hojaEmpresaDatos)}>Cel.: {EMPRESA.telefonos}</span>
           </div>
         </div>
-        <div className={cx(s.hojaDocumento)}>
-          <span className={cx(s.hojaTituloDoc)}>{EMPRESA.tituloDocumento}</span>
-          <strong className={cx(s.hojaNumero)}>
+        <div className={cx(styles.hojaDocumento)}>
+          <span className={cx(styles.hojaTituloDoc)}>{EMPRESA.tituloDocumento}</span>
+          <strong className={cx(styles.hojaNumero)}>
             {numeroTexto ?? (numero === null ? 'BORRADOR' : `N° ${numeroDocumento('compra', numero)}`)}
           </strong>
-          <span className={cx(s.hojaFecha)}>{fechaHora(fecha)}</span>
+          <span className={cx(styles.hojaFecha)}>{fechaHora(fecha)}</span>
         </div>
       </header>
 
-      <p className={cx(s.hojaProveedor)}>
+      <p className={cx(styles.hojaProveedor)}>
         <span>Nombre Proveedor:</span> <strong>{proveedorNombre}</strong>
       </p>
 
-      <table className={cx(s.hojaTabla)}>
+      <table className={cx(styles.hojaTabla)}>
         <thead>
           <tr>
             <th>MATERIALES</th>
@@ -93,7 +93,7 @@ export function HojaFactura({
         </tfoot>
       </table>
 
-      <p className={cx(s.hojaPago)}>
+      <p className={cx(styles.hojaPago)}>
         {pagoTexto ? (
           <>
             Pago: <strong>{pagoTexto}</strong>
@@ -109,7 +109,7 @@ export function HojaFactura({
           </>
         )}
       </p>
-      <div className={cx(s.hojaFirma)}>
+      <div className={cx(styles.hojaFirma)}>
         <span>Firma del proveedor</span>
       </div>
     </article>

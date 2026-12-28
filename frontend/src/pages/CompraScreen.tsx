@@ -1,6 +1,6 @@
-import s from './CompraScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './CompraScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { Fragment, useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
@@ -183,47 +183,47 @@ export function CompraScreen({
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
           <h1>Nueva compra</h1>
-          <p className={cx(common.sub)}>Elegí el proveedor, cargá las pesadas y revisá el total.</p>
+          <p className={cx(commonStyles.sub)}>Elegí el proveedor, cargá las pesadas y revisá el total.</p>
         </div>
-        <div className={cx(common.headMeta)}>
-          <span className={cx(common.etiquetaBorrador)}>Borrador — el número se asigna al emitir</span>
-          <span className={cx(common.reloj)}>
+        <div className={cx(commonStyles.headMeta)}>
+          <span className={cx(commonStyles.etiquetaBorrador)}>Borrador — el número se asigna al emitir</span>
+          <span className={cx(commonStyles.reloj)}>
             {fechaLarga(ahora.toISOString())} · {horaCorta(ahora.toISOString())}
           </span>
         </div>
       </header>
 
       {draft.corrigeA !== undefined && (
-        <div className={cx(s.cintaCorreccion)} role="status">
+        <div className={cx(styles.cintaCorreccion)} role="status">
           <Icon name="facturas" size={20} />
           Corrigiendo la factura {String(draft.corrigeA).padStart(5, '0')} — se emite como
           factura nueva al guardar.
         </div>
       )}
 
-      <section className={cx(common.card, s.proveedorCard)}>
+      <section className={cx(commonStyles.card, styles.proveedorCard)}>
         {sucursal ? (
-          <div className={cx(s.proveedorTexto)}>
-            <span className={cx(common.etiqueta)}>Proveedor</span>
-            <span className={cx(s.selectorProveedor, s.selectorFijo)}>Tipitapa</span>
-            <span className={cx(common.ayuda)}>Sucursal CrisMetal — precios propios de la sucursal</span>
+          <div className={cx(styles.proveedorTexto)}>
+            <span className={cx(commonStyles.etiqueta)}>Proveedor</span>
+            <span className={cx(styles.selectorProveedor, styles.selectorFijo)}>Tipitapa</span>
+            <span className={cx(commonStyles.ayuda)}>Sucursal CrisMetal — precios propios de la sucursal</span>
           </div>
         ) : (
           <>
-            <div className={cx(s.proveedorTexto)}>
-              <span className={cx(common.etiqueta)}>Proveedor</span>
+            <div className={cx(styles.proveedorTexto)}>
+              <span className={cx(commonStyles.etiqueta)}>Proveedor</span>
               <button
-                className={cx(s.selectorProveedor)}
+                className={cx(styles.selectorProveedor)}
                 onClick={() => setSelectorAbierto(true)}
                 aria-haspopup="dialog"
               >
                 <span>{proveedor.nombre}</span>
                 <Icon name="chevronAbajo" />
               </button>
-              <span className={cx(common.ayuda)}>
+              <span className={cx(commonStyles.ayuda)}>
                 {proveedor.esGeneral || !tienePreciosPropios
                   ? 'Precios generales'
                   : 'Precios propios del proveedor'}
@@ -237,15 +237,15 @@ export function CompraScreen({
       </section>
 
       {!sucursal && saldoCliente > 0 && (
-        <section className={cx(common.card, s.anticipoStrip)} aria-label="Anticipo del proveedor">
-          <div className={cx(s.anticipoInfo)}>
-            <span className={cx(common.etiqueta)}>Anticipo de {proveedor.nombre}</span>
-            <strong className={cx(s.anticipoMonto)}>{monto(saldoCliente)}</strong>
-            <span className={cx(common.ayuda)}>pendiente de material</span>
+        <section className={cx(commonStyles.card, styles.anticipoStrip)} aria-label="Anticipo del proveedor">
+          <div className={cx(styles.anticipoInfo)}>
+            <span className={cx(commonStyles.etiqueta)}>Anticipo de {proveedor.nombre}</span>
+            <strong className={cx(styles.anticipoMonto)}>{monto(saldoCliente)}</strong>
+            <span className={cx(commonStyles.ayuda)}>pendiente de material</span>
           </div>
-          <div className={cx(s.anticipoCampo)}>
-            <span className={cx(s.campoEtiqueta)}>Pagar con anticipo (C$)</span>
-            <div className={cx(s.anticipoCampoFila)}>
+          <div className={cx(styles.anticipoCampo)}>
+            <span className={cx(styles.campoEtiqueta)}>Pagar con anticipo (C$)</span>
+            <div className={cx(styles.anticipoCampoFila)}>
               <PriceInput
                 value={draft.anticipoAplicadoCentavos}
                 label="Monto del anticipo que se aplica a esta factura"
@@ -264,35 +264,35 @@ export function CompraScreen({
               </Button>
             </div>
           </div>
-          <div className={cx(s.anticipoResumen)}>
+          <div className={cx(styles.anticipoResumen)}>
             <span>
               Aplicado: <strong>{monto(anticipoAplicado)}</strong>
             </span>
             <span>
               En efectivo: <strong>{monto(Math.max(0, total - anticipoAplicado))}</strong>
             </span>
-            <span className={cx(common.ayuda)}>
+            <span className={cx(commonStyles.ayuda)}>
               Queda de anticipo: {monto(saldoCliente - anticipoAplicado)}
             </span>
           </div>
         </section>
       )}
 
-      <section className={cx(common.card, s.tablaCard)} aria-label="Materiales de la compra">
-        <table className={cx(s.tablaMateriales)}>
+      <section className={cx(commonStyles.card, styles.tablaCard)} aria-label="Materiales de la compra">
+        <table className={cx(styles.tablaMateriales)}>
           <thead>
             <tr>
-              <th className={cx(s.colNum)} scope="col">
+              <th className={cx(styles.colNum)} scope="col">
                 #
               </th>
               <th scope="col">Material</th>
-              <th className={cx(s.colCant)} scope="col">
+              <th className={cx(styles.colCant)} scope="col">
                 Libras
               </th>
-              <th className={cx(s.colTot)} scope="col">
+              <th className={cx(styles.colTot)} scope="col">
                 Total
               </th>
-              <th className={cx(s.colAcc)} scope="col">
+              <th className={cx(styles.colAcc)} scope="col">
                 <span className='sr-only'>Pesadas</span>
               </th>
             </tr>
@@ -309,14 +309,14 @@ export function CompraScreen({
               return (
                 <Fragment key={m.id}>
                   <tr
-                    className={cx(s.filaMat, abierto && s.abierta, cantidad > 0 && s.conCantidad)}
+                    className={cx(styles.filaMat, abierto && styles.abierta, cantidad > 0 && styles.conCantidad)}
                     onClick={() => alternar(m.id)}
                   >
-                    <td className={cx(s.colNum)}>{idx + 1}</td>
+                    <td className={cx(styles.colNum)}>{idx + 1}</td>
                     <td>
-                      <span className={cx(s.nombreMat)}>{m.nombre}</span>
-                      <span className={cx(s.lineaPrecio)} onClick={(e) => e.stopPropagation()}>
-                        <span className={cx(s.prefijo)}>C$</span>
+                      <span className={cx(styles.nombreMat)}>{m.nombre}</span>
+                      <span className={cx(styles.lineaPrecio)} onClick={(e) => e.stopPropagation()}>
+                        <span className={cx(styles.prefijo)}>C$</span>
                         <PriceInput
                           value={item.precioCentavos}
                           label={`Precio por libra de ${m.nombre}`}
@@ -324,25 +324,25 @@ export function CompraScreen({
                             actualizarItem(m.id, (it) => ({ ...it, precioCentavos: centavos }))
                           }
                         />
-                        <span className={cx(s.sufijo)}>/ {m.unidad}</span>
+                        <span className={cx(styles.sufijo)}>/ {m.unidad}</span>
                         {precioCambiado && (
-                          <span className={cx(s.marcaCambio)}>precio cambiado en esta factura</span>
+                          <span className={cx(styles.marcaCambio)}>precio cambiado en esta factura</span>
                         )}
                       </span>
                     </td>
-                    <td className={cx(s.colCant)}>
+                    <td className={cx(styles.colCant)}>
                       {cantidad > 0 ? (
                         cantidadConUnidad(cantidad, m.unidad)
                       ) : (
-                        <span className={cx(common.vacio)}>—</span>
+                        <span className={cx(commonStyles.vacio)}>—</span>
                       )}
                     </td>
-                    <td className={cx(s.colTot)}>
-                      {cantidad > 0 ? monto(subtotal) : <span className={cx(common.vacio)}>—</span>}
+                    <td className={cx(styles.colTot)}>
+                      {cantidad > 0 ? monto(subtotal) : <span className={cx(commonStyles.vacio)}>—</span>}
                     </td>
-                    <td className={cx(s.colAcc)}>
+                    <td className={cx(styles.colAcc)}>
                       <button
-                        className={cx(ui.iconBtn)}
+                        className={cx(uiStyles.iconBtn)}
                         aria-expanded={abierto}
                         aria-label={
                           abierto
@@ -354,24 +354,24 @@ export function CompraScreen({
                           alternar(m.id)
                         }}
                       >
-                        <span className={cx(s.chevron)}>
+                        <span className={cx(styles.chevron)}>
                           <Icon name={abierto ? 'chevronAbajo' : 'chevron'} />
                         </span>
                       </button>
                     </td>
                   </tr>
                   {abierto && (
-                    <tr className={cx(s.filaPesadas)}>
+                    <tr className={cx(styles.filaPesadas)}>
                       <td colSpan={5}>
-                        <div className={cx(s.editorPesadas)}>
-                          <div className={cx(s.editorHead)}>
+                        <div className={cx(styles.editorPesadas)}>
+                          <div className={cx(styles.editorHead)}>
                             <strong>Pesadas de {m.nombre}</strong>
                             <span>peso − tara = neto</span>
                           </div>
                           {item.pesadas.length === 0 ? (
-                            <p className={cx(common.ayuda)}>Sin pesadas. Agregá una para empezar.</p>
+                            <p className={cx(commonStyles.ayuda)}>Sin pesadas. Agregá una para empezar.</p>
                           ) : (
-                            <table className={cx(s.tablaPesadas)}>
+                            <table className={cx(styles.tablaPesadas)}>
                               <thead>
                                 <tr>
                                   <th>#</th>
@@ -404,14 +404,14 @@ export function CompraScreen({
                                           onChange={(v) => cambiarPesada(m.id, p.id, { tara: v })}
                                         />
                                       </td>
-                                      <td className={cx(s.neto, revisarTara && s.netoError)}>
+                                      <td className={cx(styles.neto, revisarTara && styles.netoError)}>
                                         {revisarTara
                                           ? 'Revisar tara'
                                           : `= ${cantidadConUnidad(neto, m.unidad)}`}
                                       </td>
                                       <td>
                                         <button
-                                          className={cx(ui.iconBtn)}
+                                          className={cx(uiStyles.iconBtn)}
                                           aria-label={`Quitar pesada ${i + 1} de ${m.nombre}`}
                                           onClick={() => quitarPesada(m.id, p.id)}
                                         >
@@ -424,11 +424,11 @@ export function CompraScreen({
                               </tbody>
                             </table>
                           )}
-                          <div className={cx(s.editorPie)}>
+                          <div className={cx(styles.editorPie)}>
                             <Button size="sm" onClick={() => agregarPesada(m.id)}>
                               <Icon name="mas" size={18} /> Agregar pesada
                             </Button>
-                            <span className={cx(s.suma)}>
+                            <span className={cx(styles.suma)}>
                               Suma: <strong>{cantidadConUnidad(cantidad, m.unidad)}</strong>
                             </span>
                           </div>
@@ -443,15 +443,15 @@ export function CompraScreen({
         </table>
       </section>
 
-      <footer className={cx(s.barraTotal)}>
-        <div className={cx(s.barraInfo)}>
+      <footer className={cx(styles.barraTotal)}>
+        <div className={cx(styles.barraInfo)}>
           <span>
             {conCantidad.length} {conCantidad.length === 1 ? 'material' : 'materiales'} ·{' '}
             {totalPesadas} {totalPesadas === 1 ? 'pesada' : 'pesadas'}
           </span>
-          <span className={cx(s.guardado)}>Borrador guardado</span>
+          <span className={cx(styles.guardado)}>Borrador guardado</span>
         </div>
-        <div className={cx(s.barraCifra)}>
+        <div className={cx(styles.barraCifra)}>
           {anticipoAplicado > 0 ? (
             <>
               <span>
@@ -466,9 +466,9 @@ export function CompraScreen({
             </>
           )}
         </div>
-        <div className={cx(s.barraAccion)}>
+        <div className={cx(styles.barraAccion)}>
           {problemas.length > 0 && !soloFaltaPesada && (
-            <span className={cx(s.problema)}>{problemas[0]}</span>
+            <span className={cx(styles.problema)}>{problemas[0]}</span>
           )}
           <Button
             variant="primario"
@@ -491,18 +491,18 @@ export function CompraScreen({
           ancho
         >
           <input
-            className={cx(ui.campo)}
+            className={cx(uiStyles.campo)}
             autoFocus
             placeholder="Buscar proveedor…"
             aria-label="Buscar proveedor"
             value={busquedaProveedor}
             onChange={(e) => setBusquedaProveedor(e.target.value)}
           />
-          <ul className={cx(s.listaOpciones)}>
+          <ul className={cx(styles.listaOpciones)}>
             {proveedoresFiltrados.map((p) => (
               <li key={p.id}>
                 <button
-                  className={cx(s.opcionProveedor, p.id === draft.proveedorId && s.elegida)}
+                  className={cx(styles.opcionProveedor, p.id === draft.proveedorId && styles.elegida)}
                   onClick={() => cambiarProveedor(p.id)}
                 >
                   <strong>{p.nombre}</strong>
@@ -520,7 +520,7 @@ export function CompraScreen({
               </li>
             ))}
             {proveedoresFiltrados.length === 0 && (
-              <li className={cx(common.ayuda)}>Ningún proveedor coincide con la búsqueda.</li>
+              <li className={cx(commonStyles.ayuda)}>Ningún proveedor coincide con la búsqueda.</li>
             )}
           </ul>
         </Modal>
@@ -553,11 +553,11 @@ export function CompraScreen({
             </>
           }
         >
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="nuevo-proveedor-nombre">Nombre del proveedor</label>
             <input
               id="nuevo-proveedor-nombre"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               value={nombreNuevo}
               placeholder="Ej.: Rosa Pérez"
@@ -566,20 +566,20 @@ export function CompraScreen({
           </div>
           {conCantidad.length > 0 ? (
             <div>
-              <p className={cx(common.ayuda)}>Se guardarán como precios de este proveedor:</p>
-              <table className={cx(common.tablaGenerica)}>
+              <p className={cx(commonStyles.ayuda)}>Se guardarán como precios de este proveedor:</p>
+              <table className={cx(commonStyles.tablaGenerica)}>
                 <tbody>
                   {conCantidad.map((it) => (
                     <tr key={it.materialId}>
                       <td>{materialPorId(materiales, it.materialId)?.nombre}</td>
-                      <td className={cx(common.der)}>{monto(it.precioCentavos)}</td>
+                      <td className={cx(commonStyles.der)}>{monto(it.precioCentavos)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className={cx(common.ayuda)}>
+            <p className={cx(commonStyles.ayuda)}>
               Sin pesadas cargadas: el proveedor usará los precios generales hasta que le
               cambies un precio.
             </p>

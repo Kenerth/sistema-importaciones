@@ -1,24 +1,7 @@
-import s from './Sidebar.module.css'
+import styles from './Sidebar.module.css'
 import { cx } from '@/lib/cx'
-import { Icon, type IconName } from '@/components/common/ui'
-
-export type Pantalla =
-  | 'compra'
-  | 'facturas'
-  | 'clientes'
-  | 'inventario'
-  | 'ventas'
-  | 'reportes'
-  | 'crismetal'
-
-export const NAV: Array<{ id: Pantalla; etiqueta: string; icono: IconName }> = [
-  { id: 'compra', etiqueta: 'Compra', icono: 'compra' },
-  { id: 'facturas', etiqueta: 'Facturas', icono: 'facturas' },
-  { id: 'clientes', etiqueta: 'Clientes', icono: 'clientes' },
-  { id: 'inventario', etiqueta: 'Inventario', icono: 'inventario' },
-  { id: 'ventas', etiqueta: 'Ventas', icono: 'ventas' },
-  { id: 'reportes', etiqueta: 'Reportes', icono: 'reportes' },
-]
+import { Icon } from '@/components/common/ui'
+import { NAV, NAV_CRISMETAL, type Pantalla } from '@/lib/navegacion'
 
 export function Sidebar({
   pantalla,
@@ -28,21 +11,21 @@ export function Sidebar({
   onNavegar: (pantalla: Pantalla) => void
 }) {
   return (
-    <aside className={cx(s.sidebar)}>
-      <div className={cx(s.sidebarMarca)}>
-        <span className={cx(s.sidebarLogo)}>
+    <aside className={cx(styles.sidebar)}>
+      <div className={cx(styles.sidebarMarca)}>
+        <span className={cx(styles.sidebarLogo)}>
           <Icon name="reciclar" size={26} />
         </span>
-        <span className={cx(s.sidebarTexto)}>
+        <span className={cx(styles.sidebarTexto)}>
           Empresa Recicladora de Metales
           <span>Materiales no ferrosos</span>
         </span>
       </div>
-      <nav className={cx(s.sidebarNav)} aria-label="Secciones">
+      <nav className={cx(styles.sidebarNav)} aria-label="Secciones">
         {NAV.map((item) => (
           <button
             key={item.id}
-            className={cx(s.navItem, pantalla === item.id && s.activo)}
+            className={cx(styles.navItem, pantalla === item.id && styles.activo)}
             aria-current={pantalla === item.id ? 'page' : undefined}
             onClick={() => onNavegar(item.id)}
           >
@@ -51,14 +34,14 @@ export function Sidebar({
           </button>
         ))}
       </nav>
-      <div className={cx(s.sidebarPie)}>
+      <div className={cx(styles.sidebarPie)}>
         <button
-          className={cx(s.navItem, pantalla === 'crismetal' && s.activo)}
+          className={cx(styles.navItem, pantalla === 'crismetal' && styles.activo)}
           aria-current={pantalla === 'crismetal' ? 'page' : undefined}
           onClick={() => onNavegar('crismetal')}
         >
-          <Icon name="compra" />
-          CrisMetal
+          <Icon name={NAV_CRISMETAL.icono} />
+          {NAV_CRISMETAL.etiqueta}
         </button>
       </div>
     </aside>

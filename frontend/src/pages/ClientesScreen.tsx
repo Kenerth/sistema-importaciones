@@ -1,6 +1,6 @@
-import s from './ClientesScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './ClientesScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
@@ -108,10 +108,10 @@ export function ClientesScreen({
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
           <h1>Clientes</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             Elegí un proveedor para ver y cambiar sus precios de compra.
           </p>
         </div>
@@ -120,20 +120,20 @@ export function ClientesScreen({
         </Button>
       </header>
 
-      <div className={cx(s.rejillaDos)}>
-        <section className={cx(common.card, s.panelLista)} aria-label="Proveedores">
+      <div className={cx(styles.rejillaDos)}>
+        <section className={cx(commonStyles.card, styles.panelLista)} aria-label="Proveedores">
           <input
-            className={cx(ui.campo)}
+            className={cx(uiStyles.campo)}
             placeholder="Buscar proveedor…"
             aria-label="Buscar proveedor"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
-          <div className={cx(s.listaProveedores)}>
+          <div className={cx(styles.listaProveedores)}>
             {filtrados.map((p) => (
               <button
                 key={p.id}
-                className={cx(s.provItem, p.id === proveedor.id && s.elegido)}
+                className={cx(styles.provItem, p.id === proveedor.id && styles.elegido)}
                 onClick={() => {
                   setSeleccionado(p.id)
                   setRecienActualizado(null)
@@ -153,13 +153,13 @@ export function ClientesScreen({
               </button>
             ))}
             {filtrados.length === 0 && (
-              <p className={cx(common.ayuda)}>Ningún proveedor coincide con la búsqueda.</p>
+              <p className={cx(commonStyles.ayuda)}>Ningún proveedor coincide con la búsqueda.</p>
             )}
           </div>
         </section>
 
-        <section className={cx(common.card, s.panelDetalle)} aria-label="Precios del proveedor">
-          <div className={cx(s.detalleCabecera)}>
+        <section className={cx(commonStyles.card, styles.panelDetalle)} aria-label="Precios del proveedor">
+          <div className={cx(styles.detalleCabecera)}>
             <h2>{proveedor.nombre}</h2>
             {proveedor.esGeneral ? (
               <Badge tone="info">Lista general</Badge>
@@ -173,17 +173,17 @@ export function ClientesScreen({
           </div>
 
           {(proveedor.telefono || proveedor.notas) && (
-            <div className={cx(s.detalleDatos)}>
+            <div className={cx(styles.detalleDatos)}>
               {proveedor.telefono && <span>Teléfono: {proveedor.telefono}</span>}
               {proveedor.notas && <span>{proveedor.notas}</span>}
             </div>
           )}
 
-          <section className={cx(common.anticipoCaja)} aria-label="Anticipo del cliente">
-            <div className={cx(common.anticipoCajaInfo)}>
-              <span className={cx(common.etiqueta)}>Anticipo</span>
-              <strong className={cx(common.anticipoSaldo)}>{monto(saldoCliente)}</strong>
-              <span className={cx(common.ayuda)}>
+          <section className={cx(commonStyles.anticipoCaja)} aria-label="Anticipo del cliente">
+            <div className={cx(commonStyles.anticipoCajaInfo)}>
+              <span className={cx(commonStyles.etiqueta)}>Anticipo</span>
+              <strong className={cx(commonStyles.anticipoSaldo)}>{monto(saldoCliente)}</strong>
+              <span className={cx(commonStyles.ayuda)}>
                 {saldoCliente > 0 ? 'pendiente de material' : 'sin anticipo pendiente'}
               </span>
             </div>
@@ -193,12 +193,12 @@ export function ClientesScreen({
           </section>
 
           {movimientosAnticipo.length > 0 && (
-            <table className={cx(common.tablaGenerica)}>
+            <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
                 <tr>
                   <th>Fecha</th>
                   <th>Movimiento</th>
-                  <th className={cx(common.der)}>Monto</th>
+                  <th className={cx(commonStyles.der)}>Monto</th>
                 </tr>
               </thead>
               <tbody>
@@ -215,7 +215,7 @@ export function ClientesScreen({
                           : `Aplicado a la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
                       {mv.nota ? ` · ${mv.nota}` : ''}
                     </td>
-                    <td className={cx(common.der, mv.tipo !== 'aplicacion' && common.montoPositivo)}>
+                    <td className={cx(commonStyles.der, mv.tipo !== 'aplicacion' && commonStyles.montoPositivo)}>
                       {mv.tipo === 'aplicacion' ? '−' : '+'}
                       {monto(mv.montoCentavos)}
                     </td>
@@ -225,14 +225,14 @@ export function ClientesScreen({
             </table>
           )}
 
-          <div className={cx(common.tablaScroll)}>
-            <table className={cx(common.tablaGenerica)}>
+          <div className={cx(commonStyles.tablaScroll)}>
+            <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
                 <tr>
                   <th>Material</th>
-                  <th className={cx(common.der)}>Precio por libra</th>
+                  <th className={cx(commonStyles.der)}>Precio por libra</th>
                   <th>Origen</th>
-                  <th className={cx(common.der)}>Cambiar</th>
+                  <th className={cx(commonStyles.der)}>Cambiar</th>
                 </tr>
               </thead>
               <tbody>
@@ -244,7 +244,7 @@ export function ClientesScreen({
                   return (
                     <tr key={m.id}>
                       <td>{m.nombre}</td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>
                         {valor === null ? 'Sin precio' : monto(valor)}
                         {recienActualizado === m.id && (
                           <>
@@ -258,7 +258,7 @@ export function ClientesScreen({
                           {esPropio ? 'Propio' : 'General'}
                         </Badge>
                       </td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>
                         <Button size="sm" onClick={() => abrirCambio(m.id)}>
                           Cambiar precio
                         </Button>
@@ -288,14 +288,14 @@ export function ClientesScreen({
           <p>
             <strong>{materialEnEdicion.nombre}</strong> para <strong>{proveedor.nombre}</strong>
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="precio-nuevo">
               Precio actual: {monto(precioActual)} por {materialEnEdicion.unidad} — nuevo precio
               (C$)
             </label>
             <input
               id="precio-nuevo"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               inputMode="decimal"
               value={textoPrecio}
@@ -305,7 +305,7 @@ export function ClientesScreen({
               }}
             />
           </div>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             Se le dará este precio a {proveedor.nombre} desde ahora. Las facturas ya emitidas no
             cambian.
           </p>
@@ -328,11 +328,11 @@ export function ClientesScreen({
           <p>
             Anticipo pendiente actual: <strong>{monto(saldoCliente)}</strong>
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="monto-anticipo">Monto que se entrega (C$)</label>
             <input
               id="monto-anticipo"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               inputMode="decimal"
               placeholder="0.00"
@@ -343,17 +343,17 @@ export function ClientesScreen({
               }}
             />
           </div>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="nota-anticipo">Nota (opcional)</label>
             <input
               id="nota-anticipo"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               value={notaAnticipo}
               placeholder="Ej.: adelanto para acopio de cobre"
               onChange={(e) => setNotaAnticipo(e.target.value)}
             />
           </div>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             Queda como saldo a favor del cliente hasta que traiga material. En la compra se
             puede aplicar una parte o todo.
           </p>
@@ -387,11 +387,11 @@ export function ClientesScreen({
             </>
           }
         >
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="cliente-nombre">Nombre</label>
             <input
               id="cliente-nombre"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               value={nombreNuevo}
               placeholder="Ej.: Rosa Pérez"
@@ -401,7 +401,7 @@ export function ClientesScreen({
               }}
             />
           </div>
-          <p className={cx(common.ayuda)}>
+          <p className={cx(commonStyles.ayuda)}>
             Solo el nombre es obligatorio. El cliente arranca con los precios generales.
           </p>
         </Modal>

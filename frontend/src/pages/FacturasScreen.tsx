@@ -1,6 +1,6 @@
-import s from './FacturasScreen.module.css'
-import ui from '@/components/common/ui.module.css'
-import common from '@/styles/common.module.css'
+import styles from './FacturasScreen.module.css'
+import uiStyles from '@/components/common/ui.module.css'
+import commonStyles from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import type { Comprobante, ComprobanteCompra, Material } from '@/data/mock'
@@ -136,10 +136,10 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
 
   return (
     <>
-      <header className={cx(common.pageHead)}>
+      <header className={cx(commonStyles.pageHead)}>
         <div>
           <h1>{soloSucursal ? 'Facturas de CrisMetal' : 'Facturas'}</h1>
-          <p className={cx(common.sub)}>
+          <p className={cx(commonStyles.sub)}>
             {soloSucursal
               ? 'Compras de la sucursal (Tipitapa): serie T-, aparte de los clientes.'
               : 'Todas las compras y ventas. Buscá por número, proveedor o material.'}
@@ -148,22 +148,22 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
       </header>
 
       <input
-        className={cx(ui.campo, common.buscador)}
+        className={cx(uiStyles.campo, commonStyles.buscador)}
         placeholder="Buscar por número (00007), proveedor o material…"
         aria-label="Buscar comprobante"
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
       />
 
-      <section className={cx(common.card, common.tablaScroll)}>
-        <table className={cx(common.tablaGenerica)}>
+      <section className={cx(commonStyles.card, commonStyles.tablaScroll)}>
+        <table className={cx(commonStyles.tablaGenerica)}>
           <thead>
             <tr>
               <th>N.º</th>
               <th>Tipo</th>
               <th>Fecha</th>
               <th>Proveedor</th>
-              <th className={cx(common.der)}>Total</th>
+              <th className={cx(commonStyles.der)}>Total</th>
               <th>Estado</th>
             </tr>
           </thead>
@@ -171,14 +171,14 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             {visibles.map((c) => (
               <tr
                 key={c.id}
-                className={cx(common.filaClick, c.estado === 'anulada' && common.filaAnulada)}
+                className={cx(commonStyles.filaClick, c.estado === 'anulada' && commonStyles.filaAnulada)}
                 tabIndex={0}
                 onClick={() => setSeleccionadaId(c.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') setSeleccionadaId(c.id)
                 }}
               >
-                <td className={cx(common.numDoc)}>
+                <td className={cx(commonStyles.numDoc)}>
                   {numeroDocumento(c.tipo, c.numero, c.tipo === 'compra' ? c.origen : undefined)}
                 </td>
                 <td>{c.tipo === 'compra' ? 'Compra' : 'Venta'}</td>
@@ -186,7 +186,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                   {fechaLarga(c.fecha)} · {horaCorta(c.fecha)}
                 </td>
                 <td>{c.tipo === 'compra' ? c.proveedorNombre : '—'}</td>
-                <td className={cx(common.der)}>{monto(c.totalCentavos)}</td>
+                <td className={cx(commonStyles.der)}>{monto(c.totalCentavos)}</td>
                 <td>
                   {c.estado === 'vigente' ? (
                     <Badge tone="positivo">Vigente</Badge>
@@ -199,7 +199,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             {visibles.length === 0 && (
               <tr>
                 <td colSpan={6}>
-                  <span className={cx(common.ayuda)}>Sin resultados para «{busqueda}».</span>
+                  <span className={cx(commonStyles.ayuda)}>Sin resultados para «{busqueda}».</span>
                 </td>
               </tr>
             )}
@@ -209,21 +209,21 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
 
       {seleccionada && (
         <div
-          className={cx(s.drawerCapa)}
+          className={cx(styles.drawerCapa)}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setSeleccionadaId(null)
           }}
         >
           <aside
-            className={cx(s.drawer)}
+            className={cx(styles.drawer)}
             role="dialog"
             aria-modal="true"
             aria-label={`Detalle de ${codigoDocumento(seleccionada)}`}
           >
-            <header className={cx(s.drawerHead)}>
+            <header className={cx(styles.drawerHead)}>
               <h2>{codigoDocumento(seleccionada)}</h2>
               <button
-                className={cx(ui.iconBtn)}
+                className={cx(uiStyles.iconBtn)}
                 aria-label="Cerrar detalle"
                 onClick={() => setSeleccionadaId(null)}
               >
@@ -231,7 +231,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
               </button>
             </header>
 
-            <div className={cx(s.drawerBody)}>
+            <div className={cx(styles.drawerBody)}>
               <div>
                 {seleccionada.estado === 'vigente' ? (
                   <Badge tone="positivo">Vigente</Badge>
@@ -243,7 +243,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                 </Badge>
               </div>
 
-              <div className={cx(s.drawerDatos)}>
+              <div className={cx(styles.drawerDatos)}>
                 <span>
                   <strong>Fecha:</strong> {fechaHora(seleccionada.fecha)}
                 </span>
@@ -289,34 +289,34 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                   )}
               </div>
 
-              <div className={cx(common.tablaScroll)}>
-                <table className={cx(common.tablaGenerica)}>
+              <div className={cx(commonStyles.tablaScroll)}>
+                <table className={cx(commonStyles.tablaGenerica)}>
                   <thead>
                     <tr>
                       <th>Material</th>
-                      <th className={cx(common.der)}>Libras</th>
-                      <th className={cx(common.der)}>Precio</th>
-                      <th className={cx(common.der)}>Subtotal</th>
+                      <th className={cx(commonStyles.der)}>Libras</th>
+                      <th className={cx(commonStyles.der)}>Precio</th>
+                      <th className={cx(commonStyles.der)}>Subtotal</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filasDe(seleccionada).map((f, i) => (
                       <tr key={i}>
                         <td>{f.nombre}</td>
-                        <td className={cx(common.der)}>
+                        <td className={cx(commonStyles.der)}>
                           {f.cantidad} {f.unidad}
                         </td>
-                        <td className={cx(common.der)}>{monto(f.precioCentavos)}</td>
-                        <td className={cx(common.der)}>{monto(f.subtotalCentavos)}</td>
+                        <td className={cx(commonStyles.der)}>{monto(f.precioCentavos)}</td>
+                        <td className={cx(commonStyles.der)}>{monto(f.subtotalCentavos)}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={3} className={cx(common.der)}>
+                      <td colSpan={3} className={cx(commonStyles.der)}>
                         <strong>Total</strong>
                       </td>
-                      <td className={cx(common.der)}>
+                      <td className={cx(commonStyles.der)}>
                         <strong>{monto(seleccionada.totalCentavos)}</strong>
                       </td>
                     </tr>
@@ -324,7 +324,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                 </table>
               </div>
 
-              <div className={cx(s.drawerAcciones)}>
+              <div className={cx(styles.drawerAcciones)}>
                 {seleccionada.tipo === 'compra' && (
                   <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
                     <Icon name="imprimir" size={18} /> Reimprimir / PDF
@@ -344,7 +344,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             </div>
 
             {seleccionada.estado === 'vigente' && (
-              <div className={cx(s.drawerPie)}>
+              <div className={cx(styles.drawerPie)}>
                 {seleccionada.tipo === 'compra' && (
                   <Button
                     variant="primario"
@@ -404,11 +404,11 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             La factura no se borra: queda en el historial con la chapa «Anulada» y su
             movimiento se revierte en el inventario.
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="motivo-anulacion">Motivo (obligatorio)</label>
             <input
               id="motivo-anulacion"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
@@ -448,11 +448,11 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             nueva con los mismos datos para que la ajustes. La nueva se emite como una
             factura aparte, con su propio número.
           </p>
-          <div className={cx(ui.formFila)}>
+          <div className={cx(uiStyles.formFila)}>
             <label htmlFor="motivo-correccion">Motivo (obligatorio)</label>
             <input
               id="motivo-correccion"
-              className={cx(ui.campo)}
+              className={cx(uiStyles.campo)}
               autoFocus
               value={motivoCorreccion}
               onChange={(e) => setMotivoCorreccion(e.target.value)}
