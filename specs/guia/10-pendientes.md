@@ -16,8 +16,8 @@ actualiza la spec que corresponda.
 | P6 | ¿El socio debe poder ver la **cuenta de CrisMetal** (saldo a favor) desde el celular? | No por ahora. |
 | P7 | ¿Se quiere seguir con **exportación/embarques** y **limpieza de material con merma** en la próxima fase? | Anotados, fuera de esta fase. |
 | P8 | ¿La venta necesita **comprador** o queda solo material+precio? | Solo material+precio (R15). |
-| P9 | **Respaldos**: ¿copiar además a una carpeta sincronizada (Drive/Dropbox) o a un correo? | Carpeta local + opción de carpeta sincronizada. |
-| P10 | **Acceso del móvil**: ¿Tailscale en la PC (recomendado) o VPS? | Tailscale para el acceso remoto. |
+| P9 | **Respaldos**: ~~¿copiar además a una carpeta sincronizada (Drive/Dropbox) o a un correo?~~ **Decidido (2026-12-28)**: respaldo automático **local**, a horas fijas, al disco de la computadora (retención 30 días); sin nube por ahora. Recomendado además copiar a un disco/USB distinto y probar la restauración. | Respaldo local programado (`pg_dump` + copia del SQLite del escritorio). |
+| P10 | **Acceso del móvil**: ~~¿Tailscale en la PC o VPS?~~ **Decidido (2026-12-28)**: por ahora el sistema queda **solo local** (API + escritorio en la PC del mostrador, sin acceso remoto ni HTTPS público). El móvil y el acceso desde el teléfono quedan para el futuro; `apps/mobile` queda en el repo como base. | Sin acceso remoto por ahora; nada de Tailscale ni VPS obligatorio. |
 
 ## Para el equipo técnico
 

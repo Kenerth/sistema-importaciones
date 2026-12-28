@@ -400,3 +400,15 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
 - **P2 postergada**: datos definitivos de la empresa (logo, título del documento) quedan para
   el final del proyecto, cuando el dueño los pueda confirmar. Mientras tanto siguen los del
   talonario y logo/título editables.
+
+### 2026-12-28 — el sistema queda solo local, con respaldos programados
+
+- **Sin acceso remoto por ahora**: la API y el escritorio viven en la PC del mostrador; no se
+  publica nada a internet (ni Tailscale, ni VPS, ni túnel). El acceso desde el teléfono y la app
+  móvil (`apps/mobile`, ya escrita y con tests) quedan para el futuro, y el código hecho se
+  conserva como base.
+- **Respaldos**: tarea programada que corre a horas fijas y deja el respaldo en el disco local de
+  la computadora (spec 08: `pg_dump` a `C:\ProgramData\Recicladora\respaldos\`, retención de
+  30 días), **más** una copia del archivo SQLite del escritorio. Se recomienda copiar además a un
+  disco externo o USB y probar una restauración; el respaldo en el mismo disco no protege de una
+  falla del disco.
