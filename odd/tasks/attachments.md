@@ -34,11 +34,11 @@ como adjunto de una factura y verla luego en la ficha».
 
 ## Tasks
 
-- T1 — S1/S2/S4 — configuración de storage local (`ATTACHMENTS_DIR` por entorno, con un valor por defecto dentro del repo ignorado por git) y servicio que escribe el archivo con nombre por uuid + sha256 y registra la fila `adjunto` en la misma operación.
-- T2 — S1/S2/S3 — `POST /api/v1/adjuntos` (multipart, campo del archivo + `comprobanteId` + `tipo`), validando mime permitido (jpg/png/webp/pdf), tamaño máximo 10 MB y que el comprobante exista, con el sobre de error `{ code, message, detalles? }`.
-- T3 — S3 — `GET /api/v1/adjuntos/:id` (descarga con el mime y el nombre originales) y el listado de adjuntos de un comprobante para la ficha de la factura (por ejemplo `GET /api/v1/adjuntos?comprobanteId=...`).
-- T4 — S6 — permisos por rol en todas las rutas (subir: operadora/admin; listar y descargar: los tres roles) y registro de la fila `cambio` para que el móvil vea los adjuntos nuevos con el pull.
-- T5 — S7 — tests de integración: subida válida y descarga con el mismo contenido, rechazo por mime no permitido, rechazo por tamaño mayor a 10 MB, comprobante inexistente, permisos (jefe no puede subir → 403) y limpieza del archivo en disco al borrar la fila si se implementa el borrado.
+- T1 — S1/S2/S4 — `bc46839` — configuración de storage local (`ATTACHMENTS_DIR` por entorno, con un valor por defecto dentro del repo ignorado por git) y servicio que escribe el archivo con nombre por uuid + sha256 y registra la fila `adjunto` en la misma operación.
+- T2 — S1/S2/S3 — `bc46839` — `POST /api/v1/adjuntos` (multipart, campo del archivo + `comprobanteId` + `tipo`), validando mime permitido (jpg/png/webp/pdf), tamaño máximo 10 MB y que el comprobante exista, con el sobre de error `{ code, message, detalles? }`.
+- T3 — S3 — `bc46839` — `GET /api/v1/adjuntos/:id` (descarga con el mime y el nombre originales) y el listado de adjuntos de un comprobante para la ficha de la factura (por ejemplo `GET /api/v1/adjuntos?comprobanteId=...`).
+- T4 — S6 — `bc46839` — permisos por rol en todas las rutas (subir: operadora/admin; listar y descargar: los tres roles) y registro de la fila `cambio` para que el móvil vea los adjuntos nuevos con el pull.
+- T5 — S7 — `b1b3334` — tests de integración: subida válida y descarga con el mismo contenido, rechazo por mime no permitido, rechazo por tamaño mayor a 10 MB, comprobante inexistente, permisos (jefe no puede subir → 403) y limpieza del archivo en disco al borrar la fila si se implementa el borrado.
 
 ## Log
 
@@ -54,3 +54,5 @@ verificá que el bundle siga cargando con `node -e "import('./api/dist/app.js')"
 esquema en esta rebanada — mantené comprobante. No toques `frontend/**`, `apps/mobile/**`,
 `packages/shared/**` ni el `package.json` de la raíz: el cableado del escritorio y del móvil es la
 rebanada siguiente.
+
+Commits: `bc46839` (storage + rutas), `b1b3334` (tests), `8486aa1` (doc). Verificación: api 11 archivos / 59 tests; shared 39 + frontend 28 + mobile 22; typecheck, build y `node -e import('./api/dist/app.js')` en 0. Dependencia nueva: `@fastify/multipart@^10.1.10`. Sin endpoint de borrado (queda para la rebanada de papeleras/auditoría); RED no capturado en este carril.
