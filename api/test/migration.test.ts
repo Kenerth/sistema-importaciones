@@ -107,7 +107,7 @@ const COLUMNAS_ESPERADAS: Record<string, string[]> = {
     'usuario_id',
     'dispositivo_id',
   ],
-  dispositivo: ['id', 'nombre', 'tipo', 'usuario_id', 'ultima_sync'],
+  dispositivo: ['id', 'nombre', 'tipo', 'usuario_id', 'ultima_sync', 'codigo_vinculacion'],
   rango_numeracion: ['id', 'serie', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'reservado_en'],
   refresh_token: ['id', 'usuario_id', 'token_hash', 'expira_en', 'revocado_en', 'creado_en'],
   auditoria: ['id', 'usuario_id', 'accion', 'entidad', 'entidad_id', 'antes', 'despues', 'cuando'],

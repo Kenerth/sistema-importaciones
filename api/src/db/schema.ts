@@ -145,8 +145,12 @@ export const dispositivo = pgTable(
     tipo: text('tipo').notNull(),
     usuarioId: uuid('usuario_id').references(() => usuario.id),
     ultimaSync: timestamptz('ultima_sync'),
+    codigoVinculacion: text('codigo_vinculacion'),
   },
-  (t) => [check('dispositivo_tipo_valido', sql`${t.tipo} in ('escritorio', 'movil')`)],
+  (t) => [
+    check('dispositivo_tipo_valido', sql`${t.tipo} in ('escritorio', 'movil')`),
+    uniqueIndex('dispositivo_codigo_vinculacion_unico').on(t.codigoVinculacion),
+  ],
 )
 
 export const comprobante = pgTable(
