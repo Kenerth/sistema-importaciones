@@ -1,0 +1,12 @@
+{
+  "title": "Sistema de gestión para la Recicladora · Galería de componentes",
+  "brief": "Sistema de diseño real de la app de escritorio de la recicladora: tokens, tipografía, componentes y pantallas.",
+  "artboards": [
+    {
+      "file": "index.html",
+      "title": "Galería de componentes",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
