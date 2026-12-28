@@ -16,7 +16,7 @@ actualiza la spec que corresponda.
 | P6 | ¿El socio debe poder ver la **cuenta de CrisMetal** (saldo a favor) desde el celular? | No por ahora. |
 | P7 | ¿Se quiere seguir con **exportación/embarques** y **limpieza de material con merma** en la próxima fase? | Anotados, fuera de esta fase. |
 | P8 | ¿La venta necesita **comprador** o queda solo material+precio? | Solo material+precio (R15). |
-| P9 | **Respaldos**: ~~¿copiar además a una carpeta sincronizada (Drive/Dropbox) o a un correo?~~ **Decidido (2026-12-28)**: respaldo automático **local**, a horas fijas, al disco de la computadora (retención 30 días); sin nube por ahora. Recomendado además copiar a un disco/USB distinto y probar la restauración. | Respaldo local desde la app con `VACUUM INTO` sobre SQLite (`sistema-AAAA-MM-DD.db`, retención 30 días) y carpeta externa opcional por configuración. |
+| P9 | **Respaldos**: ~~¿copiar además a una carpeta sincronizada (Drive/Dropbox) o a un correo?~~ **Decidido (2026-12-28)**: respaldo automático **local**, a horas fijas, al disco de la computadora (retención 30 días); sin nube por ahora. **Respuesta del dueño (2026-12-28)**: datos y respaldos dentro del perfil de la app (`%APPDATA%`), **solo carpeta local** (sin disco externo automático ni nube), con los dos disparadores (al abrir si pasaron 24 h + tarea programada de Windows a hora fija registrada por el instalador). El dueño copia la carpeta a un USB cuando quiera. | Respaldo local desde la app con `VACUUM INTO` sobre SQLite (`sistema-AAAA-MM-DD.db`, retención 30 días). |
 | P10 | **Acceso del móvil**: ~~¿Tailscale en la PC o VPS?~~ **Decidido (2026-12-28)**: por ahora el sistema queda **solo local** (app de escritorio con SQLite en la PC del mostrador, sin acceso remoto ni HTTPS público). El móvil y el acceso desde el teléfono quedan para el futuro; `apps/mobile` queda en el repo como base. | Sin acceso remoto por ahora; nada de Tailscale ni VPS obligatorio. |
 
 ## Para el equipo técnico
@@ -58,8 +58,7 @@ cuando el dueño esté frente a la PC del mostrador:
 - **V9 · Respaldo y restauración en Windows**: probar en la app Tauri instalada que el respaldo
   automático de ≥ 24 h y el botón «Respaldar ahora» crean `sistema-AAAA-MM-DD.db`, que no se pisa
   el archivo del día, que la retención limpia los de más de 30 días y que la restauración
-  reemplazando `recicladora.db` recupera los datos; probar también el aviso con el disco externo
-  desconectado.
+  reemplazando `recicladora.db` recupera los datos.
 - **V8 · App móvil en teléfono/emulador**: el código de `apps/mobile` (Expo, rol `jefe`) está escrito y con tests de su lógica, pero no se probó en un dispositivo ni se compiló el APK. Falta también «Descargar PDF/Excel/Compartir» (botones deshabilitados con TODO): requiere el endpoint `/adjuntos` que todavía no existe. El saldo de anticipo del móvil se reconstruye desde `/sync/pull` porque no hay `GET /anticipos`.
 - **V7 · Descarga real de PDF y Excel**: los tests cubren nombres, filas y formatos, pero no la
   descarga binaria en navegador/Tauri. Hacer un click-through de «Descargar PDF» y «Descargar Excel»

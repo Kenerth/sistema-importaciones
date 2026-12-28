@@ -30,10 +30,14 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
    `sistema-AAAA-MM-DD.db` y se guarda por defecto en la carpeta de respaldos dentro de los datos
    de la app (`%APPDATA%\com.recicladora.mostrador\respaldos\`). Se conservan **30 días**; los
    respaldos vencidos se limpian solos. Nunca se pisa un respaldo existente del mismo día.
-   - La carpeta principal se puede cambiar con `VITE_BACKUP_DIR` (variable de build).
-   - Opcionalmente se puede configurar un **segundo destino** (disco externo o USB) con
-     `VITE_BACKUP_EXTERNAL_DIR`; la app copia allí el mismo archivo y avisa claramente si el
-     disco no está conectado.
+   - **Decisión del dueño (2026-12-28)**: los datos y los respaldos viven **dentro del perfil de
+     la app** (`%APPDATA%\com.recicladora.mostrador\`), sin elegir rutas al instalar, porque la
+     app se instalará en otra computadora con rutas desconocidas.
+   - **Sin disco externo ni nube automáticos**: el respaldo es solo en la carpeta local. El dueño
+     puede copiar la carpeta de respaldos a un USB cuando quiera (ver «Restauración»).
+   - **Dos disparadores**: al abrir la app si pasaron ≥ 24 h (ya implementado) **y** una tarea
+     programada de Windows que corre el respaldo a una hora fija (p. ej. 20:00), que registra el
+     instalador (Fase 5).
 5. **Respaldar ahora** en la barra lateral: muestra la fecha del último respaldo y permite
    lanzar un respaldo manual en cualquier momento. En el navegador (desarrollo) los respaldos no
    están disponibles y la app lo aclara; solo funcionan en la app de escritorio.
@@ -48,19 +52,17 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
   en la barra lateral.
 - **Manual**: botón **«Respaldar ahora»** en la barra lateral. Si ya existe el respaldo del día,
   no lo sobrescribe y lo informa.
-- **Copia externa opcional**: configurando `VITE_BACKUP_EXTERNAL_DIR` (por ejemplo
-  `E:\Respaldos\Recicladora`) se copia cada respaldo a un disco externo/USB. Si el disco no está
-  conectado, el respaldo local se crea igual y la app muestra un mensaje claro para revisar la
-  conexión. Se recomienda copiar además a un disco externo o USB y probar la restauración: un
-  respaldo en el mismo disco no protege de una falla del disco.
+- **Copia fuera de la PC**: no es automática (decisión del dueño). La app deja los respaldos en
+  `%APPDATA%\com.recicladora.mostrador\respaldos\` y el dueño puede copiar esa carpeta a un USB
+  de vez en cuando: conviene hacerlo, porque un respaldo en el mismo disco no protege de una falla
+  del disco. Hay que probar la restauración al menos una vez.
 
 **Restauración** (con la app cerrada):
 
 1. Cerrar la app de escritorio.
 2. Hacer una copia de seguridad del `recicladora.db` actual en `%APPDATA%\com.recicladora.mostrador\`
    (por si hace falta volver atrás).
-3. Copiar el respaldo elegido (`sistema-AAAA-MM-DD.db`, de la carpeta de respaldos o del disco
-   externo) a `%APPDATA%\com.recicladora.mostrador\recicladora.db`, reemplazando el archivo
+3. Copiar el respaldo elegido (`sistema-AAAA-MM-DD.db`, de la carpeta de respaldos) a `%APPDATA%\com.recicladora.mostrador\recicladora.db`, reemplazando el archivo
    actual.
 4. Abrir la app y verificar que aparecen las facturas, el inventario y los clientes esperados.
    Si algo no cuadra, cerrar la app y volver a poner la copia de seguridad del paso 2.
@@ -76,7 +78,7 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
   datos.
 - **Desinstalación**: por defecto quita el programa y los accesos directos. Los datos
   (`%APPDATA%\com.recicladora.mostrador\`) y los respaldos quedan a mano; si se decide borrarlos,
-  hacerlo después de copiar el último respaldo a un disco externo.
+  hacerlo después de copiar la carpeta de respaldos a un USB.
 
 ### Acceso remoto y móvil (futuro)
 
@@ -130,7 +132,7 @@ se instala en el modo local actual.
 
 - **Hecho**: app de escritorio con SQLite local (esquema, seeds y repositorio), sync opcional
   apagado por defecto sin `VITE_API_URL`, respaldo local con `VACUUM INTO`, retención de 30 días,
-  destino externo opcional, botón «Respaldar ahora» y fecha del último respaldo, con tests de
+  botón «Respaldar ahora» y fecha del último respaldo, con tests de
   Vitest; repo GitHub privado; CI de typecheck/build del escritorio (Ubuntu).
 - **Falta**: `api` (Fastify + Drizzle), empaquetado real de `frontend/src-tauri`, job Windows que
   genere el `.exe` y la prueba manual de instalación/restauración en una PC Windows limpia. Hasta

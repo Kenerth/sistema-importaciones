@@ -412,3 +412,15 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   30 días), **más** una copia del archivo SQLite del escritorio. Se recomienda copiar además a un
   disco externo o USB y probar una restauración; el respaldo en el mismo disco no protege de una
   falla del disco.
+
+### 2026-12-28 — cómo queda la instalación local (cuatro respuestas del dueño)
+
+- **Computadoras**: una sola ahora (el mostrador); más adelante podrían ser más, y para eso queda
+  el servidor (`api/` + PostgreSQL) y el móvil como camino futuro.
+- **Dónde viven los datos y los respaldos**: **dentro del perfil de la app**
+  (`%APPDATA%\com.recicladora.mostrador\` y su subcarpeta `respaldos`). No se elige ruta al
+  instalar porque el programa se instalará en otra computadora con rutas desconocidas.
+- **Cuándo se respalda**: **las dos cosas** — al abrir la app si pasaron ≥ 24 h (implementado) y
+  una tarea programada de Windows a hora fija (p. ej. 20:00) que registra el instalador.
+- **Copia externa**: **solo carpeta local**; no hay copia automática a disco externo ni nube. El
+  dueño copia la carpeta de respaldos a un USB cuando quiera.
