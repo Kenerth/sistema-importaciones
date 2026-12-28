@@ -23,6 +23,96 @@ const TABLAS_ESPERADAS = [
   'usuario',
 ]
 
+// Columnas literales de la spec 02 ("Tablas del servidor (PostgreSQL)").
+const COLUMNAS_ESPERADAS: Record<string, string[]> = {
+  sucursal: ['id', 'nombre', 'direccion', 'telefono', 'activo'],
+  usuario: ['id', 'nombre', 'usuario', 'email', 'password_hash', 'rol', 'activo', 'creado_en'],
+  material: ['id', 'codigo', 'nombre', 'unidad', 'activo', 'creado_en'],
+  proveedor: ['id', 'nombre', 'es_general', 'es_sucursal', 'telefono', 'notas', 'activo', 'creado_en'],
+  precio: [
+    'id',
+    'cliente_id',
+    'material_id',
+    'precio_centavos',
+    'vigente_desde',
+    'creado_por',
+    'creado_en',
+    'motivo',
+  ],
+  comprobante: [
+    'id',
+    'tipo',
+    'origen',
+    'serie',
+    'numero',
+    'fecha',
+    'proveedor_id',
+    'proveedor_nombre',
+    'usuario_id',
+    'dispositivo_id',
+    'estado',
+    'motivo_anulacion',
+    'anulado_en',
+    'corrige_a',
+    'reemplazada_por',
+    'anticipo_aplicado_centavos',
+    'total_centavos',
+    'observaciones',
+    'creado_en',
+  ],
+  comprobante_item: [
+    'id',
+    'comprobante_id',
+    'material_id',
+    'nombre_material',
+    'unidad',
+    'precio_centavos',
+    'cantidad',
+    'subtotal_centavos',
+    'orden',
+  ],
+  comprobante_item_pesada: ['id', 'item_id', 'peso', 'tara'],
+  comprobante_pago: ['id', 'comprobante_id', 'medio', 'monto_centavos'],
+  adjunto: [
+    'id',
+    'comprobante_id',
+    'tipo',
+    'nombre',
+    'mime',
+    'tamano',
+    'sha256',
+    'clave_storage',
+    'subido_por',
+    'subido_en',
+  ],
+  ajuste_inventario: [
+    'id',
+    'material_id',
+    'fecha',
+    'cantidad_gramos',
+    'tipo',
+    'nota',
+    'usuario_id',
+    'dispositivo_id',
+  ],
+  movimiento_anticipo: [
+    'id',
+    'proveedor_id',
+    'fecha',
+    'tipo',
+    'monto_centavos',
+    'comprobante_id',
+    'nota',
+    'usuario_id',
+    'dispositivo_id',
+  ],
+  dispositivo: ['id', 'nombre', 'tipo', 'usuario_id', 'ultima_sync'],
+  rango_numeracion: ['id', 'serie', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'reservado_en'],
+  auditoria: ['id', 'usuario_id', 'accion', 'entidad', 'entidad_id', 'antes', 'despues', 'cuando'],
+  parametro: ['clave', 'valor'],
+  cambio: ['seq', 'entidad', 'entidad_id', 'operacion', 'payload', 'server_ts'],
+}
+
 describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
   let ctx: TestDatabase
 
@@ -42,6 +132,78 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
        order by table_name`,
     )
     expect(rows.map((r) => r.table_name)).toEqual(TABLAS_ESPERADAS)
+  })
+
+  it('cada tabla tiene exactamente las columnas de la spec 02', async () => {
+    const { rows } = await ctx.pool.query<{ table_name: string; column_name: string }>(
+      `select table_name, column_name from information_schema.columns
+       where table_schema = 'public' order by table_name, ordinal_position`,
+    )
+    const porTabla: Record<string, string[]> = {}
+    for (const row of rows) {
+      ;(porTabla[row.table_name] ??= []).push(row.column_name)
+    }
+    expect(porTabla).toEqual(COLUMNAS_ESPERADAS)
+  })
+
+  it('montos, pesos y contadores son integer; las fechas son timestamptz (nunca float)', async () => {
+    const { rows: enteras } = await ctx.pool.query<{ table_name: string; column_name: string }>(
+      `select table_name, column_name from information_schema.columns
+       where table_schema = 'public'
+         and (column_name like '%_centavos' or column_name in
+           ('cantidad', 'cantidad_gramos', 'peso', 'tara', 'numero', 'desde', 'hasta', 'siguiente', 'tamano', 'orden'))`,
+    )
+    expect(enteras.length).toBe(17)
+    for (const row of enteras) {
+      const { rows: tipo } = await ctx.pool.query<{ data_type: string }>(
+        `select data_type from information_schema.columns
+         where table_schema = 'public' and table_name = $1 and column_name = $2`,
+        [row.table_name, row.column_name],
+      )
+      expect(tipo[0]?.data_type, `${row.table_name}.${row.column_name}`).toBe('integer')
+    }
+
+    const { rows: fechas } = await ctx.pool.query<{ table_name: string; column_name: string }>(
+      `select table_name, column_name from information_schema.columns
+       where table_schema = 'public'
+         and (column_name = 'fecha' or column_name in
+           ('vigente_desde', 'creado_en', 'anulado_en', 'subido_en', 'ultima_sync', 'reservado_en', 'cuando', 'server_ts'))`,
+    )
+    expect(fechas.length).toBeGreaterThan(10)
+    for (const row of fechas) {
+      const { rows: tipo } = await ctx.pool.query<{ data_type: string }>(
+        `select data_type from information_schema.columns
+         where table_schema = 'public' and table_name = $1 and column_name = $2`,
+        [row.table_name, row.column_name],
+      )
+      expect(tipo[0]?.data_type, `${row.table_name}.${row.column_name}`).toBe(
+        'timestamp with time zone',
+      )
+    }
+  })
+
+  it('declara las claves foráneas y los checks de la spec 02', async () => {
+    const { rows } = await ctx.pool.query<{ conname: string; contype: string }>(
+      `select conname, contype from pg_constraint
+       where connamespace = 'public'::regnamespace`,
+    )
+    const checks = new Set(rows.filter((r) => r.contype === 'c').map((r) => r.conname))
+    const fks = rows.filter((r) => r.contype === 'f').length
+
+    for (const nombre of [
+      'usuario_rol_valido',
+      'material_unidad_valida',
+      'comprobante_serie_valida',
+      'comprobante_anulacion_completa',
+      'comprobante_sucursal_aplica_entero',
+      'comprobante_item_subtotal_coherente',
+      'pesada_tara_menor_igual_peso',
+      'movimiento_anticipo_tipo_valido',
+      'cambio_operacion_valida',
+    ]) {
+      expect(checks, nombre).toContain(nombre)
+    }
+    expect(fks).toBe(24)
   })
 
   it('crea los índices relevantes de la spec 02', async () => {
