@@ -175,3 +175,9 @@
     padding: 0;
   }
 }
+
+@media (max-width: 480px) {
+  .hoja-encabezado {
+    flex-direction: column;
+  }
+}

@@ -2,9 +2,16 @@
 
 .rejilla-dos {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
+}
+
+@media (min-width: 768px) {
+  .rejilla-dos {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 16px;
+  }
 }
 
 .panel-lista {
@@ -79,14 +86,3 @@
   color: var(--ink-2);
 }
 
-@media (max-width: 1400px) {
-  .rejilla-dos {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 1100px) {
-  .rejilla-dos {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

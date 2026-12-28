@@ -3,20 +3,45 @@
 .drawer-capa {
   position: fixed;
   inset: 0;
-  background: rgba(24, 22, 18, 0.35);
-  z-index: 40;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  z-index: 100;
   display: flex;
   justify-content: flex-end;
 }
 
 .drawer {
-  width: min(600px, 100%);
+  width: min(100%, 420px);
   height: 100%;
   background: var(--surface);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
+  border-radius: 16px 0 0 16px;
+  box-shadow: -12px 0 34px color-mix(in srgb, var(--ink) 22%, transparent);
   display: flex;
   flex-direction: column;
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  animation: entrar-derecha 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.drawer::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+@keyframes entrar-derecha {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .drawer {
+    width: min(520px, 100%);
+  }
 }
 
 .drawer-head {

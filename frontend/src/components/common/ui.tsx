@@ -6,7 +6,7 @@ import { limpiarTextoPrecio, parsearEntero, parsearPrecio, precioATexto } from '
 export type IconName =
   | 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'
   | 'chevron' | 'chevronAbajo' | 'mas' | 'equis' | 'buscar' | 'imprimir' | 'descargar'
-  | 'atras' | 'reciclar' | 'check' | 'estrella'
+  | 'atras' | 'reciclar' | 'check' | 'estrella' | 'menu'
 
 const TRAZOS: Record<IconName, ReactNode> = {
   compra: (
@@ -94,6 +94,7 @@ const TRAZOS: Record<IconName, ReactNode> = {
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   estrella: <path d="M12 3.5l2.7 5.5 6 .9-4.35 4.2 1.03 6-5.38-2.85L6.6 20.1l1.03-6L3.3 9.9l6-.9z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 }
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
@@ -170,13 +171,22 @@ export function Modal({
   children,
   footer,
   ancho = false,
+  variant = 'dialog',
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
   ancho?: boolean
+  variant?: 'dialog' | 'sheet'
 }) {
+  const [abierto, setAbierto] = useState(false)
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setAbierto(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+
   useEffect(() => {
     function alPresionar(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
@@ -185,9 +195,21 @@ export function Modal({
     return () => window.removeEventListener('keydown', alPresionar)
   }, [onClose])
 
+  useEffect(() => {
+    const previo = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.documentElement.style.overflow = previo
+    }
+  }, [])
+
   return (
     <div
-      className={cx(s.modalOverlay)}
+      className={cx(
+        s.modalOverlay,
+        variant === 'sheet' && s.modalOverlaySheet,
+        abierto && s.abierto,
+      )}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}

@@ -2,7 +2,7 @@ import s from './CompraScreen.module.css'
 import ui from '@/components/common/ui.module.css'
 import common from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
 import {
   cantidadDeItemDraft,
@@ -30,9 +30,18 @@ interface Props {
   onVistaPrevia: () => void
   /** Verdadero dentro de CrisMetal: proveedor fijo Tipitapa, sin selector. */
   sucursal?: boolean
+  accionInicial?: { tipo: string; nonce: number } | null
+  onAccionConsumida?: () => void
 }
 
-export function CompraScreen({ draft, onDraft, onVistaPrevia, sucursal = false }: Props) {
+export function CompraScreen({
+  draft,
+  onDraft,
+  onVistaPrevia,
+  sucursal = false,
+  accionInicial,
+  onAccionConsumida,
+}: Props) {
   const store = useStore()
   const { materiales, proveedores, precios } = store.state
   const ahora = useReloj()
@@ -44,6 +53,12 @@ export function CompraScreen({ draft, onDraft, onVistaPrevia, sucursal = false }
   const [busquedaProveedor, setBusquedaProveedor] = useState('')
   const [nuevoAbierto, setNuevoAbierto] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
+
+  useEffect(() => {
+    if (!accionInicial || accionInicial.tipo !== 'nuevo-proveedor' || sucursal) return
+    setNuevoAbierto(true)
+    onAccionConsumida?.()
+  }, [accionInicial, sucursal, onAccionConsumida])
 
   const problemas = problemasDraft(draft, materiales)
   const total = totalDraft(draft)

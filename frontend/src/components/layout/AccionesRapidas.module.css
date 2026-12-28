@@ -1,0 +1,53 @@
+/* Estilos de la hoja de acciones rápidas que abre el FAB. */
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.icono {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-oscuro);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.texto strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.texto span {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}

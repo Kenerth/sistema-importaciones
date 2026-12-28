@@ -5,6 +5,8 @@ import { hayPesadas, type CompraDraft } from '@/lib/draft'
 import { cargarPestanas, guardarPestanas, nuevaPestana, type Pestana } from '@/lib/tabs'
 import { useStore } from '@/context/store'
 import { Sidebar, type Pantalla } from '@/components/layout/Sidebar'
+import { MobileNav } from '@/components/layout/MobileNav'
+import { AccionesRapidas, type AccionRapida } from '@/components/layout/AccionesRapidas'
 import { ComprasScreen } from '@/pages/ComprasScreen'
 import { FacturasScreen } from '@/pages/FacturasScreen'
 import { ClientesScreen } from '@/pages/ClientesScreen'
@@ -17,6 +19,11 @@ interface Ruta {
   pantalla: Pantalla
   buscar?: string
   materialId?: string
+}
+
+interface AccionPendiente {
+  tipo: AccionRapida
+  nonce: number
 }
 
 function parsearHash(): Ruta {
@@ -34,6 +41,8 @@ function parsearHash(): Ruta {
 export default function App() {
   const store = useStore()
   const [ruta, setRuta] = useState<Ruta>(() => parsearHash())
+  const [accionesAbiertas, setAccionesAbiertas] = useState(false)
+  const [accionPendiente, setAccionPendiente] = useState<AccionPendiente | null>(null)
   const [estadoPestanas, setEstadoPestanas] = useState<{ pestanas: Pestana[]; activaId: string }>(
     () => {
       const guardadas = cargarPestanas(store.state.materiales, store.state.precios)
@@ -52,6 +61,11 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [ruta.pantalla])
+
+  function navegar(pantalla: Pantalla) {
+    setAccionPendiente(null)
+    setRuta({ pantalla })
+  }
 
   function activarPestana(id: string) {
     setEstadoPestanas((prev) => ({ ...prev, activaId: id }))
@@ -96,9 +110,70 @@ export default function App() {
     setRuta({ pantalla: 'compra' })
   }
 
+  function ejecutarAccion(tipo: AccionRapida) {
+    setAccionesAbiertas(false)
+    const nonce = Date.now()
+    if (tipo === 'nueva-compra') {
+      agregarPestana()
+      setRuta({ pantalla: 'compra' })
+      return
+    }
+    if (tipo === 'vista-previa') {
+      setEstadoPestanas((prev) => ({
+        ...prev,
+        pestanas: prev.pestanas.map((p) =>
+          p.id === prev.activaId ? { ...p, enVistaPrevia: true } : p,
+        ),
+      }))
+      setRuta({ pantalla: 'compra' })
+      return
+    }
+    if (tipo === 'venta') {
+      setRuta({ pantalla: 'ventas' })
+      return
+    }
+    if (tipo === 'nuevo-proveedor') {
+      setEstadoPestanas((prev) => ({
+        ...prev,
+        pestanas: prev.pestanas.map((p) =>
+          p.id === prev.activaId ? { ...p, enVistaPrevia: false } : p,
+        ),
+      }))
+      setAccionPendiente({ tipo, nonce })
+      setRuta({ pantalla: 'compra' })
+      return
+    }
+    if (tipo === 'anticipo' || tipo === 'nuevo-cliente') {
+      setAccionPendiente({ tipo, nonce })
+      setRuta({ pantalla: 'clientes' })
+      return
+    }
+    setAccionPendiente({ tipo, nonce })
+    setRuta({ pantalla: 'inventario' })
+  }
+
+  const accionClientes =
+    accionPendiente && (accionPendiente.tipo === 'anticipo' || accionPendiente.tipo === 'nuevo-cliente')
+      ? accionPendiente
+      : null
+  const accionInventario =
+    accionPendiente &&
+    (accionPendiente.tipo === 'nuevo-material' || accionPendiente.tipo === 'inventario-inicial')
+      ? accionPendiente
+      : null
+  const accionCompra = accionPendiente?.tipo === 'nuevo-proveedor' ? accionPendiente : null
+
   return (
-    <div className={cx(s.appShell)}>
-      <Sidebar pantalla={ruta.pantalla} onNavegar={(pantalla) => setRuta({ pantalla })} />
+    <div
+      className={cx(s.appShell)}
+      data-barra={ruta.pantalla === 'compra' || ruta.pantalla === 'crismetal' ? 'true' : undefined}
+    >
+      <Sidebar pantalla={ruta.pantalla} onNavegar={navegar} />
+      <MobileNav
+        pantalla={ruta.pantalla}
+        onNavegar={navegar}
+        onAcciones={() => setAccionesAbiertas(true)}
+      />
 
       <main className={cx(s.content)}>
         {ruta.pantalla === 'compra' && (
@@ -112,6 +187,8 @@ export default function App() {
             onVerFactura={(doc) =>
               setRuta({ pantalla: 'facturas', buscar: String(doc.numero) })
             }
+            accionInicial={accionCompra}
+            onAccionConsumida={() => setAccionPendiente(null)}
           />
         )}
 
@@ -119,10 +196,19 @@ export default function App() {
           <FacturasScreen buscarInicial={ruta.buscar} onCorregir={corregirDesdeFactura} />
         )}
 
-        {ruta.pantalla === 'clientes' && <ClientesScreen />}
+        {ruta.pantalla === 'clientes' && (
+          <ClientesScreen
+            accionInicial={accionClientes}
+            onAccionConsumida={() => setAccionPendiente(null)}
+          />
+        )}
 
         {ruta.pantalla === 'inventario' && (
-          <InventarioScreen materialInicial={ruta.materialId} />
+          <InventarioScreen
+            materialInicial={ruta.materialId}
+            accionInicial={accionInventario}
+            onAccionConsumida={() => setAccionPendiente(null)}
+          />
         )}
 
         {ruta.pantalla === 'ventas' && <VentasScreen />}
@@ -137,6 +223,12 @@ export default function App() {
           {store.toast}
         </div>
       )}
+
+      <AccionesRapidas
+        abierto={accionesAbiertas}
+        onCerrar={() => setAccionesAbiertas(false)}
+        onAccion={ejecutarAccion}
+      />
     </div>
   )
 }

@@ -136,6 +136,9 @@ export function VistaPreviaScreen({
     const conAnticipo = !sucursal && (emitida.anticipoAplicadoCentavos ?? 0) > 0
     return (
       <div className={cx(s.hojaWrap)}>
+        <button type="button" className={cx(s.btnVolver)} onClick={onVolver}>
+          <Icon name="atras" size={20} /> Regresar
+        </button>
         <section className={cx(common.card, s.exito, common.noImprimir)} role="status">
           <span className={cx(s.exitoIcono)}>
             <Icon name="check" size={30} />
@@ -205,7 +208,12 @@ export function VistaPreviaScreen({
 
   return (
     <div className={cx(s.hojaWrap)}>
-      <header className={cx(common.pageHead, common.noImprimir)} style={{ width: '100%' }}>
+      <button type="button" className={cx(s.btnVolver)} onClick={onVolver}>
+        <Icon name="atras" size={20} /> Regresar
+      </button>
+      <header
+        className={cx(common.pageHead, common.noImprimir, s.encabezadoVista)}
+      >
         <div>
           <h1>Vista previa</h1>
           <p className={cx(common.sub)}>
@@ -217,9 +225,6 @@ export function VistaPreviaScreen({
       </header>
 
       <div className={cx(s.hojaAcciones)}>
-        <Button onClick={onVolver}>
-          <Icon name="atras" size={20} /> Volver a editar
-        </Button>
         <Button onClick={() => imprimirFactura()}>
           <Icon name="imprimir" size={20} /> Descargar PDF
         </Button>

@@ -65,3 +65,11 @@
   border-color: var(--primary);
   color: #fff;
 }
+
+@media (max-width: 480px) {
+  .cuenta-saldo {
+    margin-left: 0;
+    align-items: flex-start;
+    text-align: left;
+  }
+}

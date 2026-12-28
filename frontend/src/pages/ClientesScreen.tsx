@@ -2,7 +2,7 @@ import s from './ClientesScreen.module.css'
 import ui from '@/components/common/ui.module.css'
 import common from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
 import {
   materialPorId,
@@ -13,7 +13,13 @@ import {
 import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '@sistema/shared'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
 
-export function ClientesScreen() {
+export function ClientesScreen({
+  accionInicial,
+  onAccionConsumida,
+}: {
+  accionInicial?: { tipo: string; nonce: number } | null
+  onAccionConsumida?: () => void
+} = {}) {
   const store = useStore()
   const { materiales, proveedores, precios } = store.state
 
@@ -44,6 +50,13 @@ export function ClientesScreen() {
     setNotaAnticipo('')
     setModalAnticipo(true)
   }
+
+  useEffect(() => {
+    if (!accionInicial) return
+    if (accionInicial.tipo === 'anticipo') abrirAnticipo()
+    if (accionInicial.tipo === 'nuevo-cliente') setModalNuevo(true)
+    onAccionConsumida?.()
+  }, [accionInicial, onAccionConsumida])
 
   function confirmarAnticipo() {
     if (montoAnticipo <= 0) return

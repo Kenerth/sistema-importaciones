@@ -10,8 +10,43 @@
 .hoja-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   justify-content: center;
+  width: 100%;
+}
+
+.hoja-acciones button {
+  flex: 1 1 150px;
+}
+
+.btn-volver {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.btn-volver:active {
+  background: var(--surface-2);
+}
+
+.encabezado-vista {
+  width: 100%;
+  padding-top: 54px;
 }
 
 .exito {
@@ -55,5 +90,20 @@
 @media print {
   :global(body.imprimiendo-factura) .hoja-acciones {
     display: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .hoja-acciones button {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .exito {
+    padding: 20px 18px;
+  }
+  .exito-titulo {
+    font-size: 24px;
   }
 }

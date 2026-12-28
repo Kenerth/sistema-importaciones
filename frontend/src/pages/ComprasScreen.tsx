@@ -20,6 +20,8 @@ interface Props {
   onVerFactura: (doc: ComprobanteCompra) => void
   /** Verdadero dentro de CrisMetal (sucursal Tipitapa). */
   sucursal?: boolean
+  accionInicial?: { tipo: string; nonce: number } | null
+  onAccionConsumida?: () => void
 }
 
 /** Varias compras abiertas al mismo tiempo, como pestañas de un navegador. */
@@ -32,6 +34,8 @@ export function ComprasScreen({
   onPestana,
   onVerFactura,
   sucursal = false,
+  accionInicial,
+  onAccionConsumida,
 }: Props) {
   const store = useStore()
   const { proveedores } = store.state
@@ -108,6 +112,8 @@ export function ComprasScreen({
             sucursal={sucursal}
             onDraft={(draft) => onPestana(activa.id, { draft })}
             onVistaPrevia={() => onPestana(activa.id, { enVistaPrevia: true })}
+            accionInicial={accionInicial}
+            onAccionConsumida={onAccionConsumida}
           />
         ))}
 

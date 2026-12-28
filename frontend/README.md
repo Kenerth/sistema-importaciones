@@ -25,7 +25,7 @@ src/
 ├── pages/                      # Una pantalla por archivo + su XxxScreen.module.css
 ├── components/
 │   ├── common/                 # ui + HojaFactura, cada uno con su *.module.css
-│   └── layout/Sidebar.tsx      # Barra lateral + Sidebar.module.css
+│   └── layout/                 # Sidebar (escritorio), MobileNav (hamburguesa, bottom nav + FAB) y AccionesRapidas, cada uno con su *.module.css
 ├── context/store.tsx           # Contexto de estado y acciones de negocio
 ├── lib/                        # draft, tabs, descargas, impresion, cx
 └── data/mock.ts                # Estado semilla en memoria

@@ -11,7 +11,7 @@ export type Pantalla =
   | 'reportes'
   | 'crismetal'
 
-const NAV: Array<{ id: Pantalla; etiqueta: string; icono: IconName }> = [
+export const NAV: Array<{ id: Pantalla; etiqueta: string; icono: IconName }> = [
   { id: 'compra', etiqueta: 'Compra', icono: 'compra' },
   { id: 'facturas', etiqueta: 'Facturas', icono: 'facturas' },
   { id: 'clientes', etiqueta: 'Clientes', icono: 'clientes' },

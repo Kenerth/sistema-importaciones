@@ -272,72 +272,152 @@ th.col-tot {
 
 .barra-total {
   position: fixed;
-  left: 270px;
+  left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 28px;
-  padding: 14px 36px;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
   background: var(--surface);
-  border-top: 2px solid var(--line);
-  box-shadow: 0 -6px 24px rgba(30, 27, 22, 0.08);
-  z-index: 30;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 .barra-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 17px;
-  color: var(--ink-2);
-  min-width: 220px;
+  display: none;
 }
 
 .guardado {
-  font-size: 15px;
-  color: var(--ink-3);
+  display: none;
 }
 
 .barra-cifra {
+  flex: 1 1 0;
   display: flex;
-  flex-direction: column;
-  margin-left: auto;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  margin-left: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .barra-cifra span {
-  font-size: 16px;
-  color: var(--ink-3);
-  font-weight: 600;
+  display: none;
+}
+
+.barra-cifra::before {
+  content: 'Total:';
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .barra-cifra strong {
-  font-size: 40px;
+  font-size: clamp(16px, 4.6vw, 19px);
   font-variant-numeric: tabular-nums;
-  color: var(--primary);
-  letter-spacing: -0.01em;
+  color: var(--ink);
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .barra-accion {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  gap: 0;
+}
+
+.barra-accion button {
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: clamp(13px, 3.6vw, 15px);
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .problema {
-  font-size: 15px;
-  color: var(--negativo);
-  font-weight: 600;
-  max-width: 360px;
-  text-align: right;
+  display: none;
 }
 
-@media (max-width: 1100px) {
+@media (min-width: 1024px) {
   .barra-total {
-    left: 220px;
+    position: fixed;
+    left: 270px;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+    margin: 0;
+    padding: 14px 36px;
+    background: var(--surface);
+    border: 0;
+    border-top: 2px solid var(--line);
+    border-radius: 0;
+    box-shadow: 0 -6px 24px rgba(30, 27, 22, 0.08);
+    z-index: 30;
+  }
+  .barra-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 17px;
+    color: var(--ink-2);
+    min-width: 220px;
+  }
+  .guardado {
+    display: inline;
+    font-size: 15px;
+    color: var(--ink-3);
+  }
+  .barra-cifra {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    margin-left: auto;
+    overflow: visible;
+  }
+  .barra-cifra span {
+    display: block;
+    font-size: 16px;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .barra-cifra::before {
+    display: none;
+  }
+  .barra-cifra strong {
+    font-size: 40px;
+    color: var(--primary);
+  }
+  .barra-accion {
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .barra-accion button {
+    min-height: 64px;
+    padding: 0 28px;
+    font-size: 21px;
+    border-radius: var(--radius-sm);
+  }
+  .problema {
+    display: block;
+    font-size: 15px;
+    color: var(--negativo);
+    font-weight: 600;
+    max-width: 360px;
+    text-align: right;
   }
 }
 
@@ -401,4 +481,54 @@ th.col-tot {
 .selector-fijo {
   cursor: default;
   background: var(--surface-2);
+}
+
+@media (max-width: 767px) {
+  .proveedor-card {
+    padding: 14px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .selector-proveedor {
+    font-size: 20px;
+    min-height: 50px;
+    padding: 0 14px;
+  }
+  .anticipo-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .anticipo-info {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .anticipo-monto {
+    font-size: 22px;
+  }
+  .anticipo-campo-fila {
+    flex-wrap: wrap;
+  }
+  .anticipo-campo-fila input {
+    flex: 1 1 96px;
+    width: auto;
+    min-width: 0;
+  }
+  .anticipo-resumen {
+    margin-left: 0;
+    text-align: left;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 14px;
+  }
+  .tabla-materiales td,
+  .tabla-materiales th {
+    padding: 10px 12px;
+  }
 }

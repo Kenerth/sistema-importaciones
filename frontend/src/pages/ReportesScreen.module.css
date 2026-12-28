@@ -2,13 +2,13 @@
 
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .kpi {
-  padding: 18px 22px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -21,7 +21,7 @@
 }
 
 .kpi-valor {
-  font-size: 34px;
+  font-size: clamp(22px, 5vw, 32px);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -29,10 +29,17 @@
 
 .rejilla-reportes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
-  margin-bottom: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
   align-items: start;
+}
+
+@media (min-width: 768px) {
+  .rejilla-reportes {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+  }
 }
 
 .ranking {
@@ -140,14 +147,6 @@
   margin-bottom: 12px;
 }
 
-@media (max-width: 1400px) {
-  .rejilla-reportes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 .filtros-reporte {
   display: flex;
@@ -168,4 +167,18 @@
 
 .lapso-actual {
   margin-bottom: 14px;
+}
+
+@media (max-width: 767px) {
+  .filtros-reporte {
+    gap: 10px;
+  }
+  .selector-mes {
+    max-width: 100%;
+  }
+  .matriz th,
+  .matriz td {
+    padding: 8px 10px;
+    font-size: 15px;
+  }
 }

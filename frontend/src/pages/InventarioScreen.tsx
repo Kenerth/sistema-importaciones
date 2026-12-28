@@ -2,7 +2,7 @@ import s from './InventarioScreen.module.css'
 import ui from '@/components/common/ui.module.css'
 import common from '@/styles/common.module.css'
 import { cx } from '@/lib/cx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Unidad } from '@/data/mock'
 import {
   materialPorId,
@@ -45,7 +45,15 @@ const LAPSOS_PROMEDIO: Array<{ id: LapsoPromedio; etiqueta: string; dias: number
   { id: 'mes', etiqueta: '1 mes', dias: 30 },
 ]
 
-export function InventarioScreen({ materialInicial }: { materialInicial?: string }) {
+export function InventarioScreen({
+  materialInicial,
+  accionInicial,
+  onAccionConsumida,
+}: {
+  materialInicial?: string
+  accionInicial?: { tipo: string; nonce: number } | null
+  onAccionConsumida?: () => void
+}) {
   const store = useStore()
   const { materiales, comprobantes, ajustes } = store.state
   const [materialId, setMaterialId] = useState<string | null>(materialInicial ?? null)
@@ -61,6 +69,13 @@ export function InventarioScreen({ materialInicial }: { materialInicial?: string
   const [inicialMaterialId, setInicialMaterialId] = useState(materiales[0]?.id ?? '')
   const [inicialCantidad, setInicialCantidad] = useState(0)
   const [inicialNota, setInicialNota] = useState('')
+
+  useEffect(() => {
+    if (!accionInicial) return
+    if (accionInicial.tipo === 'nuevo-material') setModalMaterial(true)
+    if (accionInicial.tipo === 'inventario-inicial') setModalInicial(true)
+    onAccionConsumida?.()
+  }, [accionInicial, onAccionConsumida])
 
   const material = materialId ? materialPorId(materiales, materialId) : undefined
 
