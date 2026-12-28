@@ -66,15 +66,20 @@ S5 — `docs/specs/03-api-y-sincronizacion.md` (textual, encabezado):
   migración del esquema y contenido de los seeds; scripts raíz y CI — S2, S3 — inline — commit
   `e4753a3` ✅
 
-Commits de la feature: `04f37ab` (documento), `433ae9d`, `8be9483`, `e9ea9ac`, `e4753a3`.
+Commits de la feature (rama `feat/api-base`, tras el rebase de la corrección):
+`04f37ab` (documento), `382543f` (T1), `0b22be9` (T2), `f6d0969` (T3), `5e808fd` (T4),
+`661586a` (docs), `9347478` (tests de contrato del esquema y del pool).
 Corte de revisión: la feature supera las ~400 líneas porque la migración generada y su
 snapshot de Drizzle (`apps/api/drizzle/`) son ~1.900 líneas de artefacto; el código escrito a
-mano es ~900 líneas en 4 commits. Revisar por commit (T1 → T4).
+mano es ~1.100 líneas en commits chicos. La revisión nativa se hizo **por commit** porque el
+rango completo (`main..feat/api-base`) excede el presupuesto de contexto de los revisores
+(`lens_context_budget_exceeded`).
 
 Verificación observada (rama `feat/api-base`):
 
 - `pnpm typecheck` ✅ (shared + desktop + api)
-- `pnpm test` ✅ — shared 18 tests, api 11 tests (health, migración/esquema, seeds)
+- `pnpm test` ✅ — shared 18 tests, api 15 tests (health, pool, migración/contrato de esquema,
+  seeds)
 - `pnpm build` ✅ (desktop + api)
 - `GET /api/v1/health` contra PostgreSQL 16 en Docker → `200 {"status":"ok","db":"ok"}`
 - `pnpm --filter @sistema/api db:migrate` → 17 tablas, 32 CHECK, 37 índices
@@ -96,6 +101,45 @@ Decisiones técnicas tomadas (no cambian reglas de negocio):
   paso: dependen de los endpoints de compras/ventas (spec 03, paso 3 de la hoja de ruta).
 - `.env.example` no se pudo crear (bloqueo de ruta sensible del harness); las variables
   quedaron documentadas en `README.md`.
+
+## Revisión nativa (RDD encendido) y verificación independiente
+
+Revisión por commit sobre `main..feat/api-base` (el rango completo no cabe en el presupuesto
+nativo de contexto de los revisores: `lens_context_budget_exceeded`, sin autoridad creada).
+
+| Commit | Lentes | Resultado |
+| --- | --- | --- |
+| `382543f` T1 scaffold + deps | risk, resilience | aprobado y reconocido (`review-7d722d3e`), tras corregir el hallazgo R4-001 |
+| `0b22be9` T2 esquema + migración | risk | aprobado y reconocido (`review-8e96e0f0`) |
+| `5e808fd` T4 tests + CI | risk, reliability | aprobado y reconocido (`review-a2e4e06d`) |
+
+Corrección aplicada (hallazgo bloqueante **R4-001** del primer intento de T1,
+`review-92369cdc`, estado `correction_required`): el `Pool` de `pg` no tenía listener de
+`error`; un corte de conexiones ociosas por parte de PostgreSQL terminaba el proceso. Se
+agregó el listener en `apps/api/src/db/pool.ts` y el test de regresión
+`apps/api/test/pool.test.ts` (se vio fallar sin el arreglo: error no capturado `57P01`).
+
+Advisories no bloqueantes (trabajo posterior, no corrigen esta feature):
+
+- `R4-001` / `R4-002` (revisión `review-7d722d3e`, `server.ts`, `health.ts`): sin manejadores
+  `SIGTERM`/`SIGINT` que llamen `app.close()`; el health check no tiene deadline y el pool no
+  tiene timeouts de conexión/consulta.
+- `R1-001`, `R3-001`, `R3-002`, `R3-003` (revisión `review-a2e4e06d`,
+  `test/global-setup.ts`, `test/helpers/db.ts`): limpieza de contenedores si falla el setup,
+  guarda de nombre de base de prueba por substring (acepta `contest`, `latest`), y fuga del
+  pool si falla el reset del esquema.
+
+Verificación independiente (`gentle-ai-verify`, `status: partial`): S1 cumplido; S2–S5
+quedaron **sin verificar** por un bloqueo de entorno del propio verificador (el intento
+encontró `node_modules` enlazado al directorio de scratch de la copia aislada y las shims de
+`.bin` de pnpm apuntaron al scratch, rompiendo `apps/api`). El verificador dejó un handoff:
+agregar un test de contrato que compare `information_schema.columns`, `pg_constraint` y
+`pg_indexes` contra la spec; se agregó en `9347478` (columnas literales por tabla, 17
+columnas enteras, 24 claves foráneas, checks e índices). Se reparó el árbol con
+`pnpm install --frozen-lockfile` tras borrar los `node_modules` afectados.
+
+Spot check del padre (re-ejecutado después del verificador y de los tests nuevos):
+`pnpm typecheck` ✅, `pnpm test` ✅ (18 shared + 15 api), `pnpm build` ✅.
 
 
 ## Log
