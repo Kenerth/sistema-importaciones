@@ -3,8 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter @sistema/desktop dev",
-    "build": "pnpm --filter @sistema/desktop build",
-    "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/desktop typecheck",
+    "dev:api": "pnpm --filter @sistema/api dev",
+    "build": "pnpm --filter @sistema/desktop build && pnpm --filter @sistema/api build",
+    "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/desktop typecheck && pnpm --filter @sistema/api typecheck",
     "test": "pnpm --filter @sistema/shared test"
   }
 }
