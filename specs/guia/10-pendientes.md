@@ -55,6 +55,7 @@ cuando el dueño esté frente a la PC del mostrador:
 - **V5 · Datos de la empresa y logo (P2)**: los confirma el dueño al final; hoy siguen los del
   talonario.
 - **V6 · Pruebas manuales de la app móvil y del instalador Windows** (Fases 4 y 5), cuando existan.
+- **V10 · Instalador Windows en PC limpia**: compilar el `.exe` en el job `windows-latest` (o en una PC Windows), instalarlo en una PC limpia y verificar accesos directos, arranque automático, la tarea programada de respaldo (`schtasks` 20:00 con `recicladora.exe --backup`), que la desinstalación borre tarea y accesos conservando `%APPDATA%`, y que el modo `--backup` headless cree el respaldo.
 - **V9 · Respaldo y restauración en Windows**: probar en la app Tauri instalada que el respaldo
   automático de ≥ 24 h y el botón «Respaldar ahora» crean `sistema-AAAA-MM-DD.db`, que no se pisa
   el archivo del día, que la retención limpia los de más de 30 días y que la restauración
