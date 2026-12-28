@@ -49,6 +49,19 @@
   padding-top: 54px;
 }
 
+.aviso-mock {
+  margin: 0;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--surface));
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .exito {
   max-width: 720px;
   margin: 30px auto;
@@ -96,6 +109,18 @@
 @media (min-width: 768px) {
   .hoja-acciones button {
     flex: 0 0 auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .btn-volver {
+    position: static;
+    align-self: flex-start;
+    box-shadow: none;
+    margin-bottom: -8px;
+  }
+  .encabezado-vista {
+    padding-top: 0;
   }
 }
 
