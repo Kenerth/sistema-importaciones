@@ -13,7 +13,9 @@ import {
 import { useStore } from '@/context/store'
 import { cantidadDeCompraItem, materialPorId, saldoAnticipo, totalCentavos } from '@sistema/shared'
 import { monto, numeroDocumento } from '@sistema/shared'
-import { descargarComprobanteCsv } from '@/lib/descargas'
+import { nombreArchivoBorrador, nombreArchivoComprobante } from '@/lib/descargas'
+import { descargarComprobanteExcel } from '@/lib/excelDocumento'
+import { descargarComprobantePdf } from '@/lib/pdfDocumento'
 import { imprimirFactura } from '@/lib/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Button, Icon, Modal } from '@/components/common/ui'
@@ -116,8 +118,8 @@ export function VistaPreviaScreen({
     emitir(false)
   }
 
-  function descargarExcel() {
-    const borrador: Comprobante = {
+  function comprobanteBorrador(): Comprobante {
+    return {
       id: 'borrador',
       numero: numeroVisible,
       tipo: 'compra',
@@ -127,9 +129,42 @@ export function VistaPreviaScreen({
       estado: 'vigente',
       items: draftACompraItems(draft),
       totalCentavos: total,
+      ...(sucursal ? { origen: 'sucursal' as const } : {}),
+      ...(aplicadoDraft > 0 ? { anticipoAplicadoCentavos: aplicadoDraft } : {}),
     }
-    descargarComprobanteCsv(borrador, materiales, 'factura-borrador.csv')
-    store.notify('Se descargó el Excel del borrador.')
+  }
+
+  async function descargarPdfBorrador() {
+    try {
+      await descargarComprobantePdf(comprobanteBorrador(), materiales, {
+        nombreArchivo: nombreArchivoBorrador(sucursal, 'pdf'),
+        numeroTexto: 'BORRADOR',
+      })
+      store.notify('Se descargó el PDF del borrador.')
+    } catch {
+      store.notify('No se pudo generar el PDF del borrador.')
+    }
+  }
+
+  async function descargarExcelBorrador() {
+    try {
+      await descargarComprobanteExcel(comprobanteBorrador(), materiales, {
+        nombreArchivo: nombreArchivoBorrador(sucursal, 'xlsx'),
+        numeroTexto: 'BORRADOR',
+      })
+      store.notify('Se descargó el Excel del borrador.')
+    } catch {
+      store.notify('No se pudo generar el Excel del borrador.')
+    }
+  }
+
+  async function descargarExcelEmitida(doc: ComprobanteCompra) {
+    try {
+      await descargarComprobanteExcel(doc, materiales)
+      store.notify('Se descargó el Excel del comprobante.')
+    } catch {
+      store.notify('No se pudo generar el Excel del comprobante.')
+    }
   }
 
   if (emitida) {
@@ -173,18 +208,13 @@ export function VistaPreviaScreen({
             copia, reimprimila acá o desde Facturas.
           </p>
           <div className={cx(styles.exitoAcciones)}>
-            <Button variant="primario" onClick={() => imprimirFactura()}>
+            <Button
+              variant="primario"
+              onClick={() => imprimirFactura(nombreArchivoComprobante(emitida, 'pdf'))}
+            >
               <Icon name="imprimir" size={20} /> Imprimir otra copia
             </Button>
-            <Button
-              onClick={() =>
-                descargarComprobanteCsv(
-                  emitida,
-                  materiales,
-                  `factura-${numeroDocumento('compra', emitida.numero, emitida.origen)}.csv`,
-                )
-              }
-            >
+            <Button onClick={() => void descargarExcelEmitida(emitida)}>
               <Icon name="descargar" size={20} /> Descargar Excel
             </Button>
             <Button onClick={() => onVerFactura(emitida)}>Ver en Facturas</Button>
@@ -225,10 +255,10 @@ export function VistaPreviaScreen({
       </header>
 
       <div className={cx(styles.hojaAcciones)}>
-        <Button onClick={() => imprimirFactura()}>
+        <Button onClick={() => void descargarPdfBorrador()}>
           <Icon name="imprimir" size={20} /> Descargar PDF
         </Button>
-        <Button onClick={descargarExcel}>
+        <Button onClick={() => void descargarExcelBorrador()}>
           <Icon name="descargar" size={20} /> Descargar Excel
         </Button>
         <Button variant="primario" size="lg" onClick={manejarEmitir}>
