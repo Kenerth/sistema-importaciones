@@ -55,7 +55,7 @@ export function CrisMetalScreen() {
   const [notaAnticipo, setNotaAnticipo] = useState('')
 
   const saldo = saldoAnticipo(anticipos, SUCURSAL_ID)
-  const movimientosCuenta = movimientosAnticipoDe(anticipos, SUCURSAL_ID).slice(0, 8)
+  const movimientosCuenta = movimientosAnticipoDe(anticipos, SUCURSAL_ID)
   const comprasSucursal = comprobantes.filter(
     (c): c is ComprobanteCompra => c.tipo === 'compra' && c.origen === 'sucursal',
   )
