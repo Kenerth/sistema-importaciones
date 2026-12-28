@@ -19,6 +19,7 @@ const TABLAS_ESPERADAS = [
   'precio',
   'proveedor',
   'rango_numeracion',
+  'refresh_token',
   'sucursal',
   'usuario',
 ]
@@ -108,6 +109,7 @@ const COLUMNAS_ESPERADAS: Record<string, string[]> = {
   ],
   dispositivo: ['id', 'nombre', 'tipo', 'usuario_id', 'ultima_sync'],
   rango_numeracion: ['id', 'serie', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'reservado_en'],
+  refresh_token: ['id', 'usuario_id', 'token_hash', 'expira_en', 'revocado_en', 'creado_en'],
   auditoria: ['id', 'usuario_id', 'accion', 'entidad', 'entidad_id', 'antes', 'despues', 'cuando'],
   parametro: ['clave', 'valor'],
   cambio: ['seq', 'entidad', 'entidad_id', 'operacion', 'payload', 'server_ts'],
@@ -125,7 +127,7 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
     await ctx.close()
   })
 
-  it('crea las 17 tablas del servidor', async () => {
+  it('crea las 17 tablas de dominio más refresh_token', async () => {
     const { rows } = await ctx.pool.query<{ table_name: string }>(
       `select table_name from information_schema.tables
        where table_schema = 'public' and table_type = 'BASE TABLE'
@@ -203,7 +205,7 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
     ]) {
       expect(checks, nombre).toContain(nombre)
     }
-    expect(fks).toBe(24)
+    expect(fks).toBe(25)
   })
 
   it('crea los índices relevantes de la spec 02', async () => {

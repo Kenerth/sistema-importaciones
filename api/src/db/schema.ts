@@ -116,6 +116,25 @@ export const precio = pgTable(
   ],
 )
 
+/** Rotating refresh tokens: only the SHA-256 hash is stored; revoked tokens stay audited. */
+export const refreshToken = pgTable(
+  'refresh_token',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuario.id),
+    tokenHash: text('token_hash').notNull(),
+    expiraEn: timestamptz('expira_en').notNull(),
+    revocadoEn: timestamptz('revocado_en'),
+    creadoEn: creadoEn(),
+  },
+  (t) => [
+    uniqueIndex('refresh_token_hash_unico').on(t.tokenHash),
+    index('refresh_token_usuario_idx').on(t.usuarioId),
+  ],
+)
+
 // --- Documentos ---------------------------------------------------------------------------
 
 export const dispositivo = pgTable(
