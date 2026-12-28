@@ -10,6 +10,9 @@ Marcar el avance acá y abrir un PR por tarea.
 - [x] Specs 01–10 en `specs/guia/`.
 - [x] `packages/shared`: reglas puras + tipos + 18 tests de Vitest (`pnpm test`).
 - [x] CI: typecheck + tests + build en cada push/PR.
+- [x] Fase 1 paso 1: `apps/api` mínimo (Fastify + Drizzle + PostgreSQL 16, esquema de la
+  spec 02, migración versionada, seeds y `GET /api/v1/health`) — rama `feat/api-base`,
+  detalle en `odd/tasks/api-base.md`.
 - [ ] Todo lo demás (ver abajo).
 
 ## Fase 1 — Cimientos del servidor (no depende de más decisiones)
