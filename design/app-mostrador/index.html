@@ -1,0 +1,2633 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>App Mostrador · Recicladora</title>
+<style>
+:root {
+  --paper: #f4f1e9;
+  --surface: #fffdf8;
+  --surface-2: #f8f5ee;
+  --ink: #1e1b16;
+  --ink-2: #4b463d;
+  --ink-3: #6f685d;
+  --line: #d9d3c6;
+  --line-strong: #b3aa98;
+  --primary: #1c5c3a;
+  --primary-oscuro: #164a2f;
+  --primary-ink: #ffffff;
+  --primary-soft: #e3f0e7;
+  --sidebar: #16382a;
+  --sidebar-ink: #e8efe9;
+  --positivo: #0c7a3d;
+  --negativo: #a3231b;
+  --danger-soft: #fbe9e7;
+  --warn: #8a5209;
+  --warn-soft: #fdf3e3;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(30, 27, 22, 0.06), 0 6px 18px rgba(30, 27, 22, 0.06);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --nav-h: 66px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, .sidebar, .content, .tabla-scroll, .segmentado, .modal-body, .menu-drawer {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar, .sidebar::-webkit-scrollbar, .content::-webkit-scrollbar,
+.tabla-scroll::-webkit-scrollbar, .segmentado::-webkit-scrollbar, .modal-body::-webkit-scrollbar, .menu-drawer::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+html, body { max-width: 100%; }
+
+html.modal-open, html.modal-open body { overflow: hidden; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+[hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.ico {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: 3px solid var(--warn);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ------------------------------------------------------------------ App */
+
+.app { min-height: 100dvh; }
+
+.content {
+  min-width: 0;
+  width: 100%;
+  padding: 16px 14px calc(160px + env(safe-area-inset-bottom, 0px));
+  max-width: 1660px;
+}
+
+.screen { display: none; }
+.screen.is-active { display: block; }
+
+/* --------------------------------------------------- Barra superior móvil */
+
+.topbar-mobile {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-mini {
+  width: 38px; height: 38px; flex: none;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.brand-mini-texto {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; line-height: 1.15;
+}
+
+.brand-mini-texto strong {
+  font-size: 16px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.brand-mini-texto span {
+  font-size: 12px; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.hamburguesa {
+  flex: none;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.hamburguesa:active { background: var(--surface-2); }
+
+/* --------------------------------------------------- Sidebar (escritorio) */
+
+.sidebar { display: none; }
+
+.sidebar-marca { display: flex; align-items: center; gap: 12px; padding: 4px 6px; }
+
+.sidebar-logo {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; flex: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 12%, var(--sidebar));
+  color: var(--primary-soft);
+}
+
+.sidebar-texto { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.sidebar-texto span { display: block; font-size: 13px; font-weight: 500; color: color-mix(in srgb, var(--sidebar-ink) 65%, var(--sidebar)); }
+
+.sidebar-nav { display: flex; flex-direction: column; gap: 6px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0; border-radius: 10px;
+  background: transparent;
+  color: var(--sidebar-ink);
+  font-size: 19px; font-weight: 600;
+  text-align: left; cursor: pointer;
+  position: relative;
+}
+
+.nav-item:hover { background: color-mix(in srgb, var(--surface) 8%, var(--sidebar)); }
+
+.nav-item.is-active {
+  background: color-mix(in srgb, var(--surface) 72%, var(--primary-soft));
+  color: var(--sidebar);
+}
+
+.nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -16px; top: 10px; bottom: 10px;
+  width: 5px; border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--primary));
+}
+
+.sidebar-pie {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-ink) 14%, var(--sidebar));
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+.sidebar-usuario {
+  padding: 10px 14px;
+  font-size: 14px; font-weight: 650; color: var(--sidebar-ink);
+}
+
+.sidebar-usuario span {
+  display: block; font-size: 12px; font-weight: 500;
+  color: color-mix(in srgb, var(--sidebar-ink) 65%, var(--sidebar));
+}
+
+/* ----------------------------------------------------- Menú hamburguesa */
+
+.menu-scrim {
+  position: fixed; inset: 0; z-index: 65;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+
+.menu-scrim.is-open { opacity: 1; visibility: visible; }
+
+.menu-drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 66;
+  width: min(86vw, 320px);
+  background: var(--sidebar);
+  color: var(--sidebar-ink);
+  display: flex; flex-direction: column;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  gap: 16px;
+  transform: translateX(-100%);
+  transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+  box-shadow: 12px 0 34px color-mix(in srgb, var(--ink) 25%, transparent);
+  overflow-y: auto;
+}
+
+.menu-drawer.is-open { transform: none; }
+
+.menu-head { display: flex; align-items: center; gap: 10px; }
+.menu-head .sidebar-logo { width: 40px; height: 40px; border-radius: 10px; }
+.menu-head .sidebar-texto { flex: 1 1 auto; min-width: 0; }
+.menu-head .icon-btn { color: var(--sidebar-ink); }
+.menu-head .icon-btn:hover { background: color-mix(in srgb, var(--surface) 12%, var(--sidebar)); }
+
+.menu-nav { display: flex; flex-direction: column; gap: 6px; }
+
+.menu-pie {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-ink) 14%, var(--sidebar));
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* -------------------------------------------------------- Bottom nav */
+
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 18px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.bnav-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  border: 0; border-radius: 10px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px; font-weight: 650;
+  cursor: pointer;
+}
+
+.bnav-item .ico { width: 23px; height: 23px; }
+.bnav-item.is-active { color: var(--primary); background: var(--primary-soft); }
+
+/* ---------------------------------------- FAB (centro del bottom nav) */
+
+.fab { display: none; }
+
+.fab-nav {
+  width: 54px; height: 54px;
+  margin: 0 6px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+.fab-nav .ico { width: 26px; height: 26px; stroke-width: 2.2; }
+.fab-nav:active { background: var(--primary-oscuro); }
+
+/* ------------------------------------------------------- Base y tipografía */
+
+.etiqueta {
+  font-size: 14px; font-weight: 650; color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+
+.ayuda { font-size: 14.5px; color: var(--ink-3); }
+.vacio { color: var(--ink-3); }
+.der { text-align: right; }
+
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  font-size: clamp(24px, 5vw, 32px);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.sub { font-size: 16px; color: var(--ink-3); margin-top: 3px; }
+
+.head-meta {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  font-size: 15px; color: var(--ink-2);
+}
+
+.reloj { font-variant-numeric: tabular-nums; }
+
+.pill-borrador {
+  font-size: 13.5px; font-weight: 600;
+  padding: 4px 12px; border-radius: 999px;
+  background: var(--warn-soft); color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--surface));
+  white-space: normal;
+}
+
+.acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ----------------------------------------------------------- Componentes */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-titulo { font-size: 22px; font-weight: 700; }
+
+.bloque { padding: 18px 18px 16px; }
+.bloque h2 { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 0 20px;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  font-size: 19px; font-weight: 650;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 16.5px; }
+.btn-lg { min-height: 64px; padding: 0 28px; font-size: 21px; }
+
+.btn-primario { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.btn-primario:hover:not(:disabled) { background: var(--primary-oscuro); }
+.btn-secundario { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.btn-secundario:hover:not(:disabled) { background: var(--surface-2); border-color: var(--ink-2); }
+.btn-fantasma { background: transparent; color: var(--ink-2); border-color: transparent; }
+.btn-fantasma:hover:not(:disabled) { background: var(--surface-2); }
+.btn-peligro { background: var(--negativo); color: var(--surface); border-color: var(--negativo); }
+.btn-peligro:hover:not(:disabled) { background: color-mix(in srgb, var(--negativo) 82%, var(--ink)); }
+.btn-block { width: 100%; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none;
+  border-radius: 50%;
+  border: 0; background: transparent;
+  color: inherit; cursor: pointer;
+}
+
+.icon-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 14px; font-weight: 650;
+  border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.badge-positivo { background: var(--primary-soft); color: var(--primary-oscuro); border-color: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
+.badge-negativo { background: var(--danger-soft); color: var(--negativo); border-color: color-mix(in srgb, var(--negativo) 30%, var(--surface)); }
+.badge-aviso { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, var(--surface)); }
+.badge-info { background: color-mix(in srgb, var(--primary-soft) 45%, var(--surface)); color: var(--primary-oscuro); border-color: color-mix(in srgb, var(--primary) 22%, var(--surface)); }
+
+.campo {
+  height: 54px; padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 19px;
+  width: 100%; min-width: 0;
+}
+
+.campo:focus { border-color: var(--primary); outline: none; }
+textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: vertical; }
+.buscador { max-width: 560px; }
+
+.num-field {
+  height: 42px; padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  width: 96px; min-width: 0;
+}
+
+.num-field:focus { border-color: var(--primary); outline: none; }
+.price-field { width: 104px; }
+
+.campo-etiqueta { display: block; font-size: 14px; font-weight: 650; color: var(--ink-3); margin-bottom: 4px; }
+
+.prefijo, .sufijo { color: var(--ink-3); font-weight: 600; font-size: 16px; }
+
+/* ----------------------------------------------------------- Tablas */
+
+.tabla-scroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+.tabla-generica { width: 100%; border-collapse: collapse; }
+.tabla-generica.tabla-ancha { min-width: 640px; }
+.tabla-generica th {
+  text-align: left; padding: 10px 12px;
+  font-size: 14px; font-weight: 650; color: var(--ink-3);
+  border-bottom: 2px solid var(--line);
+  white-space: nowrap;
+}
+.tabla-generica td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  vertical-align: middle;
+}
+.tabla-generica th.der, .tabla-generica td.der { text-align: right; }
+.tabla-generica tbody tr:last-child td { border-bottom: 0; }
+
+.fila-click { cursor: pointer; }
+.fila-click:hover td { background: var(--surface-2); }
+.fila-anulada td { color: var(--ink-3); }
+.fila-anulada .num-doc { text-decoration: line-through; }
+.num-doc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --------------------------------------------------- Pestañas de compra */
+
+.tabs {
+  display: flex; align-items: flex-end; gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--line);
+  margin-bottom: 16px;
+}
+
+.tab {
+  display: flex; align-items: center;
+  border: 2px solid var(--line); border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--surface-2);
+  max-width: 300px;
+}
+
+.tab.is-active {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-bottom: 2px solid var(--surface);
+  margin-bottom: -2px;
+}
+
+.tab-title {
+  border: 0; background: transparent;
+  padding: 10px 6px 10px 14px;
+  min-height: 48px;
+  font-size: 16px; font-weight: 650; color: var(--ink-2);
+  cursor: pointer;
+  max-width: 240px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: left;
+}
+
+.tab.is-active .tab-title { color: var(--ink); }
+
+.tab-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 48px;
+  border: 0; background: transparent;
+  color: var(--ink-3); cursor: pointer;
+  border-radius: 0 8px 0 0;
+}
+
+.tab-close:hover { background: var(--danger-soft); color: var(--negativo); }
+
+.tab-new {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: transparent;
+  padding: 10px 12px; min-height: 48px;
+  font-size: 16px; font-weight: 650;
+  color: var(--primary-oscuro); cursor: pointer;
+  border-radius: 10px 10px 0 0;
+}
+
+.tab-new:hover { background: var(--surface-2); }
+
+/* ------------------------------------------------------------ Compra */
+
+.proveedor-card {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.proveedor-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.selector-proveedor {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 54px; padding: 0 16px;
+  border-radius: 10px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: clamp(20px, 4vw, 24px); font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+}
+
+.selector-proveedor:hover { border-color: var(--primary); }
+.selector-proveedor .ico { width: 20px; height: 20px; }
+.selector-fijo { cursor: default; background: var(--surface-2); }
+.selector-fijo:hover { border-color: var(--line-strong); }
+
+.anticipo-strip {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-left: 6px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: var(--radius-sm);
+}
+
+.anticipo-info { display: flex; flex-direction: column; min-width: 150px; }
+.anticipo-monto { font-size: clamp(22px, 4vw, 26px); font-variant-numeric: tabular-nums; color: var(--warn); line-height: 1.15; }
+.anticipo-campo { display: flex; flex-direction: column; min-width: 0; }
+.anticipo-campo-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.anticipo-resumen { display: flex; flex-direction: column; gap: 2px; margin-left: auto; text-align: right; font-size: 15.5px; color: var(--ink-2); }
+.anticipo-resumen strong { font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.anticipo-caja {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--surface));
+  background: var(--warn-soft);
+}
+
+.anticipo-caja-info { display: flex; flex-direction: column; }
+.anticipo-saldo { font-size: clamp(22px, 4vw, 26px); font-variant-numeric: tabular-nums; color: var(--warn); line-height: 1.15; }
+
+.tabla-card { overflow: hidden; }
+.tabla-materiales { width: 100%; border-collapse: collapse; min-width: 640px; }
+.tabla-materiales th { text-align: left; font-size: 13.5px; font-weight: 650; color: var(--ink-3); padding: 10px 12px; border-bottom: 2px solid var(--line); letter-spacing: 0.02em; }
+.tabla-materiales td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tabla-materiales th.col-cant, .tabla-materiales th.col-tot { text-align: right; }
+.tabla-materiales td.col-cant, .tabla-materiales td.col-tot { text-align: right; }
+.col-num { width: 44px; color: var(--ink-3); font-size: 16px; }
+.col-cant { width: 130px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.col-tot { width: 150px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.col-acc { width: 44px; text-align: right; }
+.fila-mat.con-cantidad td:first-child { box-shadow: inset 5px 0 0 var(--positivo); }
+.nombre-mat { font-size: 19px; font-weight: 700; display: block; line-height: 1.2; }
+.linea-precio { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; color: var(--ink-2); font-size: 16px; }
+
+.marca-cambio {
+  font-size: 13px; font-weight: 650;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--surface));
+  padding: 2px 8px; border-radius: 999px;
+}
+
+.chevron { display: inline-flex; color: var(--ink-3); }
+
+.fila-pesadas td { background: var(--surface-2); padding: 12px 14px; }
+.editor-pesadas { display: flex; flex-direction: column; gap: 10px; }
+.editor-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 15.5px; color: var(--ink-2); }
+.editor-head strong { font-size: 17px; color: var(--ink); }
+.tabla-pesadas { border-collapse: collapse; }
+.tabla-pesadas th { text-align: left; padding: 4px 10px 4px 0; font-size: 13.5px; color: var(--ink-3); font-weight: 650; white-space: nowrap; }
+.tabla-pesadas td { padding: 4px 10px 4px 0; font-size: 17px; }
+.tabla-pesadas .num-field { width: 84px; }
+.tabla-pesadas .neto { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 84px; white-space: nowrap; }
+.tabla-pesadas .neto-error { color: var(--negativo); }
+.editor-pie { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.suma { font-size: 17px; color: var(--ink-2); }
+.suma strong { color: var(--ink); font-size: 19px; }
+
+.barra-total {
+  position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 30;
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.barra-info { display: flex; flex-direction: column; gap: 2px; font-size: 15.5px; color: var(--ink-2); }
+.guardado { font-size: 14px; color: var(--ink-3); }
+.barra-cifra { display: flex; flex-direction: column; }
+.barra-cifra span { font-size: 14px; color: var(--ink-3); font-weight: 600; }
+.barra-cifra strong { font-size: clamp(28px, 7vw, 40px); font-variant-numeric: tabular-nums; color: var(--primary); letter-spacing: -0.01em; line-height: 1.1; }
+.barra-accion { display: flex; flex-direction: column; gap: 6px; }
+.barra-accion .btn { width: 100%; }
+
+/* ------------------------------------------------------ Vista previa */
+
+.hoja {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: clamp(14px, 3vw, 30px);
+}
+
+.hoja-encabezado { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+.hoja-empresa { display: flex; gap: 12px; align-items: flex-start; max-width: 500px; }
+.hoja-logo { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 12px; background: var(--primary); color: var(--primary-ink); }
+.hoja-empresa-nombre { display: block; font-size: 17px; }
+.hoja-empresa-linea { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.02em; }
+.hoja-empresa-datos { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.hoja-documento { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.hoja-titulo-doc { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; max-width: 230px; }
+.hoja-numero { font-size: 28px; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.hoja-fecha { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hoja-proveedor { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 12px; font-size: 17px; }
+.hoja-proveedor span { color: var(--ink-3); font-size: 14px; }
+.hoja-tabla { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.hoja-tabla th { text-align: left; font-size: 12px; color: var(--ink-2); border-bottom: 1.5px solid var(--ink); padding: 6px 4px; }
+.hoja-tabla th:nth-child(n + 2), .hoja-tabla td:nth-child(n + 2) { text-align: right; }
+.hoja-tabla td { padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; }
+.hoja-tabla td:first-child { font-weight: 650; }
+.hoja-tabla tfoot td { border-bottom: 0; border-top: 2px solid var(--ink); font-size: 19px; font-weight: 700; padding-top: 8px; }
+.hoja-pago { margin-top: 12px; font-size: 14.5px; color: var(--ink-2); }
+.hoja-firma { margin-top: 38px; width: min(260px, 100%); border-top: 1.5px solid var(--ink); padding-top: 6px; font-size: 13px; color: var(--ink-3); }
+
+.hoja-acciones { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+.hoja-acciones .btn { flex: 1 1 150px; }
+
+.exito {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 32px);
+  display: flex; flex-direction: column; gap: 12px; align-items: flex-start;
+  border-left: 8px solid var(--positivo);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.exito-icono { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-oscuro); }
+.exito-titulo { font-size: clamp(22px, 5vw, 30px); font-weight: 750; }
+.exito-texto { font-size: 17px; color: var(--ink-2); }
+.exito-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ------------------------------------------------------------ Clientes */
+
+.buscador-caja { margin-bottom: 12px; }
+
+.lista-proveedores { display: flex; flex-direction: column; gap: 6px; }
+
+.prov-item {
+  display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  width: 100%; padding: 10px 12px; min-height: 56px;
+  border-radius: 10px; border: 2px solid transparent;
+  background: transparent; cursor: pointer; text-align: left;
+  font-size: 18px; font-weight: 650;
+}
+
+.prov-item span { font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
+.prov-item:hover { background: var(--surface-2); }
+.prov-item.elegido { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
+
+.panel-lista { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.panel-detalle { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.detalle-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.detalle-cabecera h2 { font-size: clamp(22px, 5vw, 28px); }
+.detalle-datos { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); }
+
+.rejilla-dos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+
+.estado-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.estado-fila { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.estado-fila:last-child { border-bottom: 0; }
+.estado-izq { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.estado-izq strong { font-size: 17px; }
+.estado-izq span { font-size: 13.5px; color: var(--ink-3); }
+.estado-der { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; margin-left: auto; }
+.estado-der strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.estado-der span { font-size: 13.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.monto-positivo { color: var(--positivo); }
+.monto-negativo { color: var(--negativo); }
+
+.tabla-precios td { font-size: 16px; }
+.precio-celda { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* --------------------------------------------------------- Inventario */
+
+.estado-cabecera {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.estado-cabecera h2 { font-size: clamp(22px, 5vw, 30px); }
+.stock-grande { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; }
+.stock-grande strong { font-size: clamp(30px, 8vw, 42px); font-variant-numeric: tabular-nums; color: var(--primary); line-height: 1.05; }
+.stock-grande span { font-size: 14px; color: var(--ink-3); }
+
+.promedio-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.promedio-cabecera h2 { margin-bottom: 2px; }
+
+.segmentado {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 2px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 14px;
+}
+.segmentado button {
+  flex: 0 0 auto;
+  min-height: 52px; padding: 0 16px;
+  border: 0; background: transparent;
+  font-size: 17px; font-weight: 650; color: var(--ink-2);
+  cursor: pointer;
+}
+.segmentado button + button { border-left: 1px solid var(--line); }
+.segmentado button.activo { background: var(--primary); color: var(--primary-ink); }
+.segmentado-chico { margin-bottom: 0; }
+.segmentado-chico button { min-height: 42px; padding: 0 12px; font-size: 15px; }
+
+/* -------------------------------------------------------------- Ventas */
+
+.form-venta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+.form-fila { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.form-fila .num-field { height: 54px; width: 100%; }
+.input-prefijo { display: flex; align-items: center; gap: 8px; }
+.total-venta { display: flex; flex-direction: column; }
+.total-venta span { font-size: 14px; color: var(--ink-3); font-weight: 650; }
+.total-venta strong { font-size: clamp(26px, 6vw, 30px); font-variant-numeric: tabular-nums; }
+.aviso-linea { padding: 0 16px 16px; font-size: 15.5px; color: var(--ink-2); }
+.aviso-linea.error { color: var(--negativo); font-weight: 650; }
+
+/* ------------------------------------------------------------ Reportes */
+
+.filtros-reporte { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+.filtros-reporte .segmentado { margin-bottom: 0; }
+.selector-mes-caja { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; max-width: 300px; }
+.lapso-actual { margin-bottom: 10px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.kpi-label { font-size: 13px; font-weight: 650; color: var(--ink-3); letter-spacing: 0.02em; }
+.kpi-valor { font-size: clamp(22px, 5vw, 32px); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+.rejilla-reportes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; align-items: start; }
+
+.ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ranking li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.ranking li:last-child { border-bottom: 0; }
+.rank-puesto { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); font-weight: 750; font-size: 15px; flex: none; }
+.ranking li:first-child .rank-puesto { background: var(--primary); color: var(--primary-ink); }
+.rank-nombre { flex: 1 1 auto; min-width: 0; font-weight: 650; }
+.rank-total { font-variant-numeric: tabular-nums; font-weight: 700; }
+.rank-detalle { font-size: 13.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.matriz { border-collapse: collapse; width: 100%; min-width: 520px; }
+.matriz th, .matriz td { padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.matriz th:first-child, .matriz td:first-child { text-align: left; font-weight: 650; position: sticky; left: 0; background: var(--surface); }
+.matriz thead th { font-size: 13.5px; color: var(--ink-3); font-weight: 650; }
+.celda-mejor { background: var(--primary-soft); color: var(--primary-oscuro); font-weight: 750; }
+.matriz-pie { margin-top: 8px; font-size: 13.5px; color: var(--ink-3); }
+
+.filtro-matriz { max-width: 320px; }
+
+/* ------------------------------------------------------------ CrisMetal */
+
+.cuenta-sucursal { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 10px; }
+.cuenta-dato { display: flex; flex-direction: column; min-width: 140px; }
+.cuenta-dato strong { font-size: clamp(20px, 4vw, 24px); font-variant-numeric: tabular-nums; }
+.cuenta-saldo { margin-left: auto; align-items: flex-end; text-align: right; }
+
+.cuenta-movimientos { margin-bottom: 12px; padding: 10px 14px; }
+.cuenta-movimientos summary { cursor: pointer; font-weight: 650; padding: 4px 0; min-height: 44px; display: flex; align-items: center; }
+
+.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.subtabs button {
+  min-height: 52px; padding: 0 20px;
+  border-radius: 10px; border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 17px; font-weight: 650; color: var(--ink-2);
+  cursor: pointer;
+}
+.subtabs button.activo { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
+/* ------------------------------------------------------------- Modales */
+
+.modal-layer {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: stretch; justify-content: flex-end;
+  visibility: hidden; pointer-events: none;
+}
+
+.modal-layer::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.modal-layer.is-open { visibility: visible; pointer-events: auto; }
+.modal-layer.is-open::before { opacity: 1; }
+
+.modal-panel {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  width: min(100%, 420px);
+  height: 100%;
+  background: var(--surface);
+  border-radius: 16px 0 0 16px;
+  box-shadow: -12px 0 34px color-mix(in srgb, var(--ink) 22%, transparent);
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.modal-layer.is-open .modal-panel { transform: none; }
+
+/* Acciones rápidas: hoja inferior en móvil */
+.modal-layer[data-modal="acciones"] { align-items: flex-end; justify-content: stretch; }
+
+.modal-layer[data-modal="acciones"] .modal-panel {
+  width: 100%;
+  height: auto;
+  max-height: 86dvh;
+  border-radius: 16px 16px 0 0;
+  transform: translateY(100%);
+  box-shadow: 0 -12px 34px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.modal-layer[data-modal="acciones"] .modal-panel::before {
+  content: '';
+  display: block;
+  flex: none;
+  width: 44px; height: 5px;
+  margin: 8px auto 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.modal-layer[data-modal="acciones"] .modal-head { padding-top: 8px; }
+.modal-layer[data-modal="acciones"].is-open .modal-panel { transform: none; }
+
+.modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-head h2 { font-size: 21px; font-weight: 750; line-height: 1.2; }
+
+.modal-body {
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  overflow-y: auto; flex: 1 1 auto; min-height: 0;
+}
+
+.modal-foot {
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+
+.modal-foot .btn { flex: 1 1 140px; }
+
+.lista-opciones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.opcion-proveedor {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; min-height: 60px; padding: 10px 14px;
+  border-radius: 10px; border: 2px solid var(--line);
+  background: var(--surface);
+  cursor: pointer; text-align: left;
+}
+
+.opcion-proveedor strong { font-size: 18px; }
+.opcion-proveedor span { font-size: 13.5px; color: var(--ink-3); }
+.opcion-proveedor:hover, .opcion-proveedor.elegida { border-color: var(--primary); background: var(--primary-soft); }
+
+.acciones-lista { display: flex; flex-direction: column; gap: 8px; }
+
+.accion-item {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 60px; padding: 10px 12px;
+  border-radius: 12px; border: 2px solid var(--line);
+  background: var(--surface);
+  text-align: left; cursor: pointer;
+}
+
+.accion-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+.accion-icono {
+  width: 42px; height: 42px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  background: var(--primary-soft); color: var(--primary-oscuro);
+}
+
+.accion-texto { display: flex; flex-direction: column; min-width: 0; }
+.accion-texto strong { font-size: 17px; }
+.accion-texto span { font-size: 13.5px; color: var(--ink-3); }
+
+.drawer-datos { display: flex; flex-direction: column; gap: 6px; font-size: 16px; color: var(--ink-2); }
+.drawer-datos strong { color: var(--ink); }
+.fila-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.fila-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 2px solid var(--ink); }
+.fila-total strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 86px);
+  transform: translateX(-50%) translateY(12px);
+  background: var(--ink); color: var(--surface);
+  padding: 12px 18px; border-radius: 999px;
+  font-size: 16px;
+  box-shadow: var(--shadow);
+  z-index: 120;
+  max-width: min(560px, 90vw);
+  text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.is-visible { opacity: 1; transform: translateX(-50%); }
+
+/* ------------------------------------------------ Escritorio y tablet */
+
+@media (min-width: 768px) {
+  .modal-layer { align-items: center; justify-content: center; padding: 24px; }
+
+  .modal-panel {
+    width: min(560px, 100%);
+    height: auto; max-height: 86vh;
+    border-radius: 16px;
+    transform: translateY(14px) scale(0.98);
+    opacity: 0;
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 30%, transparent);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+
+  .modal-layer.is-open .modal-panel { transform: none; opacity: 1; }
+
+  .modal-layer[data-modal="acciones"] { align-items: center; justify-content: center; padding: 24px; }
+  .modal-layer[data-modal="acciones"] .modal-panel {
+    width: min(480px, 100%);
+    height: auto;
+    max-height: 86vh;
+    border-radius: 16px;
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  .modal-layer[data-modal="acciones"] .modal-panel::before { display: none; }
+  .modal-layer[data-modal="acciones"].is-open .modal-panel { transform: none; opacity: 1; }
+
+  .modal-layer--drawer { align-items: stretch; justify-content: flex-end; padding: 0; }
+  .modal-layer--drawer .modal-panel {
+    width: min(520px, 100%); height: 100%; max-height: 100%;
+    border-radius: 16px 0 0 16px;
+    opacity: 1;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .modal-layer--drawer.is-open .modal-panel { transform: none; }
+  .modal-panel--ancho { width: min(760px, 100%); }
+
+  .modal-foot .btn { flex: 0 0 auto; }
+
+  .rejilla-dos { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; }
+  .rejilla-reportes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .form-venta { grid-template-columns: 1.3fr 0.7fr 0.9fr 0.9fr; align-items: end; }
+  .form-venta .btn { grid-column: 1 / -1; }
+  .estado-fila { flex-wrap: nowrap; }
+  .toast { bottom: 26px; }
+}
+
+@media (min-width: 1024px) {
+  .app { display: grid; grid-template-columns: 244px minmax(0, 1fr); align-items: start; }
+
+  .sidebar {
+    display: flex; flex-direction: column; gap: 20px;
+    grid-column: 1; grid-row: 1;
+    position: sticky; top: 0;
+    height: 100dvh; overflow-y: auto;
+    padding: 22px 16px;
+    background: var(--sidebar);
+    color: var(--sidebar-ink);
+  }
+
+  .content { grid-column: 2; padding: 26px 36px 110px; }
+
+  .topbar-mobile, .bottom-nav, .menu-drawer, .menu-scrim { display: none !important; }
+
+  .fab {
+    display: grid;
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    z-index: 60;
+    width: 60px; height: 60px;
+    place-items: center;
+    border: 0; border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-ink);
+    cursor: pointer;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 38%, transparent);
+  }
+  .fab .ico { width: 28px; height: 28px; stroke-width: 2.2; }
+  .fab:active { background: var(--primary-oscuro); }
+
+  .barra-total {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 18px;
+  }
+
+  .barra-info { min-width: 180px; }
+  .barra-cifra { margin-left: auto; align-items: flex-end; }
+  .barra-accion { align-items: flex-end; }
+  .barra-accion .btn { width: auto; }
+
+  .form-venta { grid-template-columns: 1.3fr 0.6fr 0.8fr 0.9fr auto; }
+  .form-venta .btn { grid-column: auto; }
+
+  .page-head { margin-bottom: 20px; }
+  .head-meta { align-items: flex-end; }
+
+  .barra-total { box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 8%, transparent); }
+}
+
+@media (max-width: 480px) {
+  .head-meta { align-items: flex-start; }
+  .barra-cifra strong { font-size: 32px; }
+  .hoja-encabezado { flex-direction: column; }
+  .stock-grande { align-items: flex-start; margin-left: 0; }
+  .cuenta-saldo { margin-left: 0; align-items: flex-start; text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-compra" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></symbol>
+  <symbol id="i-facturas" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-clientes" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M18 20c0-2.6-1-4.4-2.6-5.2"/></symbol>
+  <symbol id="i-inventario" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/></symbol>
+  <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-reportes" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-7"/><path d="M12 20V6"/><path d="M17 20v-10"/></symbol>
+  <symbol id="i-reciclar" viewBox="0 0 24 24"><path d="M5 13.5l3.2-5.4a2 2 0 0 1 1.7-1h5.6"/><path d="M19 10.5l-3.2 5.4a2 2 0 0 1-1.7 1H8.5"/><path d="M4 17v3h3"/><path d="M20 7V4h-3"/><path d="M7 20l-3-3 3-1"/><path d="M17 4l3 3-3 1"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-equis" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3.5l2.7 5.5 6 .9-4.35 4.2 1.03 6-5.38-2.85L6.6 20.1l1.03-6L3.3 9.9l6-.9z"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- Sidebar de escritorio -->
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-marca">
+      <span class="sidebar-logo" aria-hidden="true"><svg class="ico"><use href="#i-reciclar"></use></svg></span>
+      <div class="sidebar-texto">Recicladora<span>Mostrador</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-item is-active" data-go="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
+      <button type="button" class="nav-item" data-go="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
+      <button type="button" class="nav-item" data-go="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
+      <button type="button" class="nav-item" data-go="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
+      <button type="button" class="nav-item" data-go="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
+      <button type="button" class="nav-item" data-go="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
+    </nav>
+    <div class="sidebar-pie">
+      <button type="button" class="nav-item" data-go="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
+      <div class="sidebar-usuario">Operadora<span>PC del mostrador</span></div>
+    </div>
+  </aside>
+
+  <!-- Barra superior móvil -->
+  <header class="topbar-mobile">
+    <span class="brand-mini" aria-hidden="true"><svg class="ico"><use href="#i-reciclar"></use></svg></span>
+    <div class="brand-mini-texto">
+      <strong>Recicladora</strong>
+      <span id="topbar-title">Compra</span>
+    </div>
+    <button type="button" class="hamburguesa" id="btn-menu" aria-label="Abrir menú" aria-controls="menu-drawer" aria-expanded="false">
+      <svg class="ico"><use href="#i-menu"></use></svg>
+    </button>
+  </header>
+
+  <!-- Menú hamburguesa -->
+  <div class="menu-scrim" id="menu-scrim"></div>
+  <nav class="menu-drawer" id="menu-drawer" aria-label="Menú principal">
+    <div class="menu-head">
+      <span class="sidebar-logo" aria-hidden="true"><svg class="ico"><use href="#i-reciclar"></use></svg></span>
+      <div class="sidebar-texto">Recicladora<span>Mostrador</span></div>
+      <button type="button" class="icon-btn" id="btn-cerrar-menu" aria-label="Cerrar menú"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </div>
+    <div class="menu-nav">
+      <button type="button" class="nav-item is-active" data-go="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
+      <button type="button" class="nav-item" data-go="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
+      <button type="button" class="nav-item" data-go="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
+      <button type="button" class="nav-item" data-go="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
+      <button type="button" class="nav-item" data-go="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
+      <button type="button" class="nav-item" data-go="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
+    </div>
+    <div class="menu-pie">
+      <button type="button" class="nav-item" data-go="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
+      <div class="sidebar-usuario">Operadora<span>PC del mostrador</span></div>
+    </div>
+  </nav>
+
+  <main class="content" id="content">
+
+    <!-- ===================================================== COMPRA -->
+    <section class="screen is-active" data-screen="compra" aria-label="Compra">
+      <div class="page-head">
+        <div>
+          <h1>Compra</h1>
+          <p class="sub">Carga de pesadas por material</p>
+        </div>
+        <div class="head-meta">
+          <span class="reloj">27 dic 2026 · 10:42 a.m.</span>
+          <span class="pill-borrador">Borrador — el número se asigna al emitir</span>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Compras abiertas">
+        <div class="tab is-active">
+          <button type="button" class="tab-title" role="tab" aria-selected="true">00007 · Rosa Pérez</button>
+          <button type="button" class="tab-close" data-open="cerrar-pestana" aria-label="Cerrar pestaña"><svg class="ico" style="width:18px;height:18px"><use href="#i-equis"></use></svg></button>
+        </div>
+        <div class="tab">
+          <button type="button" class="tab-title" role="tab" aria-selected="false">Corrige 00005 · María López</button>
+          <button type="button" class="tab-close" data-open="cerrar-pestana" aria-label="Cerrar pestaña"><svg class="ico" style="width:18px;height:18px"><use href="#i-equis"></use></svg></button>
+        </div>
+        <button type="button" class="tab-new" data-open="proveedor">＋ Nueva compra</button>
+      </div>
+
+      <div class="card proveedor-card">
+        <div class="proveedor-texto">
+          <span class="etiqueta">PROVEEDOR</span>
+          <button type="button" class="selector-proveedor" data-open="proveedor">
+            Rosa Pérez
+            <svg class="ico"><use href="#i-abajo"></use></svg>
+          </button>
+          <span class="ayuda">Precios propios del proveedor</span>
+        </div>
+        <span class="badge badge-aviso">Anticipo C$ 1,500.00</span>
+      </div>
+
+      <div class="anticipo-strip">
+        <div class="anticipo-info">
+          <span class="campo-etiqueta">ANTICIPO DISPONIBLE</span>
+          <span class="anticipo-monto">C$ 1,500.00</span>
+        </div>
+        <div class="anticipo-campo">
+          <label class="campo-etiqueta" for="anticipo-usar">Aplicar a esta compra</label>
+          <div class="anticipo-campo-fila">
+            <span class="prefijo">C$</span>
+            <input id="anticipo-usar" class="num-field price-field" inputmode="decimal" value="1000.00" aria-label="Monto a aplicar del anticipo">
+            <button type="button" class="btn btn-secundario btn-sm">Usar todo</button>
+          </div>
+        </div>
+        <div class="anticipo-resumen">
+          <span>Aplicado <strong>C$ 1,000.00</strong></span>
+          <span>En efectivo <strong>C$ 1,310.80</strong></span>
+          <span>Queda <strong>C$ 500.00</strong></span>
+        </div>
+      </div>
+
+      <div class="card tabla-card">
+        <div class="tabla-scroll">
+          <table class="tabla-materiales">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th>Material</th>
+                <th class="col-cant">Libras</th>
+                <th class="col-tot">Total</th>
+                <th class="col-acc"><span class="sr-only">Abrir pesadas</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="fila-mat con-cantidad">
+                <td class="col-num">1</td>
+                <td>
+                  <span class="nombre-mat">Cobre No. 1</span>
+                  <span class="linea-precio">
+                    <span class="prefijo">C$</span>
+                    <input class="num-field price-field" inputmode="decimal" value="11.00" aria-label="Precio de Cobre No. 1">
+                    <span class="sufijo">/lb</span>
+                    <span class="marca-cambio">precio cambiado en esta factura</span>
+                  </span>
+                </td>
+                <td class="col-cant">199 lb</td>
+                <td class="col-tot">C$ 2,189.00</td>
+                <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px;transform:rotate(90deg)"><use href="#i-abajo"></use></svg></span></td>
+              </tr>
+              <tr class="fila-pesadas">
+                <td colspan="5">
+                  <div class="editor-pesadas">
+                    <div class="editor-head"><strong>Pesadas · Cobre No. 1</strong><span>2 registradas</span></div>
+                    <div class="tabla-scroll">
+                      <table class="tabla-pesadas">
+                        <thead><tr><th>#</th><th>Peso</th><th>Tara</th><th>Neto</th><th></th></tr></thead>
+                        <tbody>
+                          <tr>
+                            <td>1</td>
+                            <td><input class="num-field" inputmode="numeric" value="120" aria-label="Peso pesada 1"></td>
+                            <td><input class="num-field" inputmode="numeric" value="12" aria-label="Tara pesada 1"></td>
+                            <td class="neto">= 108 lb</td>
+                            <td><button type="button" class="icon-btn" aria-label="Quitar pesada 1"><svg class="ico" style="width:18px;height:18px"><use href="#i-equis"></use></svg></button></td>
+                          </tr>
+                          <tr>
+                            <td>2</td>
+                            <td><input class="num-field" inputmode="numeric" value="95" aria-label="Peso pesada 2"></td>
+                            <td><input class="num-field" inputmode="numeric" value="4" aria-label="Tara pesada 2"></td>
+                            <td class="neto">= 91 lb</td>
+                            <td><button type="button" class="icon-btn" aria-label="Quitar pesada 2"><svg class="ico" style="width:18px;height:18px"><use href="#i-equis"></use></svg></button></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="editor-pie">
+                      <button type="button" class="btn btn-secundario btn-sm">＋ Agregar pesada</button>
+                      <span class="suma">Suma: <strong>199 lb</strong></span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="fila-mat con-cantidad">
+                <td class="col-num">2</td>
+                <td>
+                  <span class="nombre-mat">Aluminio Mixto</span>
+                  <span class="linea-precio">
+                    <span class="prefijo">C$</span>
+                    <input class="num-field price-field" inputmode="decimal" value="2.10" aria-label="Precio de Aluminio Mixto">
+                    <span class="sufijo">/lb</span>
+                  </span>
+                </td>
+                <td class="col-cant">58 lb</td>
+                <td class="col-tot">C$ 121.80</td>
+                <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px"><use href="#i-abajo"></use></svg></span></td>
+              </tr>
+              <tr class="fila-mat">
+                <td class="col-num">3</td>
+                <td>
+                  <span class="nombre-mat">Bronce</span>
+                  <span class="linea-precio">
+                    <span class="prefijo">C$</span>
+                    <input class="num-field price-field" inputmode="decimal" value="9.00" aria-label="Precio de Bronce">
+                    <span class="sufijo">/lb</span>
+                  </span>
+                </td>
+                <td class="col-cant">—</td>
+                <td class="col-tot">—</td>
+                <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px"><use href="#i-abajo"></use></svg></span></td>
+              </tr>
+              <tr class="fila-mat">
+                <td class="col-num">4</td>
+                <td>
+                  <span class="nombre-mat">Cobre No. 2</span>
+                  <span class="linea-precio">
+                    <span class="prefijo">C$</span>
+                    <input class="num-field price-field" inputmode="decimal" value="10.50" aria-label="Precio de Cobre No. 2">
+                    <span class="sufijo">/lb</span>
+                  </span>
+                </td>
+                <td class="col-cant">—</td>
+                <td class="col-tot">—</td>
+                <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px"><use href="#i-abajo"></use></svg></span></td>
+              </tr>
+              <tr class="fila-mat">
+                <td class="col-num">5</td>
+                <td>
+                  <span class="nombre-mat">Lata</span>
+                  <span class="linea-precio">
+                    <span class="prefijo">C$</span>
+                    <input class="num-field price-field" inputmode="decimal" value="2.00" aria-label="Precio de Lata">
+                    <span class="sufijo">/lb</span>
+                  </span>
+                </td>
+                <td class="col-cant">—</td>
+                <td class="col-tot">—</td>
+                <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px"><use href="#i-abajo"></use></svg></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="barra-total">
+        <div class="barra-info">
+          <span>2 materiales · 2 pesadas</span>
+          <span class="guardado">Borrador guardado</span>
+        </div>
+        <div class="barra-cifra">
+          <span>TOTAL A PAGAR</span>
+          <strong>C$ 2,310.80</strong>
+        </div>
+        <div class="barra-accion">
+          <button type="button" class="btn btn-primario" data-go="vista">Vista previa →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== VISTA PREVIA -->
+    <section class="screen" data-screen="vista" aria-label="Vista previa y emisión">
+      <div class="page-head">
+        <div>
+          <button type="button" class="btn btn-fantasma btn-sm" data-go="compra">← Volver a editar</button>
+          <h1>Vista previa</h1>
+          <p class="sub">Revisá la hoja antes de emitir</p>
+        </div>
+        <span class="pill-borrador">BORRADOR</span>
+      </div>
+
+      <div id="vista-borrador">
+        <div class="hoja">
+          <div class="hoja-encabezado">
+            <div class="hoja-empresa">
+              <span class="hoja-logo" aria-hidden="true"><svg class="ico" style="width:28px;height:28px"><use href="#i-reciclar"></use></svg></span>
+              <span>
+                <strong class="hoja-empresa-nombre">Empresa Recicladora de Metales</strong>
+                <span class="hoja-empresa-linea">Recicladora de Materiales No Ferrosos</span>
+                <span class="hoja-empresa-datos">Km. 9½ Carretera nueva a León, frente a entrada Residencial Satélite Asososca 1c. arriba, Bodegas San Sebastián</span>
+                <span class="hoja-empresa-datos">7869-6894 / 8119-9237</span>
+              </span>
+            </div>
+            <div class="hoja-documento">
+              <span class="hoja-titulo-doc">ORDEN DE COMPRA O REQUISA DE MATERIALES</span>
+              <strong class="hoja-numero">BORRADOR</strong>
+              <span class="hoja-fecha">27 diciembre, 2026 · 10:42 a.m.</span>
+            </div>
+          </div>
+
+          <div class="hoja-proveedor"><span>Proveedor:</span> <strong>Rosa Pérez</strong></div>
+
+          <div class="tabla-scroll">
+            <table class="hoja-tabla">
+              <thead>
+                <tr><th>MATERIALES</th><th>LIBRAS</th><th>PRECIO</th><th>TOTAL</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Cobre No. 1</td><td>199</td><td>C$ 11.00</td><td>C$ 2,189.00</td></tr>
+                <tr><td>Aluminio Mixto</td><td>58</td><td>C$ 2.10</td><td>C$ 121.80</td></tr>
+              </tbody>
+              <tfoot>
+                <tr><td colspan="3">TOTAL</td><td>C$ 2,310.80</td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <p class="hoja-pago">Pago: Anticipo aplicado C$ 1,000.00 · Efectivo C$ 1,310.80</p>
+          <p class="hoja-firma">Firma del proveedor</p>
+        </div>
+
+        <div class="hoja-acciones">
+          <button type="button" class="btn btn-secundario">Descargar PDF</button>
+          <button type="button" class="btn btn-secundario">Descargar Excel</button>
+          <button type="button" class="btn btn-primario" data-open="precio-cambiado">Emitir e imprimir</button>
+          <button type="button" class="btn btn-fantasma" data-open="precio-cambiado">Solo emitir</button>
+        </div>
+      </div>
+
+      <div id="vista-emitida" hidden>
+        <div class="exito">
+          <div class="exito-icono" aria-hidden="true"><svg class="ico" style="width:26px;height:26px"><use href="#i-check"></use></svg></div>
+          <span class="exito-titulo">Factura 00007 emitida</span>
+          <p class="exito-texto">Total C$ 2,310.80 · Anticipo C$ 1,000.00 · Efectivo C$ 1,310.80</p>
+          <p class="ayuda">La impresión se simula en la demo; el inventario y el anticipo ya se actualizaron.</p>
+          <div class="exito-acciones">
+            <button type="button" class="btn btn-primario btn-sm">Imprimir otra copia</button>
+            <button type="button" class="btn btn-secundario btn-sm">Descargar Excel</button>
+            <button type="button" class="btn btn-fantasma btn-sm" data-go="facturas">Ver en Facturas</button>
+            <button type="button" class="btn btn-fantasma btn-sm" data-go="compra">Cerrar pestaña</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== FACTURAS -->
+    <section class="screen" data-screen="facturas" aria-label="Facturas">
+      <div class="page-head">
+        <div>
+          <h1>Facturas</h1>
+          <p class="sub">Compras de empresa, sucursal y ventas</p>
+        </div>
+      </div>
+
+      <div class="buscador-caja">
+        <label class="sr-only" for="buscar-factura">Buscar factura</label>
+        <input id="buscar-factura" class="campo buscador" type="search" placeholder="Buscar por número, proveedor o material…">
+      </div>
+
+      <div class="card" style="overflow:hidden">
+        <div class="tabla-scroll">
+          <table class="tabla-generica tabla-ancha">
+            <thead>
+              <tr><th>N.º</th><th>Tipo</th><th>Fecha</th><th>Proveedor</th><th class="der">Total</th><th>Estado</th></tr>
+            </thead>
+            <tbody>
+              <tr class="fila-click" data-open="detalle">
+                <td class="num-doc">00007</td><td>Compra</td><td>27 dic 2026</td><td>Rosa Pérez</td><td class="der">C$ 2,310.80</td>
+                <td><span class="badge badge-positivo">Vigente</span></td>
+              </tr>
+              <tr class="fila-click" data-open="detalle">
+                <td class="num-doc">00006</td><td>Compra</td><td>21 dic 2026</td><td>María López</td><td class="der">C$ 980.00</td>
+                <td><span class="badge badge-positivo">Vigente</span></td>
+              </tr>
+              <tr class="fila-click fila-anulada" data-open="detalle">
+                <td class="num-doc">00005</td><td>Compra</td><td>20 dic 2026</td><td>María López</td><td class="der">C$ 1,120.00</td>
+                <td><span class="badge badge-negativo">Anulada</span></td>
+              </tr>
+              <tr class="fila-click" data-open="detalle">
+                <td class="num-doc">T-00002</td><td>Compra sucursal</td><td>18 dic 2026</td><td>Tipitapa</td><td class="der">C$ 2,560.00</td>
+                <td><span class="badge badge-positivo">Vigente</span></td>
+              </tr>
+              <tr class="fila-click" data-open="detalle">
+                <td class="num-doc">V-00002</td><td>Venta</td><td>26 dic 2026</td><td>—</td><td class="der">C$ 420.00</td>
+                <td><span class="badge badge-positivo">Vigente</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CLIENTES -->
+    <section class="screen" data-screen="clientes" aria-label="Clientes">
+      <div class="page-head">
+        <div>
+          <h1>Clientes</h1>
+          <p class="sub">Precios, anticipos y movimientos</p>
+        </div>
+        <button type="button" class="btn btn-primario btn-sm" data-open="nuevo-cliente">＋ Nuevo cliente</button>
+      </div>
+
+      <div class="rejilla-dos">
+        <div class="card panel-lista">
+          <label class="sr-only" for="buscar-cliente">Buscar cliente</label>
+          <input id="buscar-cliente" class="campo" type="search" placeholder="Buscar cliente…">
+          <div class="lista-proveedores">
+            <button type="button" class="prov-item"><span style="font-size:18px;font-weight:650;color:var(--ink)">Cliente común</span><span>Precios generales</span></button>
+            <button type="button" class="prov-item elegido"><span style="font-size:18px;font-weight:650;color:var(--ink)">Rosa Pérez</span><span>Precios propios · Anticipo C$ 1,500.00</span></button>
+            <button type="button" class="prov-item"><span style="font-size:18px;font-weight:650;color:var(--ink)">María López</span><span>Precios propios</span></button>
+            <button type="button" class="prov-item"><span style="font-size:18px;font-weight:650;color:var(--ink)">Carlos Méndez</span><span>Precios propios</span></button>
+            <button type="button" class="prov-item"><span style="font-size:18px;font-weight:650;color:var(--ink)">Taller El Progreso</span><span>Precios propios · Anticipo C$ 800.00</span></button>
+            <button type="button" class="prov-item"><span style="font-size:18px;font-weight:650;color:var(--ink)">Doña Fátima</span><span>Precios generales</span></button>
+          </div>
+        </div>
+
+        <div class="card panel-detalle">
+          <div class="detalle-cabecera">
+            <h2>Rosa Pérez</h2>
+            <span class="badge badge-positivo">Precios propios</span>
+          </div>
+          <div class="detalle-datos">
+            <span>Teléfono: 7888-1204</span>
+            <span>Notas: sin notas</span>
+          </div>
+
+          <div class="anticipo-caja">
+            <div class="anticipo-caja-info">
+              <span class="campo-etiqueta">ANTICIPO · PENDIENTE DE MATERIAL</span>
+              <span class="anticipo-saldo">C$ 1,500.00</span>
+            </div>
+            <button type="button" class="btn btn-secundario btn-sm" data-open="dar-anticipo">Dar anticipo</button>
+          </div>
+
+          <div>
+            <p class="etiqueta" style="margin-bottom:8px">MOVIMIENTOS DEL ANTICIPO</p>
+            <ul class="estado-lista">
+              <li class="estado-fila">
+                <div class="estado-izq"><strong>Entrega</strong><span>10 diciembre, 2026</span></div>
+                <div class="estado-der"><strong class="monto-positivo">+C$ 2,500.00</strong></div>
+              </li>
+              <li class="estado-fila">
+                <div class="estado-izq"><strong>Aplicación · factura 00007</strong><span>27 diciembre, 2026</span></div>
+                <div class="estado-der"><strong class="monto-negativo">−C$ 1,000.00</strong></div>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="etiqueta" style="margin-bottom:8px">PRECIOS POR MATERIAL</p>
+            <div class="tabla-scroll">
+              <table class="tabla-generica tabla-precios">
+                <thead><tr><th>Material</th><th>Precio / lb</th><th>Origen</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Cobre No. 1</td>
+                    <td class="num-doc">C$ 10.00</td>
+                    <td><span class="badge badge-positivo">Propio</span></td>
+                    <td class="der"><button type="button" class="btn btn-secundario btn-sm" data-open="cambiar-precio">Cambiar precio</button></td>
+                  </tr>
+                  <tr>
+                    <td>Cobre No. 2</td>
+                    <td class="num-doc">C$ 10.50</td>
+                    <td><span class="badge badge-positivo">Propio</span></td>
+                    <td class="der"><button type="button" class="btn btn-secundario btn-sm" data-open="cambiar-precio">Cambiar precio</button></td>
+                  </tr>
+                  <tr>
+                    <td>Aluminio Mixto</td>
+                    <td class="num-doc">C$ 2.10</td>
+                    <td><span class="badge badge-positivo">Propio</span></td>
+                    <td class="der"><button type="button" class="btn btn-secundario btn-sm" data-open="cambiar-precio">Cambiar precio</button></td>
+                  </tr>
+                  <tr>
+                    <td>Bronce</td>
+                    <td class="num-doc">C$ 9.00</td>
+                    <td><span class="badge badge-positivo">Propio</span></td>
+                    <td class="der"><button type="button" class="btn btn-secundario btn-sm" data-open="cambiar-precio">Cambiar precio</button></td>
+                  </tr>
+                  <tr>
+                    <td>Lata</td>
+                    <td class="vacio" style="color:var(--ink-3)">Sin precio</td>
+                    <td><span class="badge">General C$ 2.00</span></td>
+                    <td class="der"><button type="button" class="btn btn-secundario btn-sm" data-open="cambiar-precio">Cambiar precio</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== INVENTARIO -->
+    <section class="screen" data-screen="inventario" aria-label="Inventario">
+      <div class="page-head">
+        <div>
+          <h1>Inventario</h1>
+          <p class="sub">Libro de movimientos por material</p>
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn btn-secundario btn-sm" data-open="nuevo-material">＋ Agregar material</button>
+          <button type="button" class="btn btn-secundario btn-sm" data-open="inventario-inicial">＋ Inventario inicial</button>
+          <button type="button" class="btn btn-fantasma btn-sm">Descargar PDF</button>
+        </div>
+      </div>
+
+      <div class="card bloque" style="margin-bottom:14px">
+        <h2>En bodega</h2>
+        <div class="tabla-scroll">
+          <table class="tabla-generica">
+            <thead><tr><th>Material</th><th class="der">En bodega</th><th class="der">Movimientos</th><th></th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Cobre No. 1</td><td class="der num-doc">239 lb</td><td class="der">4</td>
+                <td class="der"><button type="button" class="btn btn-secundario btn-sm">Ver estado de cuenta</button></td>
+              </tr>
+              <tr>
+                <td>Aluminio Mixto</td><td class="der num-doc">58 lb</td><td class="der">1</td>
+                <td class="der"><button type="button" class="btn btn-secundario btn-sm">Ver estado de cuenta</button></td>
+              </tr>
+              <tr>
+                <td>Bronce</td><td class="der num-doc">120 lb</td><td class="der">1</td>
+                <td class="der"><button type="button" class="btn btn-secundario btn-sm">Ver estado de cuenta</button></td>
+              </tr>
+              <tr>
+                <td>Cobre No. 2</td><td class="der num-doc">0 lb</td><td class="der">0</td>
+                <td class="der"><button type="button" class="btn btn-secundario btn-sm">Ver estado de cuenta</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card bloque" style="margin-bottom:14px">
+        <div class="promedio-cabecera">
+          <div>
+            <h2>Precio promedio de compra</h2>
+            <p class="ayuda">Compras de empresa vigentes; excluye sucursal y anuladas.</p>
+          </div>
+          <div class="segmentado segmentado-chico" data-seg role="group" aria-label="Ventana de promedio">
+            <button type="button">1d</button>
+            <button type="button" class="activo">1 sem</button>
+            <button type="button">2 sem</button>
+            <button type="button">3 sem</button>
+            <button type="button">1 mes</button>
+          </div>
+        </div>
+        <div class="tabla-scroll">
+          <table class="tabla-generica">
+            <thead><tr><th>Material</th><th class="der">Promedio / lb</th><th class="der">Invertido</th></tr></thead>
+            <tbody>
+              <tr><td>Cobre No. 1</td><td class="der num-doc">C$ 10.83</td><td class="der">C$ 2,155.17</td></tr>
+              <tr><td>Aluminio Mixto</td><td class="der num-doc">C$ 2.10</td><td class="der">C$ 121.80</td></tr>
+              <tr><td>Bronce</td><td class="der num-doc">C$ 9.00</td><td class="der">C$ 1,080.00</td></tr>
+              <tr><td>Cobre No. 2</td><td class="der">—</td><td class="der">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card estado-cabecera">
+        <div>
+          <span class="etiqueta">ESTADO DE CUENTA</span>
+          <h2>Cobre No. 1</h2>
+        </div>
+        <div class="stock-grande">
+          <strong>239 lb</strong>
+          <span>≈ 108,409 g en el libro</span>
+        </div>
+      </div>
+
+      <ul class="estado-lista">
+        <li class="estado-fila">
+          <div class="estado-izq"><strong>Factura 00007 · compra a Rosa Pérez</strong><span>27 diciembre, 2026 · 10:42 a.m.</span></div>
+          <div class="estado-der"><strong class="monto-positivo">+199 lb</strong><span>Saldo 239 lb</span></div>
+        </li>
+        <li class="estado-fila">
+          <div class="estado-izq"><strong>Venta V-00002 · salida por venta</strong><span>26 diciembre, 2026 · 4:10 p.m.</span></div>
+          <div class="estado-der"><strong class="monto-negativo">−40 lb</strong><span>Saldo 40 lb</span></div>
+        </li>
+        <li class="estado-fila">
+          <div class="estado-izq"><strong>Inventario inicial</strong><span>15 diciembre, 2026 · 8:00 a.m.</span></div>
+          <div class="estado-der"><strong class="monto-positivo">+100 lb</strong><span>Saldo 100 lb</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== VENTAS -->
+    <section class="screen" data-screen="ventas" aria-label="Ventas">
+      <div class="page-head">
+        <div>
+          <h1>Ventas</h1>
+          <p class="sub">Salida de inventario cobrada en efectivo</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <form class="form-venta" id="form-venta">
+          <div class="form-fila">
+            <label for="venta-material">Material</label>
+            <select id="venta-material" class="campo">
+              <option value="Cobre No. 2">Cobre No. 2</option>
+              <option value="Cobre No. 1">Cobre No. 1</option>
+              <option value="Aluminio Mixto">Aluminio Mixto</option>
+              <option value="Bronce">Bronce</option>
+              <option value="Lata">Lata</option>
+            </select>
+          </div>
+          <div class="form-fila">
+            <label for="venta-cantidad">Cantidad (lb)</label>
+            <input id="venta-cantidad" class="num-field" inputmode="numeric" value="40">
+          </div>
+          <div class="form-fila">
+            <label for="venta-precio">Precio por libra</label>
+            <div class="input-prefijo">
+              <span class="prefijo">C$</span>
+              <input id="venta-precio" class="num-field" inputmode="decimal" value="10.00">
+            </div>
+          </div>
+          <div class="total-venta">
+            <span>TOTAL</span>
+            <strong id="venta-total">C$ 400.00</strong>
+          </div>
+          <button type="submit" class="btn btn-primario" id="btn-venta">Registrar venta</button>
+        </form>
+        <p class="aviso-linea" id="venta-aviso">En bodega: 239 lb de Cobre No. 2.</p>
+      </div>
+
+      <div class="card bloque">
+        <h2>Últimas ventas</h2>
+        <div class="tabla-scroll">
+          <table class="tabla-generica">
+            <thead><tr><th>N.º</th><th>Fecha</th><th>Materiales</th><th class="der">Total</th></tr></thead>
+            <tbody>
+              <tr><td class="num-doc">V-00002</td><td>26 dic 2026</td><td>Cobre No. 2 · 40 lb</td><td class="der num-doc">C$ 400.00</td></tr>
+              <tr><td class="num-doc">V-00001</td><td>24 dic 2026</td><td>Aluminio Mixto · 50 lb</td><td class="der num-doc">C$ 105.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== REPORTES -->
+    <section class="screen" data-screen="reportes" aria-label="Reportes">
+      <div class="page-head">
+        <div>
+          <h1>Reportes</h1>
+          <p class="sub">Compras, ventas y precios por período</p>
+        </div>
+      </div>
+
+      <div class="filtros-reporte">
+        <div class="segmentado" data-seg role="group" aria-label="Período">
+          <button type="button">1 día</button>
+          <button type="button" class="activo">1 semana</button>
+          <button type="button">2 semanas</button>
+          <button type="button">3 semanas</button>
+          <button type="button">1 mes</button>
+        </div>
+        <div class="selector-mes-caja">
+          <label class="campo-etiqueta" for="reportes-mes">O por mes</label>
+          <select id="reportes-mes" class="campo">
+            <option>Diciembre 2026</option>
+            <option>Noviembre 2026</option>
+          </select>
+        </div>
+      </div>
+      <p class="ayuda lapso-actual">Últimos 7 días</p>
+
+      <div class="kpis">
+        <div class="card kpi"><span class="kpi-label">DINERO INVERTIDO</span><span class="kpi-valor">C$ 12,430.00</span></div>
+        <div class="card kpi"><span class="kpi-label">MATERIALES COMPRADOS</span><span class="kpi-valor">1,240 lb</span></div>
+        <div class="card kpi"><span class="kpi-label">VENTAS</span><span class="kpi-valor">C$ 3,850.00</span></div>
+        <div class="card kpi"><span class="kpi-label">FACTURAS DEL LAPSO</span><span class="kpi-valor">8</span></div>
+      </div>
+
+      <div class="rejilla-reportes">
+        <div class="card bloque">
+          <h2>Material comprado</h2>
+          <div class="tabla-scroll">
+            <table class="tabla-generica">
+              <thead><tr><th>Material</th><th class="der">Libras</th><th class="der">Invertido</th></tr></thead>
+              <tbody>
+                <tr><td>Cobre No. 2</td><td class="der num-doc">400 lb</td><td class="der">C$ 4,200.00</td></tr>
+                <tr><td>Cobre No. 1</td><td class="der num-doc">199 lb</td><td class="der">C$ 2,189.00</td></tr>
+                <tr><td>Bronce</td><td class="der num-doc">120 lb</td><td class="der">C$ 1,080.00</td></tr>
+                <tr><td>Aluminio Mixto</td><td class="der num-doc">58 lb</td><td class="der">C$ 121.80</td></tr>
+                <tr><td>Lata</td><td class="der num-doc">100 lb</td><td class="der">C$ 200.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card bloque">
+          <h2>Inventario actual</h2>
+          <div class="tabla-scroll">
+            <table class="tabla-generica">
+              <thead><tr><th>Material</th><th class="der">En bodega</th></tr></thead>
+              <tbody>
+                <tr><td>Cobre No. 1</td><td class="der num-doc">239 lb</td></tr>
+                <tr><td>Bronce</td><td class="der num-doc">120 lb</td></tr>
+                <tr><td>Lata</td><td class="der num-doc">100 lb</td></tr>
+                <tr><td>Aluminio Mixto</td><td class="der num-doc">58 lb</td></tr>
+                <tr><td>Cobre No. 2</td><td class="der num-doc">0 lb</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bloque" style="margin-bottom:14px">
+        <h2>Proveedores que más nos vendieron</h2>
+        <ol class="ranking">
+          <li><span class="rank-puesto">1</span><span class="rank-nombre">Rosa Pérez</span><span class="rank-detalle">4 facturas · 620 lb</span><span class="rank-total">C$ 6,820.00</span></li>
+          <li><span class="rank-puesto">2</span><span class="rank-nombre">Tipitapa</span><span class="rank-detalle">2 facturas · 700 lb</span><span class="rank-total">C$ 6,120.00</span></li>
+          <li><span class="rank-puesto">3</span><span class="rank-nombre">María López</span><span class="rank-detalle">1 factura · 240 lb</span><span class="rank-total">C$ 2,684.00</span></li>
+          <li><span class="rank-puesto">4</span><span class="rank-nombre">Taller El Progreso</span><span class="rank-detalle">1 factura · 80 lb</span><span class="rank-total">C$ 806.00</span></li>
+        </ol>
+      </div>
+
+      <div class="card bloque" style="margin-bottom:14px">
+        <div class="promedio-cabecera">
+          <div>
+            <h2>Precios por proveedor</h2>
+            <p class="ayuda">Mejor precio por material marcado con ★. La sucursal queda fuera.</p>
+          </div>
+          <div class="filtro-matriz" style="flex:1 1 200px;max-width:320px">
+            <label class="sr-only" for="filtro-matriz">Filtrar material</label>
+            <select id="filtro-matriz" class="campo">
+              <option>Todos los materiales</option>
+              <option>Cobre No. 1</option>
+              <option>Cobre No. 2</option>
+              <option>Aluminio Mixto</option>
+              <option>Bronce</option>
+            </select>
+          </div>
+        </div>
+        <div class="tabla-scroll">
+          <table class="matriz">
+            <thead>
+              <tr><th>Material</th><th>Rosa Pérez</th><th>María López</th><th>Cliente común</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Cobre No. 1</td><td class="celda-mejor">★ C$ 10.00</td><td>C$ 11.50</td><td>C$ 12.00</td></tr>
+              <tr><td>Cobre No. 2</td><td>C$ 10.50</td><td class="celda-mejor">★ C$ 9.80</td><td>C$ 10.00</td></tr>
+              <tr><td>Aluminio Mixto</td><td class="celda-mejor">★ C$ 2.10</td><td>C$ 2.40</td><td>C$ 2.50</td></tr>
+              <tr><td>Bronce</td><td>C$ 9.00</td><td>C$ 8.50</td><td>C$ 8.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="matriz-pie">★ aparece solo cuando el mejor precio es único.</p>
+      </div>
+
+      <div class="card bloque">
+        <h2>Precios de la sucursal</h2>
+        <div class="tabla-scroll">
+          <table class="tabla-generica">
+            <thead><tr><th>Material</th><th class="der">Precio sucursal</th><th class="der">Mejor cliente</th></tr></thead>
+            <tbody>
+              <tr><td>Cobre No. 2</td><td class="der num-doc">C$ 8.50</td><td class="der">C$ 9.80</td></tr>
+              <tr><td>Cobre No. 1</td><td class="der num-doc">C$ 11.00</td><td class="der">C$ 10.00</td></tr>
+              <tr><td>Aluminio Mixto</td><td class="der num-doc">C$ 2.00</td><td class="der">C$ 2.10</td></tr>
+              <tr><td>Bronce</td><td class="der num-doc">C$ 8.00</td><td class="der">C$ 8.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CRISMETAL -->
+    <section class="screen" data-screen="crismetal" aria-label="CrisMetal">
+      <div class="page-head">
+        <div>
+          <h1>CrisMetal · Tipitapa</h1>
+          <p class="sub">Sub-acopio propio · no es un cliente</p>
+        </div>
+        <span class="badge badge-positivo">Serie T-</span>
+      </div>
+
+      <div class="card cuenta-sucursal">
+        <div class="cuenta-dato">
+          <span class="kpi-label">ANTICIPOS ENTREGADOS</span>
+          <strong>C$ 6,000.00</strong>
+        </div>
+        <div class="cuenta-dato">
+          <span class="kpi-label">COMPRADO POR LA SUCURSAL</span>
+          <strong>C$ 6,120.00</strong>
+        </div>
+        <div class="cuenta-dato cuenta-saldo">
+          <span class="kpi-label">SALDO</span>
+          <strong class="monto-positivo">C$ 120.00</strong>
+          <span class="ayuda">A favor de la sucursal</span>
+        </div>
+      </div>
+
+      <details class="card cuenta-movimientos">
+        <summary>Ver movimientos de la cuenta de la sucursal</summary>
+        <ul class="estado-lista" style="box-shadow:none;border:0;background:transparent">
+          <li class="estado-fila" style="padding:10px 0">
+            <div class="estado-izq"><strong>Entrega</strong><span>5 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-positivo">+C$ 4,000.00</strong></div>
+          </li>
+          <li class="estado-fila" style="padding:10px 0">
+            <div class="estado-izq"><strong>Aplicación · compra T-00001</strong><span>12 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-negativo">−C$ 3,560.00</strong></div>
+          </li>
+          <li class="estado-fila" style="padding:10px 0">
+            <div class="estado-izq"><strong>Entrega</strong><span>15 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-positivo">+C$ 2,000.00</strong></div>
+          </li>
+          <li class="estado-fila" style="padding:10px 0">
+            <div class="estado-izq"><strong>Aplicación · compra T-00002</strong><span>18 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-negativo">−C$ 2,560.00</strong></div>
+          </li>
+        </ul>
+      </details>
+
+      <div class="subtabs" data-subtabs role="tablist" aria-label="Secciones de CrisMetal">
+        <button type="button" class="activo" role="tab" data-subtab="compra" aria-selected="true">Compra</button>
+        <button type="button" role="tab" data-subtab="facturas" aria-selected="false">Facturas</button>
+        <button type="button" role="tab" data-subtab="inventario" aria-selected="false">Inventario</button>
+      </div>
+
+      <div data-subpanel="compra">
+        <div class="card proveedor-card">
+          <div class="proveedor-texto">
+            <span class="etiqueta">PROVEEDOR FIJO</span>
+            <button type="button" class="selector-proveedor selector-fijo" disabled>Tipitapa</button>
+            <span class="ayuda">Precios de la sucursal · serie T-</span>
+          </div>
+          <span class="badge badge-aviso">A cuenta de la sucursal</span>
+        </div>
+
+        <div class="card tabla-card" style="margin-bottom:14px">
+          <div class="tabla-scroll">
+            <table class="tabla-materiales">
+              <thead><tr><th class="col-num">#</th><th>Material</th><th class="col-cant">Libras</th><th class="col-tot">Total</th><th class="col-acc"><span class="sr-only">Abrir pesadas</span></th></tr></thead>
+              <tbody>
+                <tr class="fila-mat con-cantidad">
+                  <td class="col-num">1</td>
+                  <td>
+                    <span class="nombre-mat">Cobre No. 2</span>
+                    <span class="linea-precio">
+                      <span class="prefijo">C$</span>
+                      <input class="num-field price-field" inputmode="decimal" value="8.50" aria-label="Precio de sucursal de Cobre No. 2">
+                      <span class="sufijo">/lb</span>
+                    </span>
+                  </td>
+                  <td class="col-cant">100 lb</td>
+                  <td class="col-tot">C$ 850.00</td>
+                  <td class="col-acc"><span class="chevron"><svg class="ico" style="width:20px;height:20px;transform:rotate(90deg)"><use href="#i-abajo"></use></svg></span></td>
+                </tr>
+                <tr class="fila-pesadas">
+                  <td colspan="5">
+                    <div class="editor-pesadas">
+                      <div class="editor-head"><strong>Pesadas · Cobre No. 2</strong><span>1 registrada</span></div>
+                      <div class="tabla-scroll">
+                        <table class="tabla-pesadas">
+                          <thead><tr><th>#</th><th>Peso</th><th>Tara</th><th>Neto</th><th></th></tr></thead>
+                          <tbody>
+                            <tr>
+                              <td>1</td>
+                              <td><input class="num-field" inputmode="numeric" value="100" aria-label="Peso pesada 1"></td>
+                              <td><input class="num-field" inputmode="numeric" value="0" aria-label="Tara pesada 1"></td>
+                              <td class="neto">= 100 lb</td>
+                              <td><button type="button" class="icon-btn" aria-label="Quitar pesada 1"><svg class="ico" style="width:18px;height:18px"><use href="#i-equis"></use></svg></button></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="editor-pie">
+                        <button type="button" class="btn btn-secundario btn-sm">＋ Agregar pesada</button>
+                        <span class="suma">Suma: <strong>100 lb</strong></span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="barra-total">
+          <div class="barra-info">
+            <span>1 material · 1 pesada</span>
+            <span class="guardado">Pago: a cuenta de la sucursal</span>
+          </div>
+          <div class="barra-cifra">
+            <span>TOTAL A CUENTA</span>
+            <strong>C$ 850.00</strong>
+          </div>
+          <div class="barra-accion">
+            <button type="button" class="btn btn-primario" data-go="vista">Vista previa →</button>
+          </div>
+        </div>
+      </div>
+
+      <div data-subpanel="facturas" hidden>
+        <div class="card" style="overflow:hidden">
+          <div class="tabla-scroll">
+            <table class="tabla-generica tabla-ancha">
+              <thead><tr><th>N.º</th><th>Fecha</th><th>Proveedor</th><th class="der">Total</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr class="fila-click" data-open="detalle">
+                  <td class="num-doc">T-00002</td><td>18 dic 2026</td><td>Tipitapa</td><td class="der">C$ 2,560.00</td>
+                  <td><span class="badge badge-positivo">Vigente</span></td>
+                </tr>
+                <tr class="fila-click" data-open="detalle">
+                  <td class="num-doc">T-00001</td><td>12 dic 2026</td><td>Tipitapa</td><td class="der">C$ 3,560.00</td>
+                  <td><span class="badge badge-positivo">Vigente</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div data-subpanel="inventario" hidden>
+        <div class="card bloque">
+          <h2>Comprado por la sucursal</h2>
+          <div class="tabla-scroll">
+            <table class="tabla-generica">
+              <thead><tr><th>Material</th><th class="der">Comprado</th><th class="der">Movimientos</th></tr></thead>
+              <tbody>
+                <tr><td>Cobre No. 2</td><td class="der num-doc">700 lb</td><td class="der">2</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <ul class="estado-lista">
+          <li class="estado-fila">
+            <div class="estado-izq"><strong>CrisMetal T-00002 · compra a Tipitapa</strong><span>18 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-positivo">+300 lb</strong><span>Acumulado 700 lb</span></div>
+          </li>
+          <li class="estado-fila">
+            <div class="estado-izq"><strong>CrisMetal T-00001 · compra a Tipitapa</strong><span>12 diciembre, 2026</span></div>
+            <div class="estado-der"><strong class="monto-positivo">+400 lb</strong><span>Acumulado 400 lb</span></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom nav: 4 tabs -->
+  <nav class="bottom-nav" aria-label="Secciones principales">
+    <button type="button" class="bnav-item is-active" data-go="compra">
+      <svg class="ico"><use href="#i-compra"></use></svg><span>Compra</span>
+    </button>
+    <button type="button" class="bnav-item" data-go="facturas">
+      <svg class="ico"><use href="#i-facturas"></use></svg><span>Facturas</span>
+    </button>
+    <button type="button" class="fab-nav" data-open="acciones" aria-label="Acciones rápidas" aria-haspopup="dialog">
+      <svg class="ico"><use href="#i-mas"></use></svg>
+    </button>
+    <button type="button" class="bnav-item" data-go="clientes">
+      <svg class="ico"><use href="#i-clientes"></use></svg><span>Clientes</span>
+    </button>
+    <button type="button" class="bnav-item" data-go="inventario">
+      <svg class="ico"><use href="#i-inventario"></use></svg><span>Inventario</span>
+    </button>
+  </nav>
+</div>
+
+<!-- FAB de escritorio -->
+<button type="button" class="fab" data-open="acciones" aria-label="Acciones rápidas" aria-haspopup="dialog">
+  <svg class="ico"><use href="#i-mas"></use></svg>
+</button>
+
+<!-- ===================================================== MODALES -->
+
+<!-- Proveedor -->
+<div class="modal-layer" data-modal="proveedor" role="dialog" aria-modal="true" aria-labelledby="m-proveedor-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-proveedor-title">Elegir proveedor</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <label class="sr-only" for="buscar-proveedor">Buscar proveedor</label>
+      <input id="buscar-proveedor" class="campo" type="search" placeholder="Buscar proveedor…">
+      <ul class="lista-opciones">
+        <li><button type="button" class="opcion-proveedor"><strong>Cliente común</strong><span>Precios generales</span></button></li>
+        <li><button type="button" class="opcion-proveedor elegida"><strong>Rosa Pérez</strong><span>Precios propios · Anticipo C$ 1,500.00</span></button></li>
+        <li><button type="button" class="opcion-proveedor"><strong>María López</strong><span>Precios propios</span></button></li>
+        <li><button type="button" class="opcion-proveedor"><strong>Carlos Méndez</strong><span>Precios propios</span></button></li>
+        <li><button type="button" class="opcion-proveedor"><strong>Taller El Progreso</strong><span>Precios propios · Anticipo C$ 800.00</span></button></li>
+        <li><button type="button" class="opcion-proveedor"><strong>Doña Fátima</strong><span>Precios generales</span></button></li>
+      </ul>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm">＋ Nuevo proveedor</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close>Usar proveedor</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Precio cambiado -->
+<div class="modal-layer" data-modal="precio-cambiado" role="dialog" aria-modal="true" aria-labelledby="m-precio-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-precio-title">Se cambió el precio</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p>Cobre No. 1 pasó de <strong>C$ 10.00</strong> a <strong>C$ 11.00</strong> por libra en esta factura.</p>
+      <p class="ayuda">¿Guardar C$ 11.00 como precio de Rosa Pérez o usar ese precio solo en esta factura?</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close data-emitir>Solo esta factura</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-emitir>Guardar como precio del proveedor</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Cerrar pestaña -->
+<div class="modal-layer" data-modal="cerrar-pestana" role="dialog" aria-modal="true" aria-labelledby="m-cerrar-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-cerrar-title">Cerrar pestaña</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p>La pestaña tiene pesadas sin emitir. Si la cerrás, se descartan.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Seguir editando</button>
+      <button type="button" class="btn btn-peligro btn-sm" data-close>Cerrar y descartar</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Detalle de factura (drawer derecha) -->
+<div class="modal-layer modal-layer--drawer" data-modal="detalle" role="dialog" aria-modal="true" aria-labelledby="m-detalle-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <div>
+        <h2 id="m-detalle-title">Factura 00007</h2>
+        <div class="fila-badges">
+          <span class="badge badge-positivo">Compra</span>
+          <span class="badge badge-positivo">Vigente</span>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="drawer-datos">
+        <span><strong>Fecha:</strong> 27 diciembre, 2026 · 10:42 a.m.</span>
+        <span><strong>Proveedor:</strong> Rosa Pérez</span>
+        <span><strong>Pago:</strong> Anticipo C$ 1,000.00 · Efectivo C$ 1,310.80</span>
+      </div>
+      <div class="tabla-scroll">
+        <table class="tabla-generica tabla-ancha">
+          <thead><tr><th>Material</th><th class="der">Libras</th><th class="der">Precio</th><th class="der">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Cobre No. 1</td><td class="der">199</td><td class="der">C$ 11.00</td><td class="der">C$ 2,189.00</td></tr>
+            <tr><td>Aluminio Mixto</td><td class="der">58</td><td class="der">C$ 2.10</td><td class="der">C$ 121.80</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="fila-total"><span>Total</span><strong>C$ 2,310.80</strong></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario btn-sm">Reimprimir / PDF</button>
+        <button type="button" class="btn btn-secundario btn-sm">Descargar Excel</button>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-open="corregir">Corregir</button>
+      <button type="button" class="btn btn-peligro btn-sm" data-open="anular">Anular factura</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Anular -->
+<div class="modal-layer" data-modal="anular" role="dialog" aria-modal="true" aria-labelledby="m-anular-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-anular-title">Anular factura 00007</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p>El inventario se revierte y el anticipo aplicado vuelve al saldo del cliente.</p>
+      <div>
+        <label class="campo-etiqueta" for="anular-motivo">Motivo de la anulación</label>
+        <textarea id="anular-motivo" class="campo" placeholder="Escribí el motivo…"></textarea>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-peligro btn-sm" data-close>Anular factura</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Corregir -->
+<div class="modal-layer" data-modal="corregir" role="dialog" aria-modal="true" aria-labelledby="m-corregir-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-corregir-title">Corregir factura 00005</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p>Se anula la factura original y se abre una compra nueva con los mismos datos y precios.</p>
+      <div>
+        <label class="campo-etiqueta" for="corregir-motivo">Motivo de la corrección</label>
+        <textarea id="corregir-motivo" class="campo" placeholder="Escribí el motivo…"></textarea>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-go="compra">Anular y abrir nueva compra</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Cambiar precio -->
+<div class="modal-layer" data-modal="cambiar-precio" role="dialog" aria-modal="true" aria-labelledby="m-cambiarp-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-cambiarp-title">Cambiar precio</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p class="ayuda">Precio actual: C$ 10.00 por libra de Cobre No. 1.</p>
+      <div>
+        <label class="campo-etiqueta" for="nuevo-precio">Precio nuevo</label>
+        <div class="input-prefijo">
+          <span class="prefijo">C$</span>
+          <input id="nuevo-precio" class="num-field" style="flex:1;height:54px" inputmode="decimal" value="11.00">
+        </div>
+      </div>
+      <p class="ayuda">Se le dará este precio a las próximas facturas. Las facturas ya emitidas no cambian.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Precio de Rosa Pérez guardado">Guardar nuevo precio</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Dar anticipo -->
+<div class="modal-layer" data-modal="dar-anticipo" role="dialog" aria-modal="true" aria-labelledby="m-anticipo-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-anticipo-title">Dar anticipo</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <p class="ayuda">Saldo actual: C$ 1,500.00 · Rosa Pérez</p>
+      <div>
+        <label class="campo-etiqueta" for="anticipo-monto">Monto</label>
+        <div class="input-prefijo">
+          <span class="prefijo">C$</span>
+          <input id="anticipo-monto" class="num-field" style="flex:1;height:54px" inputmode="decimal" value="500.00">
+        </div>
+      </div>
+      <div>
+        <label class="campo-etiqueta" for="anticipo-nota">Nota (opcional)</label>
+        <input id="anticipo-nota" class="campo" type="text" placeholder="Ej.: entregó para el próximo cobre">
+      </div>
+      <p class="ayuda">Se suma al saldo y se aplica a las próximas compras.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Anticipo registrado">Registrar anticipo</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Nuevo cliente -->
+<div class="modal-layer" data-modal="nuevo-cliente" role="dialog" aria-modal="true" aria-labelledby="m-cliente-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-cliente-title">Nuevo cliente</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div>
+        <label class="campo-etiqueta" for="nuevo-cliente-nombre">Nombre</label>
+        <input id="nuevo-cliente-nombre" class="campo" type="text" placeholder="Ej.: Ana Torres">
+      </div>
+      <p class="ayuda">Empieza con precios generales; después se le pueden cargar precios propios.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Cliente creado">Crear cliente</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Nuevo proveedor -->
+<div class="modal-layer" data-modal="nuevo-proveedor" role="dialog" aria-modal="true" aria-labelledby="m-proveedor-nuevo-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-proveedor-nuevo-title">Nuevo proveedor</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div>
+        <label class="campo-etiqueta" for="nuevo-proveedor-nombre">Nombre</label>
+        <input id="nuevo-proveedor-nombre" class="campo" type="text" placeholder="Ej.: Ana Torres">
+      </div>
+      <p class="ayuda">Se crea con los precios de la factura actual como precios propios del proveedor.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Proveedor creado">Crear proveedor</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Nuevo material -->
+<div class="modal-layer" data-modal="nuevo-material" role="dialog" aria-modal="true" aria-labelledby="m-material-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-material-title">Agregar material</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div>
+        <label class="campo-etiqueta" for="material-nombre">Nombre</label>
+        <input id="material-nombre" class="campo" type="text" placeholder="Ej.: Cobre quemado">
+      </div>
+      <div>
+        <label class="campo-etiqueta" for="material-unidad">Unidad</label>
+        <select id="material-unidad" class="campo">
+          <option value="lb">Libras (lb)</option>
+          <option value="kg">Kilogramos (kg)</option>
+        </select>
+      </div>
+      <div>
+        <label class="campo-etiqueta" for="material-precio">Precio general (opcional)</label>
+        <div class="input-prefijo">
+          <span class="prefijo">C$</span>
+          <input id="material-precio" class="num-field" style="flex:1;height:54px" inputmode="decimal" placeholder="0.00">
+        </div>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Material agregado">Agregar material</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Inventario inicial -->
+<div class="modal-layer" data-modal="inventario-inicial" role="dialog" aria-modal="true" aria-labelledby="m-inicial-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-inicial-title">Inventario inicial</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div>
+        <label class="campo-etiqueta" for="inicial-material">Material</label>
+        <select id="inicial-material" class="campo">
+          <option>Cobre No. 1</option>
+          <option>Cobre No. 2</option>
+          <option>Aluminio Mixto</option>
+          <option>Bronce</option>
+        </select>
+      </div>
+      <div>
+        <label class="campo-etiqueta" for="inicial-cantidad">Cantidad (lb)</label>
+        <input id="inicial-cantidad" class="num-field" style="width:100%;height:54px" inputmode="numeric" value="100">
+      </div>
+      <div>
+        <label class="campo-etiqueta" for="inicial-nota">Nota (opcional)</label>
+        <input id="inicial-nota" class="campo" type="text" placeholder="Ej.: conteo de apertura">
+      </div>
+      <p class="ayuda">Es un ajuste positivo: no cuenta como compra ni promedia precio.</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-secundario btn-sm" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primario btn-sm" data-close data-toast="Inventario inicial registrado">Registrar inventario</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Acciones rápidas (FAB) -->
+<div class="modal-layer" data-modal="acciones" role="dialog" aria-modal="true" aria-labelledby="m-acciones-title">
+  <div class="modal-panel">
+    <header class="modal-head">
+      <h2 id="m-acciones-title">Acciones rápidas</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-equis"></use></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="acciones-lista">
+        <button type="button" class="accion-item" data-close data-go="compra">
+          <span class="accion-icono"><svg class="ico"><use href="#i-compra"></use></svg></span>
+          <span class="accion-texto"><strong>Nueva compra</strong><span>Elegir proveedor y cargar pesadas</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-go="vista">
+          <span class="accion-icono"><svg class="ico"><use href="#i-facturas"></use></svg></span>
+          <span class="accion-texto"><strong>Vista previa y emisión</strong><span>Revisar y emitir el borrador actual</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-go="ventas">
+          <span class="accion-icono"><svg class="ico"><use href="#i-ventas"></use></svg></span>
+          <span class="accion-texto"><strong>Registrar venta</strong><span>Salida de inventario en efectivo</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-open="dar-anticipo">
+          <span class="accion-icono"><svg class="ico"><use href="#i-clientes"></use></svg></span>
+          <span class="accion-texto"><strong>Dar anticipo</strong><span>A cuenta de la próxima compra</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-open="nuevo-cliente">
+          <span class="accion-icono"><svg class="ico"><use href="#i-clientes"></use></svg></span>
+          <span class="accion-texto"><strong>Nuevo cliente</strong><span>Empieza con precios generales</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-open="nuevo-proveedor">
+          <span class="accion-icono"><svg class="ico"><use href="#i-compra"></use></svg></span>
+          <span class="accion-texto"><strong>Nuevo proveedor</strong><span>Guardar también los precios de la factura</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-open="nuevo-material">
+          <span class="accion-icono"><svg class="ico"><use href="#i-inventario"></use></svg></span>
+          <span class="accion-texto"><strong>Agregar material</strong><span>Nombre, unidad y precio general</span></span>
+        </button>
+        <button type="button" class="accion-item" data-close data-open="inventario-inicial">
+          <span class="accion-icono"><svg class="ico"><use href="#i-inventario"></use></svg></span>
+          <span class="accion-texto"><strong>Inventario inicial</strong><span>Ajuste positivo de apertura</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var screens = document.querySelectorAll('.screen');
+  var titles = {
+    compra: 'Compra',
+    vista: 'Vista previa',
+    facturas: 'Facturas',
+    clientes: 'Clientes',
+    inventario: 'Inventario',
+    ventas: 'Ventas',
+    reportes: 'Reportes',
+    crismetal: 'CrisMetal'
+  };
+
+  var menu = document.getElementById('menu-drawer');
+  var scrim = document.getElementById('menu-scrim');
+  var btnMenu = document.getElementById('btn-menu');
+  var btnCerrarMenu = document.getElementById('btn-cerrar-menu');
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+
+  function showToast(msg) {
+    if (!toast || !msg) return;
+    toast.textContent = msg;
+    toast.classList.add('is-visible');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.classList.remove('is-visible'); }, 2600);
+  }
+
+  function openMenu() {
+    menu.classList.add('is-open');
+    scrim.classList.add('is-open');
+    btnMenu.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeMenu() {
+    menu.classList.remove('is-open');
+    scrim.classList.remove('is-open');
+    btnMenu.setAttribute('aria-expanded', 'false');
+  }
+
+  function go(id) {
+    if (!titles[id]) return;
+    screens.forEach(function (s) { s.classList.toggle('is-active', s.dataset.screen === id); });
+    document.querySelectorAll('.nav-item').forEach(function (b) {
+      b.classList.toggle('is-active', b.dataset.go === id);
+    });
+    document.querySelectorAll('.bnav-item').forEach(function (b) {
+      b.classList.toggle('is-active', b.dataset.go === id);
+    });
+    var t = document.getElementById('topbar-title');
+    if (t) t.textContent = titles[id];
+    closeMenu();
+    window.scrollTo(0, 0);
+  }
+
+  function closeLayer(layer) {
+    layer.classList.remove('is-open');
+    if (!document.querySelector('.modal-layer.is-open')) {
+      document.documentElement.classList.remove('modal-open');
+    }
+  }
+
+  function openModal(id) {
+    document.querySelectorAll('.modal-layer.is-open').forEach(function (l) { l.classList.remove('is-open'); });
+    var layer = document.querySelector('.modal-layer[data-modal="' + id + '"]');
+    if (!layer) return;
+    closeMenu();
+    layer.classList.add('is-open');
+    document.documentElement.classList.add('modal-open');
+  }
+
+  function emitir() {
+    var borrador = document.getElementById('vista-borrador');
+    var emitida = document.getElementById('vista-emitida');
+    if (borrador) borrador.hidden = true;
+    if (emitida) emitida.hidden = false;
+    go('vista');
+    showToast('Factura 00007 emitida');
+  }
+
+  document.addEventListener('click', function (e) {
+    var emitirBtn = e.target.closest('[data-emitir]');
+    if (emitirBtn) {
+      var layerE = emitirBtn.closest('.modal-layer');
+      if (layerE) closeLayer(layerE);
+      emitir();
+      return;
+    }
+
+    var closeBtn = e.target.closest('[data-close]');
+    var openBtn = e.target.closest('[data-open]');
+    var goBtn = e.target.closest('[data-go]');
+    var toastBtn = e.target.closest('[data-toast]');
+
+    if (toastBtn) showToast(toastBtn.getAttribute('data-toast'));
+    if (closeBtn) {
+      var layer = closeBtn.closest('.modal-layer');
+      if (layer) closeLayer(layer);
+    }
+    if (goBtn) go(goBtn.dataset.go);
+    if (openBtn) openModal(openBtn.dataset.open);
+  });
+
+  document.querySelectorAll('.modal-layer').forEach(function (layer) {
+    layer.addEventListener('click', function (e) {
+      if (e.target === layer) closeLayer(layer);
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var abierto = document.querySelector('.modal-layer.is-open');
+    if (abierto) { closeLayer(abierto); return; }
+    if (menu.classList.contains('is-open')) closeMenu();
+  });
+
+  if (btnMenu) btnMenu.addEventListener('click', openMenu);
+  if (btnCerrarMenu) btnCerrarMenu.addEventListener('click', closeMenu);
+  if (scrim) scrim.addEventListener('click', closeMenu);
+
+  document.querySelectorAll('[data-seg]').forEach(function (g) {
+    g.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        g.querySelectorAll('button').forEach(function (o) { o.classList.remove('activo'); });
+        b.classList.add('activo');
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-subtabs]').forEach(function (g) {
+    var section = g.closest('.screen');
+    g.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        g.querySelectorAll('button').forEach(function (o) { o.classList.remove('activo'); o.setAttribute('aria-selected', 'false'); });
+        b.classList.add('activo');
+        b.setAttribute('aria-selected', 'true');
+        if (!section) return;
+        section.querySelectorAll('[data-subpanel]').forEach(function (p) {
+          p.hidden = p.dataset.subpanel !== b.dataset.subtab;
+        });
+      });
+    });
+  });
+
+  document.querySelectorAll('.tabs').forEach(function (g) {
+    g.querySelectorAll('.tab-title').forEach(function (b) {
+      b.addEventListener('click', function () {
+        g.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('is-active'); t.querySelector('.tab-title').setAttribute('aria-selected', 'false'); });
+        var tab = b.closest('.tab');
+        if (tab) { tab.classList.add('is-active'); b.setAttribute('aria-selected', 'true'); }
+      });
+    });
+  });
+
+  document.querySelectorAll('.opcion-proveedor').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var lista = b.closest('.lista-opciones');
+      if (lista) lista.querySelectorAll('.opcion-proveedor').forEach(function (o) { o.classList.remove('elegida'); });
+      b.classList.add('elegida');
+    });
+  });
+
+  document.querySelectorAll('.prov-item').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var lista = b.closest('.lista-proveedores');
+      if (lista) lista.querySelectorAll('.prov-item').forEach(function (o) { o.classList.remove('elegido'); });
+      b.classList.add('elegido');
+    });
+  });
+
+  var vMat = document.getElementById('venta-material');
+  var vQty = document.getElementById('venta-cantidad');
+  var vPrice = document.getElementById('venta-precio');
+  var vTotal = document.getElementById('venta-total');
+  var vAviso = document.getElementById('venta-aviso');
+  var vBtn = document.getElementById('btn-venta');
+  var stockByMat = { 'Cobre No. 2': 239, 'Cobre No. 1': 239, 'Aluminio Mixto': 58, 'Bronce': 120, 'Lata': 0 };
+
+  function ventaCalc() {
+    if (!vMat || !vQty || !vPrice || !vTotal || !vAviso || !vBtn) return;
+    var qty = parseInt(vQty.value || '0', 10) || 0;
+    var price = parseFloat((vPrice.value || '0').replace(',', '.')) || 0;
+    var total = Math.round(qty * price * 100);
+    vTotal.textContent = 'C$ ' + (total / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var stock = stockByMat[vMat.value] || 0;
+    if (qty > stock) {
+      vAviso.textContent = 'No hay suficiente en bodega: hay ' + stock + ' lb de ' + vMat.value + '.';
+      vAviso.classList.add('error');
+      vBtn.disabled = true;
+    } else {
+      vAviso.textContent = 'En bodega: ' + stock + ' lb de ' + vMat.value + '.';
+      vAviso.classList.remove('error');
+      vBtn.disabled = !(qty > 0 && price > 0);
+    }
+  }
+
+  if (vMat && vQty && vPrice) {
+    [vMat, vQty, vPrice].forEach(function (el) { el.addEventListener('input', ventaCalc); el.addEventListener('change', ventaCalc); });
+    ventaCalc();
+  }
+
+  var formVenta = document.getElementById('form-venta');
+  if (formVenta) {
+    formVenta.addEventListener('submit', function (e) {
+      e.preventDefault();
+      showToast('Venta registrada');
+    });
+  }
+})();
+</script>
+</body>
+</html>
