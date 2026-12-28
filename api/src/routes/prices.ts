@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify'
 import { and, desc, eq, lte, type SQL } from 'drizzle-orm'
 import type { Db } from '../db/db.js'
-import { material, precio, proveedor } from '../db/schema.js'
+import { material, precio } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { ALL_ROLES } from '../auth/roles.js'
 import { requireRole } from '../auth/require-role.js'
+import { writePrecio } from '../services/writes.js'
 import {
   isRecord,
   optionalString,
@@ -94,36 +95,19 @@ export function registerPriceRoutes(app: FastifyInstance, deps: PriceRoutesDeps)
       const rawMotivo = optionalString(body, 'motivo', 'El motivo del precio no es válido')
       const motivo = rawMotivo && rawMotivo !== '' ? rawMotivo : null
 
-      const [cliente] = await db
-        .select({ id: proveedor.id })
-        .from(proveedor)
-        .where(eq(proveedor.id, clienteId))
-        .limit(1)
-      if (!cliente) {
-        throw new ApiError(404, 'PROVEEDOR_NO_ENCONTRADO', 'No se encontró el proveedor')
-      }
-
-      const [mat] = await db
-        .select({ id: material.id })
-        .from(material)
-        .where(eq(material.id, materialId))
-        .limit(1)
-      if (!mat) {
-        throw new ApiError(404, 'MATERIAL_NO_ENCONTRADO', 'No se encontró el material')
-      }
-
-      // Append-only: always insert a new version; never update an existing price row.
-      const [row] = await db
-        .insert(precio)
-        .values({
-          clienteId,
-          materialId,
-          precioCentavos,
-          vigenteDesde: new Date(),
-          creadoPor: request.user.sub,
-          motivo,
-        })
-        .returning()
+      const { row } = await db.transaction((tx) =>
+        writePrecio(
+          tx,
+          {
+            clienteId,
+            materialId,
+            precioCentavos,
+            motivo,
+            vigenteDesde: new Date(),
+          },
+          { usuarioId: request.user.sub, dispositivoId: request.user.dispositivoId ?? null },
+        ),
+      )
       if (!row) throw new ApiError(500, 'ERROR_INTERNO', 'Error interno del servidor')
       return reply.code(201).send(row)
     },

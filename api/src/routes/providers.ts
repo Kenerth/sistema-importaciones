@@ -5,6 +5,7 @@ import { proveedor } from '../db/schema.js'
 import { ApiError } from '../errors.js'
 import { ALL_ROLES, DESKTOP_ROLES } from '../auth/roles.js'
 import { requireRole } from '../auth/require-role.js'
+import { writeProveedorCreate, writeProveedorUpdate } from '../services/writes.js'
 import {
   isRecord,
   optionalString,
@@ -59,14 +60,13 @@ export function registerProviderRoutes(app: FastifyInstance, deps: ProviderRoute
       )
       const notas = optionalString(body, 'notas', 'Las notas del proveedor no son válidas')
 
-      const [row] = await db
-        .insert(proveedor)
-        .values({
-          nombre,
-          telefono: telefono ?? null,
-          notas: notas ?? null,
-        })
-        .returning()
+      const { row } = await db.transaction((tx) =>
+        writeProveedorCreate(
+          tx,
+          { nombre, telefono, notas },
+          { usuarioId: request.user.sub, dispositivoId: request.user.dispositivoId ?? null },
+        ),
+      )
       if (!row) throw new ApiError(500, 'ERROR_INTERNO', 'Error interno del servidor')
       return reply.code(201).send(row)
     },
@@ -104,14 +104,14 @@ export function registerProviderRoutes(app: FastifyInstance, deps: ProviderRoute
         throw new ApiError(400, 'DATOS_INVALIDOS', 'Debe indicar al menos un campo para actualizar')
       }
 
-      const [row] = await db
-        .update(proveedor)
-        .set(changes)
-        .where(eq(proveedor.id, id))
-        .returning()
-      if (!row) {
-        throw new ApiError(404, 'PROVEEDOR_NO_ENCONTRADO', 'No se encontró el proveedor')
-      }
+      const { row } = await db.transaction((tx) =>
+        writeProveedorUpdate(
+          tx,
+          id,
+          changes,
+          { usuarioId: request.user.sub, dispositivoId: request.user.dispositivoId ?? null },
+        ),
+      )
       return reply.code(200).send(row)
     },
   )
