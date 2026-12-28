@@ -30,7 +30,7 @@
   --radius-sm: 8px;
   --shadow: 0 1px 2px rgba(30, 27, 22, 0.06), 0 6px 18px rgba(30, 27, 22, 0.06);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --nav-h: 66px;
+  --nav-h: 64px;
 }
 
 * { box-sizing: border-box; }
@@ -96,63 +96,60 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .content {
   min-width: 0;
   width: 100%;
-  padding: 16px 14px calc(160px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));
   max-width: 1660px;
 }
 
 .screen { display: none; }
 .screen.is-active { display: block; }
 
-/* --------------------------------------------------- Barra superior móvil */
+/* ---------------------------------------- Botón hamburguesa flotante */
 
-.topbar-mobile {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-
-.brand-mini {
-  width: 38px; height: 38px; flex: none;
-  border-radius: 10px;
+.hamburguesa-flotante {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 90;
+  width: 46px; height: 46px;
   display: grid; place-items: center;
-  background: var(--primary);
-  color: var(--primary-ink);
-}
-
-.brand-mini-texto {
-  flex: 1 1 auto; min-width: 0;
-  display: flex; flex-direction: column; line-height: 1.15;
-}
-
-.brand-mini-texto strong {
-  font-size: 16px; font-weight: 700;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-.brand-mini-texto span {
-  font-size: 12px; color: var(--ink-3);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-.hamburguesa {
-  flex: none;
-  width: 44px; height: 44px;
-  display: grid; place-items: center;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 2px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 14%, transparent);
+  transition: opacity 0.2s ease;
 }
 
-.hamburguesa:active { background: var(--surface-2); }
+.hamburguesa-flotante:active { background: var(--surface-2); }
+.hamburguesa-flotante[aria-expanded="true"] { opacity: 0; pointer-events: none; }
+
+.btn-volver {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 14%, transparent);
+  transition: opacity 0.2s ease;
+}
+
+.btn-volver .ico { width: 20px; height: 20px; }
+.btn-volver:active { background: var(--surface-2); }
+
+.screen[data-screen="vista"] .page-head { padding-top: 54px; }
 
 /* --------------------------------------------------- Sidebar (escritorio) */
 
@@ -268,9 +265,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 2px;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
   background: var(--surface);
   border-top: 1px solid var(--line);
-  padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
   box-shadow: 0 -4px 18px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
@@ -1042,7 +1040,7 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 
   .content { grid-column: 2; padding: 26px 36px 110px; }
 
-  .topbar-mobile, .bottom-nav, .menu-drawer, .menu-scrim { display: none !important; }
+  .hamburguesa-flotante, .bottom-nav, .menu-drawer, .menu-scrim { display: none !important; }
 
   .fab {
     display: grid;
@@ -1083,9 +1081,57 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
   .barra-total { box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 8%, transparent); }
 }
 
+@media (max-width: 1023px) {
+  .content { padding: 24px 14px calc(142px + env(safe-area-inset-bottom, 0px)); }
+  .page-head { padding-right: 56px; }
+  .barra-total {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 0;
+    padding: 8px 12px;
+    border: 0; border-top: 1px solid var(--line); border-radius: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+  .app:has(.screen.is-active > .barra-total, .screen.is-active [data-subpanel]:not([hidden]) .barra-total) .bottom-nav {
+    border-top-color: transparent;
+    box-shadow: none;
+  }
+  .barra-info { display: none; }
+  .barra-cifra { flex: 1 1 0; flex-direction: row; align-items: baseline; gap: 5px; margin-left: 0; min-width: 0; overflow: hidden; }
+  .barra-cifra span { display: none; }
+  .barra-cifra::before { content: "Total:"; font-size: 15px; font-weight: 750; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
+  .barra-cifra strong { font-size: clamp(16px, 4.6vw, 19px); line-height: 1.1; white-space: nowrap; color: var(--ink); }
+  .barra-accion { flex: 0 0 auto; align-items: center; }
+  .barra-accion .btn { width: auto; min-height: 44px; padding: 0 12px; font-size: clamp(13px, 3.6vw, 15px); border-radius: 999px; white-space: nowrap; }
+}
+
+@media (max-width: 767px) {
+  .page-head { gap: 8px; margin-bottom: 12px; }
+  .head-meta { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; }
+  .pill-borrador { font-size: 12.5px; padding: 4px 10px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin-bottom: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; }
+  .tab-title { max-width: 180px; padding: 10px 6px 10px 12px; }
+  .tab-new { flex: 0 0 auto; white-space: nowrap; padding: 10px 10px; }
+  .proveedor-card { padding: 14px; gap: 10px; margin-bottom: 12px; }
+  .selector-proveedor { font-size: 20px; min-height: 50px; padding: 0 14px; }
+  .anticipo-strip { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; margin-bottom: 12px; }
+  .anticipo-info { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+  .anticipo-monto { font-size: 22px; }
+  .anticipo-campo-fila { flex-wrap: wrap; }
+  .anticipo-campo-fila .num-field { flex: 1 1 96px; width: auto; min-width: 0; }
+  .anticipo-resumen { margin-left: 0; text-align: left; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+  .bnav-item { font-size: 11.5px; min-height: 50px; }
+  .fab-nav { width: 52px; height: 52px; margin: 0 2px; }
+  .tabla-materiales td { padding: 10px 12px; }
+  .tabla-materiales th { padding: 10px 12px; }
+}
+
 @media (max-width: 480px) {
-  .head-meta { align-items: flex-start; }
-  .barra-cifra strong { font-size: 32px; }
   .hoja-encabezado { flex-direction: column; }
   .stock-grande { align-items: flex-start; margin-left: 0; }
   .cuenta-saldo { margin-left: 0; align-items: flex-start; text-align: left; }
@@ -1120,30 +1166,18 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
       <div class="sidebar-texto">Recicladora<span>Mostrador</span></div>
     </div>
     <nav class="sidebar-nav">
-      <button type="button" class="nav-item is-active" data-go="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
-      <button type="button" class="nav-item" data-go="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
-      <button type="button" class="nav-item" data-go="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
-      <button type="button" class="nav-item" data-go="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
-      <button type="button" class="nav-item" data-go="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
-      <button type="button" class="nav-item" data-go="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
+      <button type="button" class="nav-item is-active" data-go="compra" data-nav="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
+      <button type="button" class="nav-item" data-go="facturas" data-nav="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
+      <button type="button" class="nav-item" data-go="clientes" data-nav="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
+      <button type="button" class="nav-item" data-go="inventario" data-nav="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
+      <button type="button" class="nav-item" data-go="ventas" data-nav="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
+      <button type="button" class="nav-item" data-go="reportes" data-nav="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
     </nav>
     <div class="sidebar-pie">
-      <button type="button" class="nav-item" data-go="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
+      <button type="button" class="nav-item" data-go="crismetal" data-nav="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
       <div class="sidebar-usuario">Operadora<span>PC del mostrador</span></div>
     </div>
   </aside>
-
-  <!-- Barra superior móvil -->
-  <header class="topbar-mobile">
-    <span class="brand-mini" aria-hidden="true"><svg class="ico"><use href="#i-reciclar"></use></svg></span>
-    <div class="brand-mini-texto">
-      <strong>Recicladora</strong>
-      <span id="topbar-title">Compra</span>
-    </div>
-    <button type="button" class="hamburguesa" id="btn-menu" aria-label="Abrir menú" aria-controls="menu-drawer" aria-expanded="false">
-      <svg class="ico"><use href="#i-menu"></use></svg>
-    </button>
-  </header>
 
   <!-- Menú hamburguesa -->
   <div class="menu-scrim" id="menu-scrim"></div>
@@ -1154,15 +1188,15 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
       <button type="button" class="icon-btn" id="btn-cerrar-menu" aria-label="Cerrar menú"><svg class="ico"><use href="#i-equis"></use></svg></button>
     </div>
     <div class="menu-nav">
-      <button type="button" class="nav-item is-active" data-go="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
-      <button type="button" class="nav-item" data-go="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
-      <button type="button" class="nav-item" data-go="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
-      <button type="button" class="nav-item" data-go="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
-      <button type="button" class="nav-item" data-go="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
-      <button type="button" class="nav-item" data-go="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
+      <button type="button" class="nav-item is-active" data-go="compra" data-nav="compra"><svg class="ico"><use href="#i-compra"></use></svg>Compra</button>
+      <button type="button" class="nav-item" data-go="facturas" data-nav="facturas"><svg class="ico"><use href="#i-facturas"></use></svg>Facturas</button>
+      <button type="button" class="nav-item" data-go="clientes" data-nav="clientes"><svg class="ico"><use href="#i-clientes"></use></svg>Clientes</button>
+      <button type="button" class="nav-item" data-go="inventario" data-nav="inventario"><svg class="ico"><use href="#i-inventario"></use></svg>Inventario</button>
+      <button type="button" class="nav-item" data-go="ventas" data-nav="ventas"><svg class="ico"><use href="#i-ventas"></use></svg>Ventas</button>
+      <button type="button" class="nav-item" data-go="reportes" data-nav="reportes"><svg class="ico"><use href="#i-reportes"></use></svg>Reportes</button>
     </div>
     <div class="menu-pie">
-      <button type="button" class="nav-item" data-go="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
+      <button type="button" class="nav-item" data-go="crismetal" data-nav="crismetal"><svg class="ico"><use href="#i-reciclar"></use></svg>CrisMetal</button>
       <div class="sidebar-usuario">Operadora<span>PC del mostrador</span></div>
     </div>
   </nav>
@@ -1357,7 +1391,7 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
           <strong>C$ 2,310.80</strong>
         </div>
         <div class="barra-accion">
-          <button type="button" class="btn btn-primario" data-go="vista">Vista previa →</button>
+          <button type="button" class="btn btn-primario" data-go="vista" data-nav="vista" aria-label="Vista previa">Vista previa →</button>
         </div>
       </div>
     </section>
@@ -1366,7 +1400,10 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
     <section class="screen" data-screen="vista" aria-label="Vista previa y emisión">
       <div class="page-head">
         <div>
-          <button type="button" class="btn btn-fantasma btn-sm" data-go="compra">← Volver a editar</button>
+          <button type="button" class="btn-volver" data-go="compra">
+            <svg class="ico" aria-hidden="true"><use href="#i-atras"></use></svg>
+            Regresar
+          </button>
           <h1>Vista previa</h1>
           <p class="sub">Revisá la hoja antes de emitir</p>
         </div>
@@ -1984,7 +2021,7 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
             <strong>C$ 850.00</strong>
           </div>
           <div class="barra-accion">
-            <button type="button" class="btn btn-primario" data-go="vista">Vista previa →</button>
+            <button type="button" class="btn btn-primario" data-go="vista" data-nav="vista" aria-label="Vista previa">Vista previa →</button>
           </div>
         </div>
       </div>
@@ -2037,22 +2074,26 @@ textarea.campo { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 
   <!-- Bottom nav: 4 tabs -->
   <nav class="bottom-nav" aria-label="Secciones principales">
-    <button type="button" class="bnav-item is-active" data-go="compra">
+    <button type="button" class="bnav-item is-active" data-go="compra" data-nav="compra">
       <svg class="ico"><use href="#i-compra"></use></svg><span>Compra</span>
     </button>
-    <button type="button" class="bnav-item" data-go="facturas">
+    <button type="button" class="bnav-item" data-go="facturas" data-nav="facturas">
       <svg class="ico"><use href="#i-facturas"></use></svg><span>Facturas</span>
     </button>
     <button type="button" class="fab-nav" data-open="acciones" aria-label="Acciones rápidas" aria-haspopup="dialog">
       <svg class="ico"><use href="#i-mas"></use></svg>
     </button>
-    <button type="button" class="bnav-item" data-go="clientes">
+    <button type="button" class="bnav-item" data-go="clientes" data-nav="clientes">
       <svg class="ico"><use href="#i-clientes"></use></svg><span>Clientes</span>
     </button>
-    <button type="button" class="bnav-item" data-go="inventario">
+    <button type="button" class="bnav-item" data-go="inventario" data-nav="inventario">
       <svg class="ico"><use href="#i-inventario"></use></svg><span>Inventario</span>
     </button>
   </nav>
+
+  <button type="button" class="hamburguesa-flotante" id="btn-menu" aria-label="Abrir menú" aria-controls="menu-drawer" aria-expanded="false">
+    <svg class="ico"><use href="#i-menu"></use></svg>
+  </button>
 </div>
 
 <!-- FAB de escritorio -->
