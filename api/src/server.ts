@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { loadConfig } from './config.js'
 import { createPool } from './db/pool.js'
 import { buildApp } from './app.js'
@@ -35,4 +36,7 @@ async function main(): Promise<void> {
   }
 }
 
-await main()
+const entryUrl = process.argv[1] ? pathToFileURL(process.argv[1]).href : null
+if (entryUrl === import.meta.url) {
+  await main()
+}
