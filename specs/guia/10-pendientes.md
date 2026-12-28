@@ -55,6 +55,7 @@ cuando el dueño esté frente a la PC del mostrador:
 - **V5 · Datos de la empresa y logo (P2)**: los confirma el dueño al final; hoy siguen los del
   talonario.
 - **V6 · Pruebas manuales de la app móvil y del instalador Windows** (Fases 4 y 5), cuando existan.
+- **V8 · App móvil en teléfono/emulador**: el código de `apps/mobile` (Expo, rol `jefe`) está escrito y con tests de su lógica, pero no se probó en un dispositivo ni se compiló el APK. Falta también «Descargar PDF/Excel/Compartir» (botones deshabilitados con TODO): requiere el endpoint `/adjuntos` que todavía no existe. El saldo de anticipo del móvil se reconstruye desde `/sync/pull` porque no hay `GET /anticipos`.
 - **V7 · Descarga real de PDF y Excel**: los tests cubren nombres, filas y formatos, pero no la
   descarga binaria en navegador/Tauri. Hacer un click-through de «Descargar PDF» y «Descargar Excel»
   en la vista previa y en el detalle de factura, y abrir el `.xlsx` en Excel.
