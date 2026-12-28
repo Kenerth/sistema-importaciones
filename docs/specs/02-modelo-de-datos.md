@@ -140,8 +140,14 @@ movimiento_anticipo, ajuste_inventario, parametro) + dos tablas de sincronizaci�
 
 ## Lo que falta
 
-- Esquemas Drizzle (PG y SQLite) + migraciones + seeds.
-- Vista derivada de `movimiento_inventario` y validaciones de servidor.
-- Definir la fila/flag de sucursal-taller `crismetal` (¿la sucursal es la fila `sucursal` o el
-  proveedor `es_sucursal`?). Propuesta: proveedor `es_sucursal` (cuenta) + `sucursal`
-  (organización).
+- Esquema Drizzle + migración + seeds de **PostgreSQL**: hechos en `apps/api`
+  (`src/db/schema.ts`, `drizzle/0000_*.sql`, `src/db/seed.ts`; ver `odd/tasks/api-base.md`).
+  El seed crea la sucursal "Casa central", los 13 materiales, "Cliente común" (`es_general`),
+  "Tipitapa" (`es_sucursal`), las dos listas de precios, `parametro.inicializado = true` y los
+  contadores de numeración en `parametro.numeracion`. El usuario admin/jefe lo crea el
+  asistente de instalación (spec 08).
+- Esquema Drizzle y migraciones de **SQLite** para escritorio y móvil.
+- Vista derivada de `movimiento_inventario` y validaciones de servidor (endpoints, spec 03).
+- Los ids de las filas creadas por el servidor son UUID; el proveedor general y el de sucursal
+  se resuelven por sus banderas (`es_general` / `es_sucursal`), no por el literal `'general'`
+  que usaba la demo.

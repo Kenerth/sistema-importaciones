@@ -25,6 +25,22 @@ Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventari
 `#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `docs/capturas/`. Diseño de
 la interfaz en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
 
+## Cómo correr la API
+
+Necesita PostgreSQL 16 (por ejemplo, en Docker: `docker run -d --name sistema-pg -e
+POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sistema -p 127.0.0.1:55432:5432 postgres:16`).
+
+```bash
+export DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/sistema   # obligatoria
+pnpm --filter @sistema/api db:migrate   # crea el esquema (17 tablas, constraints, índices)
+pnpm --filter @sistema/api db:seed      # 13 materiales, precios, Cliente común, Tipitapa
+pnpm --filter @sistema/api dev          # http://127.0.0.1:3000/api/v1/health
+```
+
+Variables de entorno: `DATABASE_URL` (obligatoria), `HOST` (`127.0.0.1`), `PORT` (`3000`),
+`LOG_LEVEL` (`info`). Los tests de integración de `apps/api` levantan su propio PostgreSQL 16
+en Docker; si `TEST_DATABASE_URL` está definida (como en el CI), usan esa base de prueba.
+
 ## Especificaciones (specs)
 
 El conjunto de specs para pasar de la demo al sistema real está en [`docs/specs/`](docs/specs/README.md):
