@@ -7,7 +7,9 @@ export {
 export {
   SyncApiError,
   SyncClient,
+  createConfiguredSyncClient,
   createSyncClient,
+  isSyncConfigured,
   resolveApiBaseUrl,
   type DeviceSession,
   type LinkDeviceOptions,

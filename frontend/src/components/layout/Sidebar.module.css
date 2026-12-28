@@ -106,6 +106,60 @@
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.respaldo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.respaldo-titulo {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.respaldo-estado {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #c3d8cb;
+}
+
+.respaldo-boton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: #e8f1ea;
+  color: #12382a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.respaldo-boton:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.respaldo-mensaje,
+.respaldo-error {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.respaldo-mensaje {
+  color: #cde6d6;
+}
+
+.respaldo-error {
+  color: #ffd0c8;
 }
 
 @media print {

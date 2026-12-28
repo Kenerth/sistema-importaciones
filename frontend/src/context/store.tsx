@@ -27,8 +27,10 @@ import {
   SyncApiError,
   allocateNumberFromRanges,
   buildSyncStatus,
-  createSyncClient,
+  createConfiguredSyncClient,
+  isSyncConfigured,
   type NumberingSerie,
+  type SyncClient,
   type SyncStatus,
 } from '@/sync'
 import { SyncStatusContext, type SyncStatusApi } from './syncStatus'
@@ -93,10 +95,14 @@ export function StoreProvider({
   const [syncing, setSyncing] = useState(false)
   const timerRef = useRef<number | null>(null)
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const syncConfigured = isSyncConfigured()
   const rangesRef = useRef<NumberingRangeRow[]>(initialRanges)
-  const linkedRef = useRef<boolean>(initialLinked)
+  const linkedRef = useRef<boolean>(syncConfigured && initialLinked)
   const numberingBlockedRef = useRef(false)
-  const syncClientRef = useRef(repository ? createSyncClient(repository) : null)
+  const syncClientRef = useRef<SyncClient | null>(null)
+  if (syncClientRef.current === null && repository && syncConfigured) {
+    syncClientRef.current = createConfiguredSyncClient(repository)
+  }
 
   async function refreshStatus(options?: {
     numberingBlocked?: boolean
@@ -135,7 +141,7 @@ export function StoreProvider({
       const result = await client.syncOnce()
       rangesRef.current = await repository.listNumberingRanges()
       const session = await repository.getParametro(SESSION_PARAM_KEY)
-      linkedRef.current = session !== null && session.trim() !== ''
+      linkedRef.current = syncConfigured && session !== null && session.trim() !== ''
       const hasActiveRange = rangesRef.current.some((range) => range.siguiente <= range.hasta)
       if (hasActiveRange && numberingBlockedRef.current) applyNumberingBlocked(false)
       setSyncStatus(result.status)
@@ -205,9 +211,9 @@ export function StoreProvider({
         ])
         if (!active) return
         rangesRef.current = ranges
-        linkedRef.current = session !== null && session.trim() !== ''
+        linkedRef.current = syncConfigured && session !== null && session.trim() !== ''
         await refreshStatus()
-        if (linkedRef.current) void syncNow()
+        if (linkedRef.current && syncClientRef.current) void syncNow()
       } catch (error) {
         console.error('No se pudo preparar la sincronización', error)
       }

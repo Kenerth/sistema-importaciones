@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LocalRepository } from '@/db/repository'
 import { NodeSqliteDriver } from '@/db/node-driver'
 import { uuidv7 } from '@/db/ids'
@@ -8,7 +8,9 @@ import {
   SIN_NUMEROS_MESSAGE,
   SyncClient,
   buildSyncStatus,
+  createConfiguredSyncClient,
   formatOutboxErrorWarning,
+  isSyncConfigured,
   type SyncFetch,
 } from './index'
 
@@ -18,10 +20,40 @@ const BASE_URL = 'http://api.test'
 const drivers: Array<{ close: () => Promise<void> }> = []
 
 afterEach(async () => {
+  vi.unstubAllEnvs()
   while (drivers.length > 0) {
     const driver = drivers.pop()
     await driver?.close()
   }
+})
+
+describe('sync configuration', () => {
+  it('stays off without VITE_API_URL so the client is never created or called', async () => {
+    vi.stubEnv('VITE_API_URL', '')
+    expect(isSyncConfigured()).toBe(false)
+    const { repo } = await openSeeded()
+    let called = 0
+    const fetchImpl: SyncFetch = async () => {
+      called += 1
+      throw new Error('network should not be used')
+    }
+    expect(createConfiguredSyncClient(repo, { fetchImpl })).toBeNull()
+    expect(called).toBe(0)
+  })
+
+  it('uses VITE_API_URL when set and keeps the existing sync behavior', async () => {
+    vi.stubEnv('VITE_API_URL', 'http://192.168.1.50:8787/')
+    expect(isSyncConfigured()).toBe(true)
+    const { repo } = await openSeeded()
+    const { fetchImpl, calls } = recordingFetch(() =>
+      jsonResponse({ cambios: [], cursor: 0, hayMas: false }),
+    )
+    const client = createConfiguredSyncClient(repo, { fetchImpl })
+    expect(client).not.toBeNull()
+    expect(client?.baseUrl).toBe('http://192.168.1.50:8787')
+    await client?.pullChanges()
+    expect(calls[0]?.url).toBe('http://192.168.1.50:8787/api/v1/sync/pull?cursor=0')
+  })
 })
 
 async function openSeeded() {
