@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type {
   AppState,
   Comprobante,
@@ -13,8 +13,26 @@ import type {
   VentaItem,
 } from '@/data/mock'
 import { crearEstadoInicial } from '@/data/mock'
-import type { LocalRepository, NumberingCounters } from '@/db/repository'
+import type {
+  LocalRepository,
+  NumberingCounters,
+  NumberingRangeRow,
+} from '@/db/repository'
+import { NumberRangeExhaustedError } from '@/db/repository'
 import { uuidv7 } from '@/db/ids'
+import {
+  EMPTY_SYNC_STATUS,
+  SESSION_PARAM_KEY,
+  SIN_NUMEROS_MESSAGE,
+  SyncApiError,
+  allocateNumberFromRanges,
+  buildSyncStatus,
+  createSyncClient,
+  type NumberingSerie,
+  type SyncStatus,
+} from '@/sync'
+import { SyncStatusContext, type SyncStatusApi } from './syncStatus'
+import bannerStyles from './SyncBanner.module.css'
 import {
   aGramos,
   cantidadDeCompraItem,
@@ -58,18 +76,154 @@ interface StoreProviderProps {
   children: ReactNode
   initialState?: AppState
   repository?: LocalRepository | null
+  initialRanges?: NumberingRangeRow[]
+  initialLinked?: boolean
 }
 
-export function StoreProvider({ children, initialState, repository = null }: StoreProviderProps) {
+export function StoreProvider({
+  children,
+  initialState,
+  repository = null,
+  initialRanges = [],
+  initialLinked = false,
+}: StoreProviderProps) {
   const [state, setState] = useState<AppState>(() => initialState ?? crearEstadoInicial())
   const [toast, setToast] = useState<string | null>(null)
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(EMPTY_SYNC_STATUS)
+  const [syncing, setSyncing] = useState(false)
   const timerRef = useRef<number | null>(null)
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const rangesRef = useRef<NumberingRangeRow[]>(initialRanges)
+  const linkedRef = useRef<boolean>(initialLinked)
+  const numberingBlockedRef = useRef(false)
+  const syncClientRef = useRef(repository ? createSyncClient(repository) : null)
+
+  async function refreshStatus(options?: {
+    numberingBlocked?: boolean
+    lastError?: string | null
+    online?: boolean
+    lastSyncAt?: string | null
+  }): Promise<void> {
+    if (!repository) return
+    try {
+      const next = await buildSyncStatus(repository, {
+        numberingBlocked: options?.numberingBlocked ?? numberingBlockedRef.current,
+        lastError: options?.lastError ?? null,
+        online: options?.online ?? true,
+        lastSyncAt: options?.lastSyncAt ?? null,
+      })
+      setSyncStatus(next)
+    } catch (error) {
+      console.error('No se pudo leer el estado de sincronización', error)
+    }
+  }
+
+  function applyNumberingBlocked(blocked: boolean) {
+    numberingBlockedRef.current = blocked
+    setSyncStatus((prev) => ({
+      ...prev,
+      numberingBlocked: blocked,
+      numberingWarning: blocked ? SIN_NUMEROS_MESSAGE : null,
+    }))
+  }
+
+  async function syncNow(): Promise<void> {
+    const client = syncClientRef.current
+    if (!client || !repository) return
+    setSyncing(true)
+    try {
+      const result = await client.syncOnce()
+      rangesRef.current = await repository.listNumberingRanges()
+      const session = await repository.getParametro(SESSION_PARAM_KEY)
+      linkedRef.current = session !== null && session.trim() !== ''
+      const hasActiveRange = rangesRef.current.some((range) => range.siguiente <= range.hasta)
+      if (hasActiveRange && numberingBlockedRef.current) applyNumberingBlocked(false)
+      setSyncStatus(result.status)
+      if (numberingBlockedRef.current) applyNumberingBlocked(true)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      const offline = error instanceof SyncApiError && error.code === 'SIN_CONEXION'
+      await refreshStatus({ lastError: message, online: !offline })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  async function reserveRange(serie: NumberingSerie, cantidad?: number): Promise<void> {
+    const client = syncClientRef.current
+    if (!client || !repository) return
+    await client.reserveNumberRange(serie, cantidad ?? 20)
+    rangesRef.current = await repository.listNumberingRanges()
+    if (rangesRef.current.some((range) => range.serie === serie && range.siguiente <= range.hasta)) {
+      applyNumberingBlocked(false)
+    }
+    await refreshStatus()
+  }
+
+  function allocateNumero(serie: NumberingSerie): {
+    numero?: number
+    rangeUpdate?: { id: string; siguiente: number }
+  } {
+    const usingRanges = linkedRef.current || rangesRef.current.length > 0
+    if (!usingRanges) return {}
+    const allocation = allocateNumberFromRanges(rangesRef.current, serie)
+    if (!allocation) {
+      applyNumberingBlocked(true)
+      const client = syncClientRef.current
+      if (client) {
+        void client
+          .ensureNumberRange(serie)
+          .then(async () => {
+            if (repository) rangesRef.current = await repository.listNumberingRanges()
+            if (
+              rangesRef.current.some(
+                (range) => range.serie === serie && range.siguiente <= range.hasta,
+              )
+            ) {
+              applyNumberingBlocked(false)
+            }
+          })
+          .catch(() => {
+            applyNumberingBlocked(true)
+          })
+      }
+      throw new NumberRangeExhaustedError()
+    }
+    rangesRef.current = allocation.ranges
+    if (numberingBlockedRef.current) applyNumberingBlocked(false)
+    return { numero: allocation.numero, rangeUpdate: allocation.rangeUpdate }
+  }
+
+  useEffect(() => {
+    if (!repository) return
+    let active = true
+    const load = async () => {
+      try {
+        const [ranges, session] = await Promise.all([
+          repository.listNumberingRanges(),
+          repository.getParametro(SESSION_PARAM_KEY),
+        ])
+        if (!active) return
+        rangesRef.current = ranges
+        linkedRef.current = session !== null && session.trim() !== ''
+        await refreshStatus()
+        if (linkedRef.current) void syncNow()
+      } catch (error) {
+        console.error('No se pudo preparar la sincronización', error)
+      }
+    }
+    void load()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repository])
 
   function enqueueWrite(work: (repo: LocalRepository) => Promise<void>) {
     if (!repository) return
     writeQueueRef.current = writeQueueRef.current
       .then(() => work(repository))
+      .then(() => refreshStatus())
       .catch((error: unknown) => {
         console.error('No se pudo guardar en la base local', error)
       })
@@ -91,7 +245,10 @@ export function StoreProvider({ children, initialState, repository = null }: Sto
 
   function agregarCompra(input: NuevaCompraInput): ComprobanteCompra {
     const esSucursal = input.origen === 'sucursal'
-    const numero = esSucursal ? state.nextCompraSucursalNumero : state.nextCompraNumero
+    const allocation = allocateNumero(esSucursal ? 'T' : 'C')
+    const numero =
+      allocation.numero ??
+      (esSucursal ? state.nextCompraSucursalNumero : state.nextCompraNumero)
     const total = input.items.reduce(
       (acc, it) => acc + totalCentavos(cantidadDeCompraItem(it), it.precioCentavos),
       0,
@@ -129,8 +286,8 @@ export function StoreProvider({ children, initialState, repository = null }: Sto
         : []
     const numbering = numberingAfter(
       esSucursal
-        ? { compraSucursal: state.nextCompraSucursalNumero + 1 }
-        : { compraEmpresa: state.nextCompraNumero + 1 },
+        ? { compraSucursal: numero + 1 }
+        : { compraEmpresa: numero + 1 },
     )
     setState((prev) => {
       const comprobantes = prev.comprobantes.map((c: Comprobante) => {
@@ -149,18 +306,23 @@ export function StoreProvider({ children, initialState, repository = null }: Sto
         comprobantes: [...comprobantes, doc],
         anticipos: aplicacion.length > 0 ? [...prev.anticipos, ...aplicacion] : prev.anticipos,
         ...(esSucursal
-          ? { nextCompraSucursalNumero: prev.nextCompraSucursalNumero + 1 }
-          : { nextCompraNumero: prev.nextCompraNumero + 1 }),
+          ? { nextCompraSucursalNumero: numero + 1 }
+          : { nextCompraNumero: numero + 1 }),
       }
     })
     enqueueWrite((repo) =>
-      repo.saveCompra(doc, { movimientos: aplicacion, numbering }),
+      repo.saveCompra(doc, {
+        movimientos: aplicacion,
+        numbering,
+        ...(allocation.rangeUpdate ? { numberingRange: allocation.rangeUpdate } : {}),
+      }),
     )
     return doc
   }
 
   function agregarVenta(items: VentaItem[], fecha: string): ComprobanteVenta {
-    const numero = state.nextVentaNumero
+    const allocation = allocateNumero('V')
+    const numero = allocation.numero ?? state.nextVentaNumero
     const total = items.reduce((acc, it) => acc + totalCentavos(it.cantidad, it.precioCentavos), 0)
     const doc: ComprobanteVenta = {
       id: uuidv7(),
@@ -171,13 +333,18 @@ export function StoreProvider({ children, initialState, repository = null }: Sto
       items,
       totalCentavos: total,
     }
-    const numbering = numberingAfter({ venta: state.nextVentaNumero + 1 })
+    const numbering = numberingAfter({ venta: numero + 1 })
     setState((prev) => ({
       ...prev,
       comprobantes: [...prev.comprobantes, doc],
-      nextVentaNumero: prev.nextVentaNumero + 1,
+      nextVentaNumero: numero + 1,
     }))
-    enqueueWrite((repo) => repo.saveVenta(doc, { numbering }))
+    enqueueWrite((repo) =>
+      repo.saveVenta(doc, {
+        numbering,
+        ...(allocation.rangeUpdate ? { numberingRange: allocation.rangeUpdate } : {}),
+      }),
+    )
     return doc
   }
 
@@ -337,7 +504,35 @@ export function StoreProvider({ children, initialState, repository = null }: Sto
     registrarInventarioInicial,
   }
 
-  return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>
+  const syncApi: SyncStatusApi = {
+    status: syncStatus,
+    syncing,
+    syncNow,
+    refreshStatus: () => refreshStatus(),
+    setNumberingBlocked: applyNumberingBlocked,
+    reserveRange,
+  }
+
+  const warnings: string[] = []
+  if (syncStatus.numberingWarning) warnings.push(syncStatus.numberingWarning)
+  if (syncStatus.warning) warnings.push(syncStatus.warning)
+
+  return (
+    <StoreContext.Provider value={api}>
+      <SyncStatusContext.Provider value={syncApi}>
+        {children}
+        {warnings.length > 0 && (
+          <div className={bannerStyles.banner} role="alert" aria-live="assertive">
+            {warnings.map((warning, index) => (
+              <p key={`${warning}-${index}`} className={bannerStyles.line}>
+                {warning}
+              </p>
+            ))}
+          </div>
+        )}
+      </SyncStatusContext.Provider>
+    </StoreContext.Provider>
+  )
 }
 
 export function useStore(): StoreApi {
