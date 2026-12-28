@@ -1,5 +1,16 @@
 import type { Comprobante, Material } from '@/data/mock'
-import { cantidadDeCompraItem, materialPorId } from '@sistema/shared'
+import { cantidadDeCompraItem, materialPorId, numeroDocumento } from '@sistema/shared'
+
+/** Nombre de archivo del comprobante: factura-00009, venta-V-00002 o factura-T-00003. */
+export function nombreArchivoComprobante(
+  comprobante: Comprobante,
+  extension: 'csv' | 'pdf',
+): string {
+  if (comprobante.tipo === 'venta') {
+    return `venta-${numeroDocumento('venta', comprobante.numero)}.${extension}`
+  }
+  return `factura-${numeroDocumento('compra', comprobante.numero, comprobante.origen)}.${extension}`
+}
 
 /** Descarga el comprobante como CSV con BOM (Excel lo abre directo). */
 export function descargarComprobanteCsv(

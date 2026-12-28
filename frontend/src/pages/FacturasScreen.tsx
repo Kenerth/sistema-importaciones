@@ -14,7 +14,7 @@ import {
   totalCentavos,
 } from '@sistema/shared'
 import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
-import { descargarComprobanteCsv } from '@/lib/descargas'
+import { descargarComprobanteCsv, nombreArchivoComprobante } from '@/lib/descargas'
 import { imprimirFactura } from '@/lib/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
@@ -67,7 +67,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
 
   const [busqueda, setBusqueda] = useState(buscarInicial ?? '')
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
-  const [verDocumento, setVerDocumento] = useState<ComprobanteCompra | null>(null)
+  const [verDocumento, setVerDocumento] = useState<Comprobante | null>(null)
   const [anulando, setAnulando] = useState<Comprobante | null>(null)
   const [motivo, setMotivo] = useState('')
   const [corrigiendo, setCorrigiendo] = useState<ComprobanteCompra | null>(null)
@@ -325,16 +325,17 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
               </div>
 
               <div className={cx(styles.drawerAcciones)}>
-                {seleccionada.tipo === 'compra' && (
-                  <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
-                    <Icon name="imprimir" size={18} /> Reimprimir / PDF
-                  </Button>
-                )}
+                <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
+                  <Icon name="imprimir" size={18} /> Reimprimir / PDF
+                </Button>
                 <Button
                   size="sm"
                   onClick={() => {
-                    const nombreArchivo = `${seleccionada.tipo === 'compra' ? 'factura' : 'venta'}-${numeroDocumento(seleccionada.tipo, seleccionada.numero, seleccionada.tipo === 'compra' ? seleccionada.origen : undefined)}.csv`
-                    descargarComprobanteCsv(seleccionada, materiales, nombreArchivo)
+                    descargarComprobanteCsv(
+                      seleccionada,
+                      materiales,
+                      nombreArchivoComprobante(seleccionada, 'csv'),
+                    )
                     store.notify('Se descargó el Excel del comprobante.')
                   }}
                 >
@@ -470,7 +471,10 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
           footer={
             <>
               <Button onClick={() => setVerDocumento(null)}>Cerrar</Button>
-              <Button variant="primario" onClick={() => imprimirFactura()}>
+              <Button
+                variant="primario"
+                onClick={() => imprimirFactura(nombreArchivoComprobante(verDocumento, 'pdf'))}
+              >
                 <Icon name="imprimir" size={20} /> Imprimir / PDF
               </Button>
             </>
@@ -478,16 +482,26 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
         >
           <HojaFactura
             numero={verDocumento.numero}
-            numeroTexto={`N° ${numeroDocumento('compra', verDocumento.numero, verDocumento.origen)}`}
+            numeroTexto={`N° ${numeroDocumento(
+              verDocumento.tipo,
+              verDocumento.numero,
+              verDocumento.tipo === 'compra' ? verDocumento.origen : undefined,
+            )}`}
             fecha={verDocumento.fecha}
-            proveedorNombre={verDocumento.proveedorNombre}
+            proveedorNombre={verDocumento.tipo === 'compra' ? verDocumento.proveedorNombre : '—'}
             filas={filasDe(verDocumento)}
             totalCentavos={verDocumento.totalCentavos}
             anulada={verDocumento.estado === 'anulada'}
             anticipoAplicadoCentavos={
-              verDocumento.origen === 'sucursal' ? 0 : (verDocumento.anticipoAplicadoCentavos ?? 0)
+              verDocumento.tipo === 'compra' && verDocumento.origen !== 'sucursal'
+                ? (verDocumento.anticipoAplicadoCentavos ?? 0)
+                : 0
             }
-            pagoTexto={verDocumento.origen === 'sucursal' ? 'a cuenta de la sucursal' : undefined}
+            pagoTexto={
+              verDocumento.tipo === 'compra' && verDocumento.origen === 'sucursal'
+                ? 'a cuenta de la sucursal'
+                : undefined
+            }
           />
         </Modal>
       )}
