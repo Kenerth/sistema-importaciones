@@ -9,7 +9,8 @@ import { registerAuthRoutes } from './routes/auth.js'
 import { registerMaterialRoutes } from './routes/materials.js'
 import { registerProviderRoutes } from './routes/providers.js'
 import { registerPriceRoutes } from './routes/prices.js'
-import { registerPendingBusinessRoutes } from './routes/pending-business.js'
+import { registerBusinessRoutes } from './routes/business.js'
+import { registerQueryRoutes } from './routes/queries.js'
 
 export interface AppDeps extends HealthDeps {
   db?: Db
@@ -28,6 +29,7 @@ export function buildApp(deps: AppDeps, options: FastifyServerOptions = {}): Fas
   registerMaterialRoutes(app, { db })
   registerProviderRoutes(app, { db })
   registerPriceRoutes(app, { db })
-  registerPendingBusinessRoutes(app)
+  registerBusinessRoutes(app, { db })
+  registerQueryRoutes(app, { db })
   return app
 }

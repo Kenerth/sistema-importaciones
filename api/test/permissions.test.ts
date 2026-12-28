@@ -73,7 +73,7 @@ describe('permission matrix and requireRole', () => {
     }
   })
 
-  it('operadora y admin pasan el filtro de rol en las rutas de negocio pendientes', async () => {
+  it('operadora y admin pasan el filtro de rol y reciben validación en las rutas de negocio', async () => {
     for (const session of [operadora, admin]) {
       const res = await app.inject({
         method: 'POST',
@@ -81,9 +81,9 @@ describe('permission matrix and requireRole', () => {
         headers: authHeader(session.accessToken),
         payload: {},
       })
-      expect(res.statusCode).toBe(501)
+      expect(res.statusCode).toBe(400)
       expect(res.json()).toMatchObject({
-        code: 'NO_IMPLEMENTADO',
+        code: 'DATOS_INVALIDOS',
         message: expect.any(String),
       })
     }
