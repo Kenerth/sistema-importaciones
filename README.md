@@ -4,6 +4,11 @@ Sistema para una empresa recicladora de metales no ferrosos en Nicaragua: compra
 a proveedores locales, control de inventario por material, comprobantes impresos en impresora
 térmica de voucher, historial y exportación a PDF/Excel, con app de escritorio y app móvil.
 
+## Para asistentes de IA y colaboradores
+
+Punto de entrada: [`AGENTS.md`](AGENTS.md) (orden de lectura, reglas que no se negocian y cómo
+trabajar) y [`docs/hoja-de-ruta.md`](docs/hoja-de-ruta.md) (qué sigue, en qué orden).
+
 **Estado: demo visual de escritorio.** Todavía no hay backend ni Tauri; la interfaz de
 `apps/desktop` corre en el navegador con datos fijos para mostrársela a la dueña.
 La bitácora completa de lo hablado, las decisiones y lo que falta está en
@@ -17,8 +22,16 @@ pnpm dev          # abre http://127.0.0.1:5173
 ```
 
 Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/m-cobre2`,
-`#ventas`, `#reportes`. Capturas de cada pantalla en `docs/capturas/`. Diseño de la interfaz
-en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+`#ventas`, `#reportes`, `#crismetal`. Capturas de cada pantalla en `docs/capturas/`. Diseño de
+la interfaz en `docs/diseno-escritorio.md` y tareas en `odd/tasks/escritorio-demo.md`.
+
+## Especificaciones (specs)
+
+El conjunto de specs para pasar de la demo al sistema real está en [`docs/specs/`](docs/specs/README.md):
+negocio y reglas, modelo de datos, API y sincronización, escritorio, CrisMetal, impresión,
+móvil, instalador Windows, pruebas y pendientes.
+
+Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 
 ## Stack decidido
 
