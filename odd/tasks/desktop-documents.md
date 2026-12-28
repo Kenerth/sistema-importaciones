@@ -27,10 +27,10 @@ S4. `specs/guia/01-negocio-y-reglas.md` (reglas no negociables que el documento 
 
 ## Tasks
 
-- T1 — S1 — generar el PDF de la hoja réplica (talonario) con `pdfmake` y descargarlo con el nombre de la spec.
-- T2 — S2 — generar el Excel real con `ExcelJS` (encabezado, columnas material/libras/precio/total, totales) y descargarlo `.xlsx`.
-- T3 — S3 — conectar «Descargar PDF» / «Descargar Excel» de la vista previa y del detalle de factura a los generadores reales, conservando la impresión del sistema donde la spec la pide.
-- T4 — S4 — respetar centavos/pesos enteros y el formato nicaragüense; documentar las dependencias nuevas en el PR.
+- T1 — S1 — `213f7cf` — generar el PDF de la hoja réplica (talonario) con `pdfmake` y descargarlo con el nombre de la spec.
+- T2 — S2 — `213f7cf` — generar el Excel real con `ExcelJS` (encabezado, columnas material/libras/precio/total, totales) y descargarlo `.xlsx`.
+- T3 — S3 — `0a6e15f` — conectar «Descargar PDF» / «Descargar Excel» de la vista previa y del detalle de factura a los generadores reales, conservando la impresión del sistema donde la spec la pide.
+- T4 — S4 — `8a4c429` — respetar centavos/pesos enteros y el formato nicaragüense; documentar las dependencias nuevas en el PR.
 
 ## Log
 
@@ -43,3 +43,5 @@ Notas de arranque: el estado sigue siendo el mock en memoria (`frontend/src/cont
 `store.tsx`, `data/mock.ts` ni `src-tauri/`**. Dependencias nuevas permitidas y justificadas:
 `pdfmake` y `exceljs` en `frontend/package.json` (corré `pnpm install` y decilo en el reporte).
 Ojo: la rama `feat/desktop-documents` no debe tocar el `package.json` de la raíz.
+
+Commits: `213f7cf` (generadores PDF/Excel + descargas), `0a6e15f` (cableado en vista previa y facturas), `8a4c429` (tests). Verificación: shared 39 + api 53 + frontend 28 tests; typecheck y build en 0. Pendiente: click-through manual en Tauri/navegador para confirmar la descarga binaria (los tests cubren nombres, filas y formatos).
