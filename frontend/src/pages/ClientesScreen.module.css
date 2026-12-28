@@ -1,0 +1,92 @@
+/* Estilos del listado y la ficha de clientes. */
+
+.rejilla-dos {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.panel-lista {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lista-proveedores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prov-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 14px;
+  min-height: 58px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.prov-item span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.prov-item:hover {
+  background: var(--surface-2);
+}
+
+.prov-item.elegido {
+  background: var(--primary-soft);
+  border-color: #b9d6c3;
+}
+
+.panel-detalle {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detalle-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.detalle-cabecera h2 {
+  font-size: 28px;
+}
+
+.detalle-datos {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1400px) {
+  .rejilla-dos {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .rejilla-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

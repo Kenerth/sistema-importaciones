@@ -1,7 +1,7 @@
 # Brief de interfaz — app de escritorio (demo con datos fijos)
 
 Este es el diseño aprobado en conversación con el dueño para la demo. Es la fuente para las
-pantallas de `apps/desktop`. Reglas de negocio y requisitos: `specs/guia/decisiones.md` y
+pantallas de `frontend`. Reglas de negocio y requisitos: `specs/guia/decisiones.md` y
 `odd/tasks/escritorio-demo.md`.
 
 ## 1. Quién la usa y qué necesita
@@ -265,7 +265,7 @@ Todos los números con `monto()` y `entero()`.
 
 ## 12. Comprobaciones antes de dar por cerrado
 
-- `cd apps/desktop && pnpm typecheck && pnpm build` en verde.
+- `cd frontend && pnpm typecheck && pnpm build` en verde.
 - Recorrido manual de Compra: elegir proveedor, cargar dos pesadas en un material (ver
   neto), agregar un segundo material, ver total general, Vista previa, Emitir (con el modal
   de precio cambiado), confirmación y ver la factura en Facturas.

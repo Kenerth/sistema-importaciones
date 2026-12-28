@@ -69,7 +69,7 @@ No se puede compilar un instalador Windows desde esta PC Linux: la compilación 
 
 1. `pnpm install --frozen-lockfile && pnpm -r build` (desktop web bundle + API compilada con
    esbuild/tsup).
-2. `cargo tauri build` en `apps/desktop/src-tauri` (genera el instalador NSIS/MSI; incluye
+2. `cargo tauri build` en `frontend/src-tauri` (genera el instalador NSIS/MSI; incluye
    `vs/runtime` necesarios; requiere WebView2 en Windows 10 — el instalador lo verifica).
 3. **Inno Setup / NSIS** arma el instalador final: app Tauri + API + Node portable +
    PostgreSQL silencioso + script de asistente inicial + tarea de respaldo + servicios.
@@ -104,6 +104,6 @@ apuntando al VPS (y trabajar offline con su SQLite) o seguir con el servidor loc
 
 - **Hecho**: demo web con `pnpm dev`; repo GitHub privado; CI de typecheck/build del
   escritorio (Ubuntu).
-- **Falta**: `apps/api`, `apps/desktop/src-tauri`, job Windows que genere el `.exe`, el script
+- **Falta**: `apps/api`, `frontend/src-tauri`, job Windows que genere el `.exe`, el script
   del instalador y el asistente de primera vez. Hasta entonces no existe un ejecutable para la
   otra PC.

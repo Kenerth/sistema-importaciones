@@ -95,7 +95,7 @@ después en VPS con Docker Compose (Postgres + API + MinIO + Caddy), mismo códi
 ## Lo que está hecho / lo que falta
 
 - **Hecho en la demo**: el comportamiento de cada endpoint está implementado como funciones
-  de estado en `apps/desktop/src/state/store.tsx` + `lib/calc.ts`; los ejemplos numéricos
+  de estado en `frontend/src/context/store.tsx` + `lib/calc.ts`; los ejemplos numéricos
   están verificados.
 - **Falta**: `apps/api` (Fastify + Drizzle), esquemas Zod, auth, sync, storage, tests de
   integración.

@@ -33,11 +33,11 @@ Marcar el avance acá y abrir un PR por tarea.
 
 ## Fase 2 — Escritorio real (specs 04 + 02)
 
-6. **Capa de datos local SQLite** en `apps/desktop` (sustituye a `data/mock.ts` y
+6. **Capa de datos local SQLite** en `frontend` (sustituye a `data/mock.ts` y
    `state/store.tsx`): mismas tablas del dominio + `outbox` + `sync_cursor`.
 7. **Conectar las pantallas** a la capa local (las pantallas y el diseño ya existen).
 8. **Cliente de sincronización** (push/pull) y consumo de los rangos de número reservados.
-9. **Envolver en Tauri 2** (`apps/desktop/src-tauri`): la app abre como ventana de escritorio
+9. **Envolver en Tauri 2** (`frontend/src-tauri`): la app abre como ventana de escritorio
    (sin navegador).
 
 ## Fase 3 — Impresora y documentos (spec 06)

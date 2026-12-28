@@ -1,0 +1,171 @@
+/* Estilos de los reportes: KPIs, ranking y matriz de precios. */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.kpi {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+
+.kpi-valor {
+  font-size: 34px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.rejilla-reportes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 18px;
+  align-items: start;
+}
+
+.ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ranking li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 19px;
+}
+
+.ranking li:last-child {
+  border-bottom: 0;
+}
+
+.rank-puesto {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-weight: 750;
+  font-size: 17px;
+  flex: none;
+}
+
+.ranking li:first-child .rank-puesto {
+  background: var(--primary);
+  color: #fff;
+}
+
+.rank-nombre {
+  flex: 1;
+  font-weight: 650;
+}
+
+.rank-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.rank-detalle {
+  font-size: 15px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.matriz-scroll {
+  overflow-x: auto;
+}
+
+.matriz {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.matriz th,
+.matriz td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.matriz th:first-child,
+.matriz td:first-child {
+  text-align: left;
+  font-weight: 650;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+
+.matriz thead th {
+  font-size: 15px;
+  color: var(--ink-3);
+  font-weight: 650;
+}
+
+.celda-mejor {
+  background: var(--primary-soft);
+  color: var(--primary-oscuro);
+  font-weight: 750;
+}
+
+.matriz-pie {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.filtro-matriz {
+  max-width: 340px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 1400px) {
+  .rejilla-reportes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.filtros-reporte {
+  display: flex;
+  gap: 18px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.filtros-reporte .segmentado {
+  margin-bottom: 0;
+}
+
+.selector-mes {
+  min-width: 230px;
+  max-width: 300px;
+}
+
+.lapso-actual {
+  margin-bottom: 14px;
+}

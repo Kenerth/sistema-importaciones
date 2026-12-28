@@ -521,7 +521,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .app-shell {
   display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -773,7 +773,7 @@ th.col-cant, th.col-tot { text-align: right; }
 
 .barra-total {
   position: fixed;
-  left: 244px;
+  left: 270px;
   right: 0;
   bottom: 0;
   display: flex;
@@ -1116,16 +1116,16 @@ th.col-cant, th.col-tot { text-align: right; }
   <main class="contenido">
     <div class="portada">
       <h1>Sistema de gestión para la Recicladora · Galería de componentes</h1>
-      <p>Galería construida con los tokens y componentes reales de la aplicación de escritorio. Fuentes: <strong>apps/desktop/src/app.css</strong>, <strong>apps/desktop/src/components/ui.tsx</strong>, <strong>apps/desktop/src/screens/*</strong>, <strong>specs/modules/frontend.md</strong> y <strong>specs/guia/diseno-escritorio.md</strong>.</p>
+      <p>Galería construida con los tokens y componentes reales de la aplicación de escritorio. Fuentes: <strong>frontend/src/styles/global.css</strong>, <strong>frontend/src/components/common/ui.tsx</strong>, <strong>frontend/src/pages/*</strong>, <strong>specs/modules/frontend.md</strong> y <strong>specs/guia/diseno-escritorio.md</strong>.</p>
     </div>
 
     <!-- ===================================================== 01 SISTEMA -->
     <section class="seccion" id="s01">
       <h2>01 Sistema</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (:root) · specs/modules/frontend.md · specs/guia/diseno-escritorio.md</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (:root) · specs/modules/frontend.md · specs/guia/diseno-escritorio.md</p>
 
       <div class="galeria">
-        <p>La app de escritorio usa un <strong>único tema claro</strong>. No existe tema oscuro: <code>app.css</code> no define <code>prefers-color-scheme</code> ni variantes oscuras, y el contrato de escritorio lo deja fuera de alcance. El control de tema de esta galería cambia solo la interfaz de la galería; los componentes de abajo conservan los tokens reales de la app.</p>
+        <p>La app de escritorio usa un <strong>único tema claro</strong>. No existe tema oscuro: <code>frontend/src/styles/global.css</code> no define <code>prefers-color-scheme</code> ni variantes oscuras, y el contrato de escritorio lo deja fuera de alcance. El control de tema de esta galería cambia solo la interfaz de la galería; los componentes de abajo conservan los tokens reales de la app.</p>
 
         <div class="swatches">
           <div class="swatch"><div class="swatch-muestra" style="background:var(--paper)"></div><div class="swatch-info"><strong>--paper</strong><code>#f4f1e9 · fondo base</code></div></div>
@@ -1213,7 +1213,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 02 TIPOGRAFÍA -->
     <section class="seccion" id="s02">
       <h2>02 Tipografía</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (body, .page-head h1, .btn, .etiqueta, .kpi-valor, .stock-grande, .hoja-numero, .tabla-generica) · specs/guia/diseno-escritorio.md</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (body, .page-head h1, .btn, .etiqueta, .kpi-valor, .stock-grande, .hoja-numero, .tabla-generica) · specs/guia/diseno-escritorio.md</p>
 
       <div class="galeria">
         <p>La app usa la pila de fuentes del sistema, base 18 px con line-height 1,4 y números tabulares (<code>font-variant-numeric: tabular-nums</code>) en cifras, tablas y totales.</p>
@@ -1265,15 +1265,15 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 03 ESPACIADO -->
     <section class="seccion" id="s03">
       <h2>03 Espaciado, radios y elevación</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.content, .card, .btn, .campo, .sidebar, .modal, .barra-total) · specs/guia/diseno-escritorio.md</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.content, .card, .btn, .campo, .sidebar, .modal, .barra-total) · specs/guia/diseno-escritorio.md</p>
 
       <div class="galeria">
-        <p>No existen tokens de espaciado en <code>app.css</code>: los valores salen de las reglas por componente. Se documentan los reales.</p>
+        <p>No existen tokens de espaciado en <code>frontend/src/styles/global.css</code>: los valores salen de las reglas por componente. Se documentan los reales.</p>
         <div class="tabla-scroll">
           <table class="doc-tabla">
             <thead><tr><th>Aspecto</th><th>Valor</th><th>Fuente en CSS</th></tr></thead>
             <tbody>
-              <tr><td>Sidebar (escritorio)</td><td>244px (200px a ≤1100px)</td><td><code>.app-shell</code></td></tr>
+              <tr><td>Sidebar (escritorio)</td><td>270px (220px a ≤1100px)</td><td><code>.app-shell</code></td></tr>
               <tr><td>Contenido</td><td>padding 26px 36px 132px; max-width 1620px</td><td><code>.content</code></td></tr>
               <tr><td>Encabezado de página</td><td>gap 24px; margin-bottom 20px</td><td><code>.page-head</code></td></tr>
               <tr><td>Botones</td><td>alto mínimo 56px; padding 0 22px; sm 44px / 0 14px; lg 64px / 0 30px</td><td><code>.btn</code>, <code>.btn-sm</code>, <code>.btn-lg</code></td></tr>
@@ -1308,7 +1308,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 04 BOTONES -->
     <section class="seccion" id="s04">
       <h2>04 Botones e iconos</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.btn, .btn-*, .icon-btn) · apps/desktop/src/components/ui.tsx (Button, Icon)</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.btn, .btn-*, .icon-btn) · frontend/src/components/common/ui.tsx (Button, Icon)</p>
 
       <div class="galeria">
         <p>Variantes de <code>Button</code>: <code>primario</code>, <code>secundario</code>, <code>fantasma</code> y <code>peligro</code>; tamaños <code>sm</code> (44px), <code>md</code> (56px) y <code>lg</code> (64px); soporta <code>block</code> y <code>disabled</code>.</p>
@@ -1365,7 +1365,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 05 CAMPOS -->
     <section class="seccion" id="s05">
       <h2>05 Campos y filtros</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.campo, .num-field, .price-field, .buscador, .campo-etiqueta) · apps/desktop/src/components/ui.tsx (PriceInput, IntInput)</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.campo, .num-field, .price-field, .buscador, .campo-etiqueta) · frontend/src/components/common/ui.tsx (PriceInput, IntInput)</p>
 
       <div class="galeria">
         <div class="canvas">
@@ -1411,10 +1411,10 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 06 CONTROLES -->
     <section class="seccion" id="s06">
       <h2>06 Controles</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.segmentado, .segmentado-chico, .pestanas, .subtabs, .selector-mes) · apps/desktop/src/screens/ReportesScreen.tsx · apps/desktop/src/screens/CrisMetalScreen.tsx</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.segmentado, .segmentado-chico, .pestanas, .subtabs, .selector-mes) · frontend/src/pages/ReportesScreen.tsx · frontend/src/pages/CrisMetalScreen.tsx</p>
 
       <div class="galeria">
-        <p>La app no tiene chips, switches ni steppers: no hay reglas para ellos en <code>app.css</code> ni componentes en <code>ui.tsx</code>; se omiten.</p>
+        <p>La app no tiene chips, switches ni steppers: no hay reglas para ellos en <code>frontend/src/styles/global.css</code> ni componentes en <code>ui.tsx</code>; se omiten.</p>
         <div class="canvas">
           <p class="demo-titulo">Control segmentado (.segmentado)</p>
           <div class="segmentado" data-segmentado role="group" aria-label="Ventana de tiempo">
@@ -1470,7 +1470,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 07 TARJETAS -->
     <section class="seccion" id="s07">
       <h2>07 Tarjetas</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.card, .card-titulo, .bloque, .proveedor-card, .anticipo-caja) · apps/desktop/src/screens/CompraScreen.tsx · apps/desktop/src/screens/InventarioScreen.tsx</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.card, .card-titulo, .bloque, .proveedor-card, .anticipo-caja) · frontend/src/pages/CompraScreen.tsx · frontend/src/pages/InventarioScreen.tsx</p>
 
       <div class="galeria">
         <div class="canvas">
@@ -1513,7 +1513,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 08 LISTAS -->
     <section class="seccion" id="s08">
       <h2>08 Listas y filas</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.tabla-generica, .tabla-materiales, .estado-lista, .ranking, .lista-proveedores, .lista-opciones) · apps/desktop/src/screens/FacturasScreen.tsx · InventarioScreen.tsx · ReportesScreen.tsx</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.tabla-generica, .tabla-materiales, .estado-lista, .ranking, .lista-proveedores, .lista-opciones) · frontend/src/pages/FacturasScreen.tsx · InventarioScreen.tsx · ReportesScreen.tsx</p>
 
       <div class="galeria">
         <div class="canvas">
@@ -1600,10 +1600,10 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 09 MÉTRICAS -->
     <section class="seccion" id="s09">
       <h2>09 Métricas y progreso</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.kpis, .kpi, .stock-grande, .barra-total, .total-venta) · apps/desktop/src/screens/ReportesScreen.tsx · CompraScreen.tsx · VentasScreen.tsx · InventarioScreen.tsx</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.kpis, .kpi, .stock-grande, .barra-total, .total-venta) · frontend/src/pages/ReportesScreen.tsx · CompraScreen.tsx · VentasScreen.tsx · InventarioScreen.tsx</p>
 
       <div class="galeria">
-        <p>La app no incluye barras de progreso ni medidores: no existen en <code>app.css</code>; se omiten.</p>
+        <p>La app no incluye barras de progreso ni medidores: no existen en <code>frontend/src/styles/global.css</code>; se omiten.</p>
         <div class="canvas">
           <p class="demo-titulo">Tarjetas de KPI (.kpis, .kpi)</p>
           <div class="kpis">
@@ -1653,10 +1653,10 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 10 NAVEGACIÓN -->
     <section class="seccion" id="s10">
       <h2>10 Navegación</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.app-shell, .sidebar, .nav-item, .sidebar-pie, .page-head) · apps/desktop/src/App.tsx · specs/guia/diseno-escritorio.md</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.app-shell, .sidebar, .nav-item, .sidebar-pie, .page-head) · frontend/src/App.tsx · specs/guia/diseno-escritorio.md</p>
 
       <div class="galeria">
-        <p>Escritorio: barra lateral fija de 244px con seis ítems y CrisMetal separado al pie (<code>.sidebar-pie</code>). El ruteo real usa hash (<code>#compra</code>, <code>#facturas</code>, …). No existe barra de navegación inferior: la app móvil está especificada pero no implementada.</p>
+        <p>Escritorio: barra lateral fija de 270px con seis ítems y CrisMetal separado al pie (<code>.sidebar-pie</code>). El ruteo real usa hash (<code>#compra</code>, <code>#facturas</code>, …). No existe barra de navegación inferior: la app móvil está especificada pero no implementada.</p>
         <div class="canvas">
           <div class="app-shell">
             <aside class="sidebar">
@@ -1699,7 +1699,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 11 FEEDBACK -->
     <section class="seccion" id="s11">
       <h2>11 Feedback</h2>
-      <p class="fuente">Fuente: apps/desktop/src/app.css (.badge, .cinta-correccion, .toast, .modal, .drawer, .exito, .aviso-linea, .etiqueta-borrador, .marca-cambio) · apps/desktop/src/components/ui.tsx (Badge, Modal)</p>
+      <p class="fuente">Fuente: frontend/src/styles/global.css (.badge, .cinta-correccion, .toast, .modal, .drawer, .exito, .aviso-linea, .etiqueta-borrador, .marca-cambio) · frontend/src/components/common/ui.tsx (Badge, Modal)</p>
 
       <div class="galeria">
         <div class="canvas">
@@ -1773,7 +1773,7 @@ th.col-cant, th.col-tot { text-align: right; }
     <!-- ===================================================== 12 PANTALLAS -->
     <section class="seccion" id="s12">
       <h2>12 Componentes y pantallas del proyecto</h2>
-      <p class="fuente">Fuente: apps/desktop/src/components/HojaFactura.tsx · apps/desktop/src/data/mock.ts · apps/desktop/src/screens/HojaFactura, CompraScreen, VistaPreviaScreen, ComprasScreen, FacturasScreen, ClientesScreen, InventarioScreen, VentasScreen, ReportesScreen, CrisMetalScreen · specs/modules/frontend.md</p>
+      <p class="fuente">Fuente: frontend/src/components/common/HojaFactura.tsx · frontend/src/data/mock.ts · frontend/src/pages/HojaFactura, CompraScreen, VistaPreviaScreen, ComprasScreen, FacturasScreen, ClientesScreen, InventarioScreen, VentasScreen, ReportesScreen, CrisMetalScreen · specs/modules/frontend.md</p>
 
       <div class="galeria">
         <p>Pantallas reales del escritorio: Compra (pestañas), Vista previa y emisión, Facturas, Clientes, Inventario (estado de cuenta), Ventas, Reportes y CrisMetal (Compra / Facturas / Inventario). Pantallas móviles especificadas y no implementadas: Ingreso, Clientes, Ficha cliente, Inventario, Facturas y Ver documento (<code>specs/modules/frontend.md</code>).</p>

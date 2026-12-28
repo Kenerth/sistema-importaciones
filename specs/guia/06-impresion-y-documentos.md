@@ -100,6 +100,6 @@ Firma del proveedor: ____________________
 
 ## Lo que falta
 
-- `apps/desktop/src-tauri` (Tauri 2) + comando Rust de impresión + golden test.
+- `frontend/src-tauri` (Tauri 2) + comando Rust de impresión + golden test.
 - `pdfmake` y `ExcelJS` en lugar de print/CSV.
 - Endpoint de adjuntos + storage.

@@ -25,20 +25,20 @@ solo para la impresora térmica ESC/POS dentro de **Tauri**.
 
 | Parte | Estado |
 | --- | --- |
-| `apps/desktop` | **Demo funcional** (React 19 + Vite + TS) con datos fijos en memoria; pantallas completas. Faltan SQLite local + sync + Tauri. |
+| `frontend` | **Demo funcional** (React 19 + Vite + TS + Tauri 2) con datos fijos en memoria; pantallas completas. Falta SQLite local + sync. |
 | `packages/shared` | **Reglas puras** (dinero en centavos, pesos enteros, precio efectivo, anticipos, libro de inventario, promedio) + 18 tests de Vitest. |
 | `apps/api` | No existe todavía (Fastify + Drizzle + PostgreSQL) — spec 02/03. |
 | `apps/mobile` | No existe todavía (Expo) — spec 07. |
-| `apps/desktop/src-tauri` | No existe todavía (Tauri + Rust ESC/POS) — spec 06. |
+| `frontend/src-tauri` | Envoltorio Tauri 2 base (ventana + build); falta el comando Rust de impresión ESC/POS — spec 06. |
 
 ## Comandos
 
 ```bash
 pnpm install
 pnpm test        # Vitest de packages/shared
-pnpm typecheck   # shared + desktop
+pnpm typecheck   # shared + frontend
 pnpm build       # build de la demo de escritorio
-pnpm --filter @sistema/desktop dev   # demo en http://127.0.0.1:5173
+pnpm --filter @sistema/frontend dev   # demo en http://127.0.0.1:1420
 ```
 
 Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/<id>`,
@@ -89,7 +89,7 @@ Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventa
 - TypeScript estricto (`strict`, `noUnusedLocals`); sin `any`; sin dependencias nuevas sin
   justificar en el PR.
 - Las reglas de negocio puras viven en `packages/shared` (no duplicar cálculos en componentes).
-- La UI de la demo usa CSS con tokens en `apps/desktop/src/app.css` (sin librerías de UI).
+- La UI de la demo usa CSS Modules por página/componente con tokens en `frontend/src/styles/global.css` (sin librerías de UI).
 - Los nombres visibles del negocio y los mensajes de error están en español; el código no.
 
 ## Mapa del repositorio
@@ -107,7 +107,7 @@ specs/
     capturas/           ← 29 capturas de la demo aprobada
     referencias/        ← fotos del talonario real y la libreta de pesadas
 odd/                    ← registro de la demo (historia)
-apps/desktop/           ← demo (React + Vite + TS)
+frontend/           ← demo (React + Vite + TS)
 packages/shared/        ← reglas puras + tests
 ```
 

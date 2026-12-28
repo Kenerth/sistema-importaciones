@@ -134,8 +134,8 @@ movimiento_anticipo, ajuste_inventario, parametro) + dos tablas de sincronizaci√
 
 ## Lo que est√° hecho en la demo
 
-- Todas las reglas existen implementadas en `apps/desktop/src/lib/calc.ts` (funciones puras) y
-  el estado de ejemplo del modelo en `apps/desktop/src/data/mock.ts`. Al conectar el backend,
+- Todas las reglas existen implementadas en `frontend/src/lib/calc.ts` (funciones puras) y
+  el estado de ejemplo del modelo en `frontend/src/data/mock.ts`. Al conectar el backend,
   `calc.ts` se muda a `packages/shared` y la demo pasa a leer SQLite.
 
 ## Lo que falta

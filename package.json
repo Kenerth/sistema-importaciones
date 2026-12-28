@@ -2,9 +2,9 @@
   "name": "sistema-importaciones",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @sistema/desktop dev",
-    "build": "pnpm --filter @sistema/desktop build",
-    "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/desktop typecheck",
+    "dev": "pnpm --filter @sistema/frontend dev",
+    "build": "pnpm --filter @sistema/frontend build",
+    "typecheck": "pnpm --filter @sistema/shared typecheck && pnpm --filter @sistema/frontend typecheck",
     "test": "pnpm --filter @sistema/shared test"
   }
 }

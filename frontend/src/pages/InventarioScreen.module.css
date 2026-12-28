@@ -1,0 +1,19 @@
+/* Estilos propios de la pantalla de Inventario. */
+
+.estado-motivo {
+  color: var(--negativo) !important;
+}
+
+.promedio-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.promedio-cabecera h2 {
+  font-size: 22px;
+  margin-bottom: 4px;
+}

@@ -1,0 +1,246 @@
+/* Estilos de los componentes comunes de interfaz (botones, badges, campos y modal). */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  font-size: 20px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+  background 120ms ease,
+  border-color 120ms ease,
+  color 120ms ease;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+
+.btn-lg {
+  min-height: 64px;
+  padding: 0 30px;
+  font-size: 22px;
+}
+
+.btn-primario {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+.btn-primario:hover:not(:disabled) {
+  background: var(--primary-oscuro);
+}
+
+.btn-secundario {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--ink-2);
+}
+
+.btn-fantasma {
+  background: transparent;
+  color: var(--ink-2);
+  border-color: transparent;
+}
+
+.btn-fantasma:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn-peligro {
+  background: var(--negativo);
+  color: #fff;
+  border-color: var(--negativo);
+}
+
+.btn-peligro:hover:not(:disabled) {
+  background: #8b1c15;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: rgba(30, 27, 22, 0.08);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 650;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.badge-positivo {
+  background: var(--primary-soft);
+  color: var(--primary-oscuro);
+  border-color: #b9d6c3;
+}
+
+.badge-negativo {
+  background: var(--danger-soft);
+  color: var(--negativo);
+  border-color: #e8bdb8;
+}
+
+.badge-aviso {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: #e6cfa6;
+}
+
+.badge-info {
+  background: #e7eef5;
+  color: #1e4a6b;
+  border-color: #bfd0e0;
+}
+
+.campo {
+  height: 56px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: #fff;
+  font-size: 20px;
+  min-width: 0;
+  width: 100%;
+}
+
+.campo:focus {
+  border-color: var(--primary);
+}
+
+.num-field {
+  height: 42px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: #fff;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  width: 96px;
+}
+
+.price-field {
+  width: 104px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 22, 18, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  z-index: 50;
+}
+
+.modal {
+  width: min(560px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-ancho {
+  width: min(760px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px 14px;
+}
+
+.modal-head h2 {
+  font-size: 24px;
+}
+
+.modal-body {
+  padding: 4px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.form-fila {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.form-fila label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+
+.form-fila .campo,
+.form-fila select {
+  height: 58px;
+  width: 100%;
+}
+
+.form-fila .num-field {
+  height: 58px;
+  width: 100%;
+}

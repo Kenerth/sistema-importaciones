@@ -8,7 +8,7 @@
 - **Reglas de dominio:** paquete interno compartido `@sistema/shared` sin React, con tipos, cálculos y formatos.
 - **Envoltorio previsto:** Tauri 2 + SQLite local, con Rust solo para la impresora ESC/POS.
 - **Móvil previsto:** Expo React Native + TypeScript + `expo-sqlite` + `expo-sharing`, Android primero.
-- **Comandos reales:** `pnpm --filter @sistema/desktop dev` (Vite en `http://127.0.0.1:5173`, puerto estricto), `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- **Comandos reales:** `pnpm --filter @sistema/frontend dev` (Vite en `http://127.0.0.1:1420`, puerto estricto), `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ## Diseño
 

@@ -9,16 +9,16 @@ térmica de voucher, historial y exportación a PDF/Excel, con app de escritorio
 Punto de entrada: [`AGENTS.md`](AGENTS.md) (orden de lectura, reglas que no se negocian y cómo
 trabajar) y [`specs/guia/hoja-de-ruta.md`](specs/guia/hoja-de-ruta.md) (qué sigue, en qué orden).
 
-**Estado: demo visual de escritorio.** Todavía no hay backend ni Tauri; la interfaz de
-`apps/desktop` corre en el navegador con datos fijos para mostrársela a la dueña.
+**Estado: demo visual de escritorio.** Todavía no hay backend; el envoltorio Tauri 2 ya vive en
+`frontend/src-tauri` y la interfaz de `frontend` corre con datos fijos para mostrársela a la dueña.
 La bitácora completa de lo hablado, las decisiones y lo que falta está en
 [`specs/guia/decisiones.md`](specs/guia/decisiones.md).
 
 ## Cómo ver la demo
 
 ```bash
-cd apps/desktop
-pnpm dev          # abre http://127.0.0.1:5173
+cd frontend
+pnpm dev          # abre http://127.0.0.1:1420
 ```
 
 Atajos por hash: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventario/m-cobre2`,
@@ -41,7 +41,7 @@ Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 | Escritorio | Tauri 2 + React + Vite + SQLite local (opera sin internet) |
 | Móvil | Expo (React Native) + TypeScript + SQLite local |
 | Backend | Node 22 + Fastify + Drizzle + PostgreSQL 16 |
-| Repositorio | Monorepo pnpm: `apps/desktop`, `apps/mobile`, `apps/api`, `packages/shared` |
+| Repositorio | Monorepo pnpm: `frontend`, `apps/mobile`, `apps/api`, `packages/shared` |
 | Archivos | Object storage por adaptador: disco local (servidor interno) o S3-compatible (VPS) |
 | Servidor | Primero interno en la LAN; listo para VPS sin cambiar código |
 
@@ -49,8 +49,8 @@ Repo: https://github.com/Kenerth/sistema-importaciones (privado).
 
 ```
 sistema_importaciones/
+├── frontend/             # Tauri 2 + React + Vite (mostrador)
 ├── apps/
-│   ├── desktop/          # Tauri 2 + React (mostrador)
 │   ├── mobile/           # Expo (jefes: precios, inventario, facturas)
 │   └── api/              # Fastify + Drizzle + PostgreSQL
 ├── packages/

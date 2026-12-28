@@ -9,7 +9,7 @@ las reglas ya acordadas con el dueño y trae ejemplos numéricos y criterios de 
   `specs/guia/diseno-escritorio.md` (interfaz aprobada), `odd/tasks/escritorio-demo.md` (specs S1–S26
   citadas textuales del cliente) y `specs/assets/capturas/` (evidencia visual).
 - **Estado**: cada spec dice qué está **hecho en la demo** (datos fijos, sin backend) y qué
-  **falta** para producción. La demo vive en `apps/desktop`.
+  **falta** para producción. La demo vive en `frontend`.
 - **Ejemplos numéricos**: son parte de la acceptance. Si un ejemplo no se cumple, no está
   terminado.
 - **Cualquiera puede agarrar una spec**: lo que falte se anota en `10-pendientes.md` con una
@@ -48,7 +48,7 @@ las reglas ya acordadas con el dueño y trae ejemplos numéricos y criterios de 
 - **Lenguajes**: TypeScript en todo (escritorio, móvil, API, `packages/shared`), SQL para las
   bases (PostgreSQL 16 y SQLite), Rust solo para la cáscara Tauri y la impresora ESC/POS, CSS
   para estilos.
-- **Monorepo pnpm**: `apps/desktop` (React 19 + Vite + TypeScript; luego Tauri 2),
+- **Monorepo pnpm**: `frontend` (React 19 + Vite + TypeScript; luego Tauri 2),
   `apps/api` (Node LTS + Fastify + Drizzle + PostgreSQL), `apps/mobile` (Expo),
   `packages/shared` (reglas puras + Zod).
 - **Código e identificadores en inglés**; copia visible del sistema en español de Nicaragua;

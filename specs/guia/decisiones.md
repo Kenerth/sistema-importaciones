@@ -30,7 +30,7 @@ Estado: **diseño en curso, sin código**. Última actualización: 2026-12-27.
 - **Escritorio**: Tauri 2 + React + Vite. SQLite local vía `tauri-plugin-sql`.
 - **Móvil**: Expo (React Native). Android primero; iOS solo si se pide (requiere Mac y cuenta paga).
 - **Backend**: Node 22 + Fastify + Drizzle + PostgreSQL 16. JWT corto + refresh. Roles.
-- **Monorepo** pnpm: `apps/desktop`, `apps/mobile`, `apps/api`, `packages/shared` (tipos zod y
+- **Monorepo** pnpm: `frontend`, `apps/mobile`, `apps/api`, `packages/shared` (tipos zod y
   derivaciones compartidas entre dispositivos y servidor).
 - **Archivos** (fotos, PDFs): object storage con adaptador — disco local en el servidor
   interno, S3-compatible en el VPS. Nunca BLOB dentro de PostgreSQL.
@@ -287,10 +287,10 @@ Un solo formulario, sin pestañas ni asistentes, parecido al talonario:
 
 ### 2026-12-27 — demo visual de escritorio terminada
 
-- Implementada en `apps/desktop` (React + Vite + TypeScript) con datos fijos en memoria; el
+- Implementada en `frontend` (React + Vite + TypeScript) con datos fijos en memoria; el
   borrador de compra se autoguarda en `localStorage`.
-- Cómo correrla: `pnpm --filter @sistema/desktop dev` (o `cd apps/desktop && pnpm dev`) y abrir
-  `http://127.0.0.1:5173`. Pantalla pensada para 1920 × 1080, usable en 1366 × 768.
+- Cómo correrla: `pnpm --filter @sistema/frontend dev` (o `cd frontend && pnpm dev`) y abrir
+  `http://127.0.0.1:1420`. Pantalla pensada para 1920 × 1080, usable en 1366 × 768.
 - Atajos por hash para mostrar una sección directo: `#compra`, `#facturas`, `#clientes`,
   `#inventario`, `#inventario/m-cobre2`, `#ventas`, `#reportes`.
 - Capturas de referencia en `specs/assets/capturas/` (01 a 13).
@@ -387,6 +387,6 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   corre el asistente de configuración **una sola vez** y los datos quedan guardados en disco
   (sobreviven apagones y reinicios).
 - El instalador `.exe` para la otra PC queda en la spec 08: se genera en GitHub Actions
-  (`windows-latest`) cuando existan `apps/api` y `apps/desktop/src-tauri`; no se puede
+  (`windows-latest`) cuando existan `apps/api` y `frontend/src-tauri`; no se puede
   construir desde esta máquina Linux.
 - CI agregada (`.github/workflows/ci.yml`): typecheck y build del escritorio en cada push/PR.
