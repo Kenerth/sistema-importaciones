@@ -55,6 +55,9 @@ cuando el dueño esté frente a la PC del mostrador:
 - **V5 · Datos de la empresa y logo (P2)**: los confirma el dueño al final; hoy siguen los del
   talonario.
 - **V6 · Pruebas manuales de la app móvil y del instalador Windows** (Fases 4 y 5), cuando existan.
+- **V7 · Descarga real de PDF y Excel**: los tests cubren nombres, filas y formatos, pero no la
+  descarga binaria en navegador/Tauri. Hacer un click-through de «Descargar PDF» y «Descargar Excel»
+  en la vista previa y en el detalle de factura, y abrir el `.xlsx` en Excel.
 
 Deuda técnica anotada, no bloqueante: el push de `/sync` acepta número/serie explícitos sin
 comprobar que caigan dentro del rango reservado del dispositivo; el rate limit de `/auth` es en
