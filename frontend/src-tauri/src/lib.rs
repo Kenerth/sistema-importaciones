@@ -1,3 +1,5 @@
+mod backup;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
@@ -86,6 +88,14 @@ fn backup_resolve_path(dir: String, name: String) -> Result<String, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if backup::is_backup_requested() {
+        let code = backup::run_cli();
+        if code != 0 {
+            std::process::exit(code);
+        }
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_sql::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
