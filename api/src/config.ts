@@ -1,8 +1,16 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+
 /** Configuración de la API leída del entorno (`.env` opcional vía `process.loadEnvFile`). */
 export interface SecurityConfig {
   corsOrigins: string[]
   authRateLimitMax: number
   authRateLimitWindowMs: number
+}
+
+export interface AttachmentsConfig {
+  directory: string
+  maxBytes: number
 }
 
 export interface Config {
@@ -16,6 +24,7 @@ export interface Config {
   corsOrigins: string[]
   authRateLimitMax: number
   authRateLimitWindowMs: number
+  attachmentsDir: string
 }
 
 export interface AuthConfig {
@@ -28,6 +37,8 @@ export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 export const DEFAULT_AUTH_RATE_LIMIT_MAX = 60
 export const DEFAULT_AUTH_RATE_LIMIT_WINDOW_MS = 60_000
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+export const DEFAULT_ATTACHMENTS_DIRNAME = '.attachments'
 export const DEFAULT_CORS_ORIGINS = [
   'http://127.0.0.1:1420',
   'http://localhost:1420',
@@ -68,6 +79,36 @@ function resolveCorsOrigins(
     .filter((origin) => origin !== '')
 }
 
+function findRepoRoot(startDir: string): string {
+  let current = path.resolve(startDir)
+  for (;;) {
+    if (existsSync(path.join(current, 'pnpm-workspace.yaml'))) return current
+    const parent = path.dirname(current)
+    if (parent === current) return path.resolve(startDir)
+    current = parent
+  }
+}
+
+/**
+ * Local disk storage for attachments (spec 06 / T6). `ATTACHMENTS_DIR` overrides the
+ * repo-local default, which is gitignored (`.attachments/`).
+ */
+export function resolveAttachmentsConfig(
+  overrides: Partial<AttachmentsConfig> = {},
+  env: NodeJS.ProcessEnv = process.env,
+  cwd: string = process.cwd(),
+): AttachmentsConfig {
+  const rawDir = overrides.directory ?? env.ATTACHMENTS_DIR
+  const directory =
+    rawDir !== undefined && rawDir.trim() !== ''
+      ? path.resolve(rawDir.trim())
+      : path.join(findRepoRoot(cwd), DEFAULT_ATTACHMENTS_DIRNAME)
+  return {
+    directory,
+    maxBytes: overrides.maxBytes ?? MAX_ATTACHMENT_BYTES,
+  }
+}
+
 export function resolveSecurityConfig(
   overrides: Partial<SecurityConfig> = {},
   env: NodeJS.ProcessEnv = process.env,
@@ -102,6 +143,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const auth = resolveAuthConfig({}, env)
   const security = resolveSecurityConfig({}, env)
+  const attachments = resolveAttachmentsConfig({}, env)
 
   return {
     host: env.HOST ?? '127.0.0.1',
@@ -114,5 +156,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: security.corsOrigins,
     authRateLimitMax: security.authRateLimitMax,
     authRateLimitWindowMs: security.authRateLimitWindowMs,
+    attachmentsDir: attachments.directory,
   }
 }

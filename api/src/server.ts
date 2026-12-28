@@ -25,6 +25,7 @@ async function main(): Promise<void> {
         authRateLimitMax: config.authRateLimitMax,
         authRateLimitWindowMs: config.authRateLimitWindowMs,
       },
+      attachments: { directory: config.attachmentsDir },
     },
     { logger: { level: config.logLevel } },
   )
