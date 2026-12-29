@@ -1,4 +1,5 @@
 mod backup;
+mod db;
 mod escpos;
 mod transport;
 
@@ -111,7 +112,12 @@ pub fn run() {
     }
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_sql::Builder::default().build())
+        .setup(|app| {
+            let path = db::database_path(app.handle())?;
+            let database = tauri::async_runtime::block_on(db::Database::open(&path))?;
+            app.manage(database);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             backup_default_dir,
             backup_ensure_dir,
@@ -120,6 +126,11 @@ pub fn run() {
             backup_remove_file,
             backup_copy_file,
             backup_resolve_path,
+            db::db_execute,
+            db::db_select,
+            db::db_begin,
+            db::db_commit,
+            db::db_rollback,
             imprimir_comprobante
         ])
         .run(tauri::generate_context!())
