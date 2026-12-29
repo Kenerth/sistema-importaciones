@@ -9,7 +9,7 @@ actualiza la spec que corresponda.
 | # | Pregunta | Se asume mientras tanto |
 | --- | --- | --- |
 | P1 | ~~**Modelo de impresora térmica**~~ **Respondida (2026-12-28)**: 3nStar **RPT004**, rollo térmico **80 mm**, conexiones **USB + red LAN**, cortador automático, 230 mm/s. Falta confirmar con el vendedor que sea **ESC/POS** (el listado no lo dice). | Ancho 80 mm en el módulo ESC/POS; USB como conexión principal y LAN como alternativa; falta prueba física. |
-| P2 | **Logo definitivo y título del documento** (¿sigue "ORDEN DE COMPRA O REQUISA DE MATERIALES"?). **Decisión del dueño (2026-12-28): queda para el final**, junto con los datos definitivos de la empresa. | Los del talonario (`EMPRESA` en `frontend/src/data/mock.ts`); logo y título editables. |
+| P2 | **Título del documento y datos definitivos de la empresa** (¿sigue "ORDEN DE COMPRA O REQUISA DE MATERIALES"?). El **logo** quedó resuelto el 2026-12-28: símbolo de reciclaje de tres flechas (ver `decisiones.md`); falta el resto de los datos definitivos de la empresa. | Los del talonario (`EMPRESA` en `frontend/src/data/mock.ts`); el logo fijo en `frontend/src/assets/logo-empresa.png`. |
 | P3 | **Ganancia de la sucursal**: ¿basta el saldo «a favor» acumulado o quieren verla por día (con corte diario)? | Saldo acumulado (R12). |
 | P4 | ¿La **sucursal** la opera la misma señora desde la PC o alguien más (otro dispositivo/usuario)? | Misma app y misma PC. |
 | P5 | **App móvil**: ¿el socio necesita ver Reportes también, o solo Clientes/precios, Inventario y Facturas? | Solo lo pedido (07). |
@@ -52,8 +52,8 @@ cuando el dueño esté frente a la PC del mostrador:
   más el golden test de bytes en Rust.
 - **V4 · `JWT_SECRET` propio** en el entorno de la API (hoy cae a un secreto de desarrollo) al
   levantar el servidor real del mostrador.
-- **V5 · Datos de la empresa y logo (P2)**: los confirma el dueño al final; hoy siguen los del
-  talonario.
+- **V5 · Datos de la empresa (P2)**: los confirma el dueño al final; hoy siguen los del talonario.
+  El logo ya está definido e integrado (2026-12-28).
 - **V6 · Pruebas manuales de la app móvil y del instalador Windows** (Fases 4 y 5), cuando existan.
 - **V10 · Instalador Windows en PC limpia**: compilar el `.exe` en el job `windows-latest` (o en una PC Windows), instalarlo en una PC limpia y verificar accesos directos, arranque automático, la tarea programada de respaldo (`schtasks` 20:00 con `recicladora.exe --backup`), que la desinstalación borre tarea y accesos conservando `%APPDATA%`, y que el modo `--backup` headless cree el respaldo.
 - **V9 · Respaldo y restauración en Windows**: probar en la app Tauri instalada que el respaldo

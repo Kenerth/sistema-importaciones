@@ -1,4 +1,5 @@
 import { EMPRESA, type Comprobante, type Material } from '@/data/mock'
+import logoEmpresa from '@/assets/logo-empresa.png?inline'
 import { fechaHora, monto } from '@sistema/shared'
 import {
   descargarBlob,
@@ -30,7 +31,7 @@ async function cargarPdfMake(): Promise<PdfMake> {
   return pdfMakePromise
 }
 
-function construirDocDefinition(
+export function construirDocDefinition(
   comprobante: Comprobante,
   materiales: Material[],
   opciones: OpcionesDescarga,
@@ -64,12 +65,19 @@ function construirDocDefinition(
       columns: [
         {
           width: '*',
-          stack: [
-            { text: EMPRESA.nombre, bold: true, fontSize: 12 },
-            { text: EMPRESA.linea, fontSize: 8.5 },
-            { text: EMPRESA.direccion, fontSize: 8 },
-            { text: `Cel.: ${EMPRESA.telefonos}`, fontSize: 8 },
+          columns: [
+            { width: 56, image: logoEmpresa, fit: [56, 56] },
+            {
+              width: '*',
+              stack: [
+                { text: EMPRESA.nombre, bold: true, fontSize: 12 },
+                { text: EMPRESA.linea, fontSize: 8.5 },
+                { text: EMPRESA.direccion, fontSize: 8 },
+                { text: `Cel.: ${EMPRESA.telefonos}`, fontSize: 8 },
+              ],
+            },
           ],
+          columnGap: 10,
         },
         {
           width: 'auto',

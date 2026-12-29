@@ -2,7 +2,7 @@ import styles from './HojaFactura.module.css'
 import { cx } from '@/lib/cx'
 import { EMPRESA } from '@/data/mock'
 import { fechaHora, monto, numeroDocumento } from '@sistema/shared'
-import { Icon } from '@/components/common/ui'
+import logoEmpresa from '@/assets/logo-empresa.png?inline'
 
 export interface FilaHoja {
   nombre: string
@@ -41,9 +41,12 @@ export function HojaFactura({
       {anulada && <div className={cx(styles.hojaSello)}>ANULADA</div>}
       <header className={cx(styles.hojaEncabezado)}>
         <div className={cx(styles.hojaEmpresa)}>
-          <span className={cx(styles.hojaLogo)} aria-hidden="true">
-            <Icon name="reciclar" size={38} />
-          </span>
+          <img
+            className={cx(styles.hojaLogo)}
+            src={logoEmpresa}
+            alt=""
+            aria-hidden="true"
+          />
           <div>
             <strong className={cx(styles.hojaEmpresaNombre)}>{EMPRESA.nombre}</strong>
             <span className={cx(styles.hojaEmpresaLinea)}>{EMPRESA.linea}</span>

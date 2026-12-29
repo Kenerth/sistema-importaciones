@@ -1,6 +1,7 @@
 mod backup;
 mod db;
 mod escpos;
+mod logo_empresa;
 mod transport;
 
 use std::fs;

@@ -1,3 +1,4 @@
+use crate::logo_empresa;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -263,9 +264,16 @@ fn chars_len(text: &str) -> usize {
 }
 
 fn wrap_words(text: &str, width: usize) -> Vec<String> {
+    wrap_words_with(text, |_| width)
+}
+
+/// Igual que `wrap_words`, pero el ancho disponible puede cambiar según la línea
+/// que se está armando (las primeras líneas dejan lugar al logo).
+fn wrap_words_with<F: Fn(usize) -> usize>(text: &str, ancho_de_linea: F) -> Vec<String> {
     let mut lines = Vec::new();
     let mut current = String::new();
     for word in text.split_whitespace() {
+        let width = ancho_de_linea(lines.len()).max(1);
         let word_len = chars_len(word);
         if current.is_empty() {
             if word_len <= width {
@@ -281,8 +289,9 @@ fn wrap_words(text: &str, width: usize) -> Vec<String> {
             current.push_str(word);
         } else {
             lines.push(current);
+            let width = ancho_de_linea(lines.len()).max(1);
             current = word.to_string();
-            if word_len > width {
+            if chars_len(&current) > width {
                 let chars: Vec<char> = current.chars().collect();
                 current.clear();
                 for chunk in chars.chunks(width) {
@@ -336,8 +345,24 @@ fn push_separator(out: &mut Vec<u8>, width: usize, codepage: Codepage) {
 }
 
 fn push_centered_wrapped(out: &mut Vec<u8>, text: &str, width: usize, codepage: Codepage) {
-    for line in wrap_words(text, width) {
-        push_line(out, &center_line(&line, width), codepage);
+    push_centrado_con_sangria(out, text, width, codepage, &[]);
+}
+
+/// Texto centrado que en las primeras líneas deja libres las columnas de
+/// `sangrias` (por ejemplo, las que ocupa el logo a la izquierda).
+fn push_centrado_con_sangria(
+    out: &mut Vec<u8>,
+    text: &str,
+    width: usize,
+    codepage: Codepage,
+    sangrias: &[usize],
+) {
+    let ancho_de_linea = |indice: usize| width.saturating_sub(sangrias.get(indice).copied().unwrap_or(0));
+    for (indice, linea) in wrap_words_with(text, ancho_de_linea).iter().enumerate() {
+        let sangria = sangrias.get(indice).copied().unwrap_or(0);
+        let ancho = width.saturating_sub(sangria);
+        let relleno = sangria + ancho.saturating_sub(chars_len(linea)) / 2;
+        push_line(out, &format!("{}{}", " ".repeat(relleno), linea), codepage);
     }
 }
 
@@ -389,12 +414,24 @@ pub fn build_ticket(payload: &TicketPayload, config: &PrinterConfig) -> Vec<u8> 
     let codepage = config.codepage;
     let mut out = Vec::new();
 
-    // ESC @ init, ESC t codepage, center alignment, bold on.
+    // ESC @ init, ESC t codepage.
     out.extend_from_slice(&[0x1B, 0x40]);
     out.extend_from_slice(&[0x1B, 0x74, codepage.escpos_code()]);
-    out.extend_from_slice(&[0x1B, 0x45, 0x01]);
 
-    push_centered_wrapped(&mut out, &payload.empresa.nombre, width, codepage);
+    // Logo (mapa de bits) arriba a la izquierda; el retroceso de una línea deja
+    // el nombre de la empresa a su derecha, en columnas que no pisan el logo.
+    out.extend_from_slice(&logo_empresa::comando_logo());
+    out.extend_from_slice(&[0x1B, 0x6A, logo_empresa::RETROCESO_PUNTOS]);
+
+    // Bold on for the company name, que esquiva las columnas del logo.
+    out.extend_from_slice(&[0x1B, 0x45, 0x01]);
+    push_centrado_con_sangria(
+        &mut out,
+        &payload.empresa.nombre,
+        width,
+        codepage,
+        &[logo_empresa::COLUMNAS_LOGO + 1],
+    );
     out.extend_from_slice(&[0x1B, 0x45, 0x00]);
     push_centered_wrapped(&mut out, &payload.empresa.linea, width, codepage);
     push_centered_wrapped(&mut out, &payload.empresa.direccion, width, codepage);
@@ -535,11 +572,21 @@ mod tests {
         }
     }
 
+    fn expected_logo() -> Vec<u8> {
+        // GS v 0 0 xL xH yL yH (9 bytes por fila, 72 filas) + ESC j 24.
+        let mut out = vec![0x1D, 0x76, 0x30, 0x00, 0x09, 0x00, 0x48, 0x00];
+        out.extend_from_slice(&logo_empresa::MAPA_BITS);
+        out.extend_from_slice(&[0x1B, 0x6A, 0x18]);
+        out
+    }
+
     fn expected_80mm(copia: bool) -> Vec<u8> {
         let mut out = Vec::new();
-        // ESC @ init, ESC t 2 (CP850), ESC a 1 (center), ESC E 1 (bold).
-        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x45, 0x01]);
-        push_line(&mut out, "         Empresa Recicladora de Metales");
+        // ESC @ init, ESC t 2 (CP850), logo + retroceso, ESC E 1 (bold).
+        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02]);
+        out.extend_from_slice(&expected_logo());
+        out.extend_from_slice(&[0x1B, 0x45, 0x01]);
+        push_line(&mut out, "            Empresa Recicladora de Metales");
         out.extend_from_slice(&[0x1B, 0x45, 0x00]);
         push_line(&mut out, "     Recicladora de Materiales No Ferrosos");
         push_line(&mut out, "Km. 9½ Carretera nueva a León, frente a entrada");
@@ -573,8 +620,11 @@ mod tests {
 
     fn expected_58mm(copia: bool) -> Vec<u8> {
         let mut out = Vec::new();
-        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x45, 0x01]);
-        push_line(&mut out, " Empresa Recicladora de Metales");
+        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02]);
+        out.extend_from_slice(&expected_logo());
+        out.extend_from_slice(&[0x1B, 0x45, 0x01]);
+        push_line(&mut out, "        Empresa Recicladora de");
+        push_line(&mut out, "            Metales");
         out.extend_from_slice(&[0x1B, 0x45, 0x00]);
         push_line(&mut out, "  Recicladora de Materiales No");
         push_line(&mut out, "            Ferrosos");
@@ -624,6 +674,57 @@ mod tests {
         let config = PrinterConfig::default();
         let bytes = build_ticket(&example_payload(true), &config);
         assert_eq!(bytes, expected_80mm(true));
+    }
+
+    #[test]
+    fn logo_es_un_mapa_de_bits_72x72_con_tinta() {
+        assert_eq!(logo_empresa::LADO_PUNTOS, 72);
+        assert_eq!(logo_empresa::COLUMNAS_LOGO, 6);
+        assert_eq!(logo_empresa::RETROCESO_PUNTOS, 24);
+        assert_eq!(logo_empresa::MAPA_BITS.len(), 72 * 9);
+        let tinta: u32 = logo_empresa::MAPA_BITS.iter().map(|b| b.count_ones()).sum();
+        assert!((1000..4000).contains(&tinta), "tinta inesperada: {tinta}");
+    }
+
+    #[test]
+    fn logo_tiene_margen_blanco_y_tinta_esperados() {
+        let mut limites = (72usize, 72usize, 0usize, 0usize);
+        let mut tinta = 0u32;
+        for y in 0..72usize {
+            for x in 0..72usize {
+                if logo_empresa::MAPA_BITS[y * 9 + x / 8] & (0x80 >> (x % 8)) != 0 {
+                    tinta += 1;
+                    limites.0 = limites.0.min(x);
+                    limites.1 = limites.1.min(y);
+                    limites.2 = limites.2.max(x);
+                    limites.3 = limites.3.max(y);
+                }
+            }
+        }
+        assert_eq!(limites, (2, 4, 69, 67));
+        assert_eq!(tinta, 1886);
+    }
+
+    #[test]
+    fn el_nombre_no_se_imprime_encima_del_logo() {
+        for width_mm in [80, 58] {
+            let config = PrinterConfig {
+                width_mm,
+                ..PrinterConfig::default()
+            };
+            let bytes = build_ticket(&example_payload(false), &config);
+            let texto = String::from_utf8_lossy(&bytes);
+            let inicio = texto.find("Empresa").expect("nombre de la empresa en el ticket");
+            let sangria = texto[..inicio]
+                .chars()
+                .rev()
+                .take_while(|c| *c == ' ')
+                .count();
+            assert!(
+                sangria >= logo_empresa::COLUMNAS_LOGO + 1,
+                "{width_mm} mm: sangria {sangria} pisa el logo"
+            );
+        }
     }
 
     #[test]

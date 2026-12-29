@@ -27,14 +27,11 @@
 }
 
 .hoja-logo {
-  display: grid;
-  place-items: center;
+  display: block;
   flex: none;
   width: 64px;
   height: 64px;
-  border-radius: 14px;
-  background: var(--primary);
-  color: #fff;
+  object-fit: contain;
 }
 
 .hoja-empresa-nombre {

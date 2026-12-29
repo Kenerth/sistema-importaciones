@@ -434,3 +434,13 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   firma (margen para escribir) sin desperdiciar tanto papel. El espacio de arriba (~15–20 mm) es
   la distancia física entre cabezal y cuchilla de la RPT004 y no se controla desde el programa.
 - Teléfonos de la empresa en el ticket: queda solo **7869-6894** (el segundo número, 8119-9237, está deshabilitado).
+
+### 2026-12-28 — logo de la empresa en la factura
+
+- El dueño eligió entre dos ideas el **símbolo de reciclaje de tres flechas sin aro** como logo
+  de la empresa.
+- Va en el **ticket térmico** arriba a la izquierda, con el nombre de la empresa centrado a su
+  derecha (72 × 72 puntos = 9 mm a 203 dpi), y el **mismo logo en la hoja visible** (reemplaza el
+  ícono genérico) y en el **PDF** descargado.
+- Con eso, **P2** queda abierto solo para el título del documento y los datos definitivos de la
+  empresa.

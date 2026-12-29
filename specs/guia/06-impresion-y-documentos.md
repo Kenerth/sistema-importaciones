@@ -44,6 +44,11 @@
 
 ### Contenido del ticket (borrador de layout)
 
+El **logo de la empresa** (símbolo de reciclaje de tres flechas, 72 × 72 puntos = 9 mm, mapa de
+bits 1 bit por punto) se imprime **arriba a la izquierda** con `GS v 0`; después `ESC j 24`
+retrocede una línea para que el nombre quede centrado a su derecha, en columnas que no pisan
+el logo (7 columnas libres en la primera línea) y el resto del encabezado siga debajo:
+
 ```
         Empresa Recicladora de Metales
       Recicladora de Materiales No Ferrosos
@@ -67,11 +72,13 @@ Firma del comprador: ____________________
 ```
 
 - Comandos: `ESC @` (init), `ESC t` (codepage: `CP850` con `n=2`, `CP1252` con `n=16`),
-  `ESC a` (alineación), `ESC E` (negrita), `ESC d` (avance de 3 líneas) y `GS V 66 0`
-  (corte con avance). El layout se arma en columnas de 48 (80 mm) o 32 (58 mm): encabezado y
-  título centrados, número/fecha, proveedor, renglones con cantidad/unidad/precio/subtotal,
-  total en negrita, pago y firma; el texto se codifica a `CP850` para acentos (`é`, `ó`, `á`,
-  `ñ`, `½`, `°`).
+  `GS v 0` (logo de 72 × 72 puntos, 9 bytes por fila), `ESC j 24` (retroceso para el
+  encabezado junto al logo), `ESC a` (alineación), `ESC E` (negrita), `ESC d` (avance de
+  3 líneas) y `GS V 66 0` (corte con avance). El layout se arma en columnas de 48 (80 mm) o
+  32 (58 mm): encabezado (nombre en negrita con sangría de `logo + 1` columnas) y título
+  centrados, número/fecha, proveedor, renglones con cantidad/unidad/precio/subtotal, total en
+  negrita, pago y firma; el texto se codifica a `CP850` para acentos (`é`, `ó`, `á`, `ñ`,
+  `½`, `°`).
 - La línea de pago es «efectivo» o «anticipo + efectivo» (empresa) o «a cuenta de la
   sucursal» (CrisMetal, número `T-00009`).
 - **Prueba**: golden test de bytes en Rust para 80 mm (original y `COPIA`) y 58 mm, más test
@@ -82,7 +89,9 @@ Firma del comprador: ____________________
 ## PDF y Excel
 
 - **PDF** (A4, hoja réplica del talonario): `pdfmake` con fuentes embebidas, generado en el
-  dispositivo; nombre `factura-00009.pdf` / `venta-V-00002.pdf` / `CrisMetal-T-00003.pdf`.
+  dispositivo; lleva el mismo logo de la empresa en el encabezado (y la hoja visible de la app
+  también, en lugar del ícono genérico); nombre `factura-00009.pdf` / `venta-V-00002.pdf` /
+  `CrisMetal-T-00003.pdf`.
 - **Excel**: `ExcelJS` con formato (encabezado, columnas material/libras/precio/total,
   totales); nombre `.xlsx`.
 - Ambos archivos se pueden guardar como **adjunto** del comprobante (PDF generado) y
@@ -120,6 +129,10 @@ Firma del comprador: ____________________
   desde el payload (importes en centavos enteros y pesos enteros), layout de 48 y 32 columnas,
   negrita/alineación, `ESC @`, `ESC t`, `ESC E`, `ESC d`, `GS V` (corte), acentos en `CP850`/
   `CP1252` y marca `COPIA`. Golden tests de bytes en verde.
+- **Logo de la empresa** (`frontend/src-tauri/src/logo_empresa.rs` y
+  `frontend/src/assets/logo-empresa.png`): símbolo de reciclaje de tres flechas elegido por el
+  dueño (2026-12-28); mapa de bits de 72 × 72 puntos para el ticket (`GS v 0` + `ESC j 24` en el
+  encabezado) y el mismo PNG en la hoja visible y el PDF.
 - **Transporte** (`frontend/src-tauri/src/transport.rs`): TCP raw al puerto 9100 (probado con
   un servidor local falso, copias incluidas) y spooler/USB de Windows detrás de
   `cfg(windows)` (`OpenPrinter`/`StartDocPrinter`/`WritePrinter` RAW). Configuración leída de
