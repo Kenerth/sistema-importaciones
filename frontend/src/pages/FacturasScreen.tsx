@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import type { Comprobante, ComprobanteCompra, Material } from '@/data/mock'
 import type { CompraDraft } from '@/lib/draft'
 import { useStore } from '@/context/store'
+import { useImpresion, AvisoImpresion } from '@/context/impresion'
 import {
   cantidadDeCompraItem,
   materialPorId,
@@ -14,10 +15,8 @@ import {
   totalCentavos,
 } from '@sistema/shared'
 import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
-import { nombreArchivoComprobante } from '@/lib/descargas'
 import { descargarComprobanteExcel } from '@/lib/excelDocumento'
 import { descargarComprobantePdf } from '@/lib/pdfDocumento'
-import { imprimirFactura } from '@/lib/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
 
@@ -61,6 +60,7 @@ function draftDesdeCompra(
 
 export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false }: Props) {
   const store = useStore()
+  const impresion = useImpresion()
   const { materiales, precios } = store.state
   const esDeSucursal = (c: Comprobante) => c.tipo === 'compra' && c.origen === 'sucursal'
   const base = store.state.comprobantes.filter((c) =>
@@ -345,7 +345,13 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
               </div>
 
               <div className={cx(styles.drawerAcciones)}>
-                <Button size="sm" onClick={() => setVerDocumento(seleccionada)}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    impresion.limpiar()
+                    setVerDocumento(seleccionada)
+                  }}
+                >
                   <Icon name="imprimir" size={18} /> Reimprimir / PDF
                 </Button>
                 <Button size="sm" onClick={() => void descargarExcel(seleccionada)}>
@@ -482,7 +488,8 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             <>
               <Button onClick={() => setVerDocumento(null)}>Cerrar</Button>
               <Button
-                onClick={() => imprimirFactura(nombreArchivoComprobante(verDocumento, 'pdf'))}
+                disabled={impresion.imprimiendo}
+                onClick={() => void impresion.imprimir(verDocumento, materiales, { copia: true })}
               >
                 <Icon name="imprimir" size={20} /> Imprimir
               </Button>
@@ -492,6 +499,11 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
             </>
           }
         >
+          <AvisoImpresion
+            estado={impresion.estado}
+            onReintentar={() => void impresion.reintentar()}
+            onGuardarPdf={() => void descargarPdf(verDocumento)}
+          />
           <HojaFactura
             numero={verDocumento.numero}
             numeroTexto={`N° ${numeroDocumento(
