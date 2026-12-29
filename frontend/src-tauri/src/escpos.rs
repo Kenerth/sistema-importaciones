@@ -392,7 +392,6 @@ pub fn build_ticket(payload: &TicketPayload, config: &PrinterConfig) -> Vec<u8> 
     // ESC @ init, ESC t codepage, center alignment, bold on.
     out.extend_from_slice(&[0x1B, 0x40]);
     out.extend_from_slice(&[0x1B, 0x74, codepage.escpos_code()]);
-    out.extend_from_slice(&[0x1B, 0x61, 0x01]);
     out.extend_from_slice(&[0x1B, 0x45, 0x01]);
 
     push_centered_wrapped(&mut out, &payload.empresa.nombre, width, codepage);
@@ -539,7 +538,7 @@ mod tests {
     fn expected_80mm(copia: bool) -> Vec<u8> {
         let mut out = Vec::new();
         // ESC @ init, ESC t 2 (CP850), ESC a 1 (center), ESC E 1 (bold).
-        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]);
+        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x45, 0x01]);
         push_line(&mut out, "         Empresa Recicladora de Metales");
         out.extend_from_slice(&[0x1B, 0x45, 0x00]);
         push_line(&mut out, "     Recicladora de Materiales No Ferrosos");
@@ -574,7 +573,7 @@ mod tests {
 
     fn expected_58mm(copia: bool) -> Vec<u8> {
         let mut out = Vec::new();
-        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]);
+        out.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02, 0x1B, 0x45, 0x01]);
         push_line(&mut out, " Empresa Recicladora de Metales");
         out.extend_from_slice(&[0x1B, 0x45, 0x00]);
         push_line(&mut out, "  Recicladora de Materiales No");
