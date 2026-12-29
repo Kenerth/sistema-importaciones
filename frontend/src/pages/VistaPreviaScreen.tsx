@@ -231,6 +231,9 @@ export function VistaPreviaScreen({
             >
               <Icon name="imprimir" size={20} /> Imprimir otra copia
             </Button>
+            <Button onClick={() => void guardarPdfEmitida(emitida)}>
+              <Icon name="descargar" size={20} /> Descargar PDF
+            </Button>
             <Button onClick={() => void descargarExcelEmitida(emitida)}>
               <Icon name="descargar" size={20} /> Descargar Excel
             </Button>
