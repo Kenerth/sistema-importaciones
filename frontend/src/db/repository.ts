@@ -18,6 +18,7 @@ import { NUMERACION_INICIAL } from '../data/mock'
 import type { SqlDriver, SqlValue } from './driver'
 import { uuidv7 } from './ids'
 import { DDL_STATEMENTS } from './schema'
+import { migrarComprobanteItemDecimal } from './migrations'
 import { seedDatabaseIfEmpty } from './seed'
 
 type Row = Record<string, SqlValue>
@@ -168,6 +169,12 @@ function asInt(value: unknown, fallback = 0): number {
   if (value === null || value === undefined || value === '') return fallback
   const parsed = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback
+}
+
+function asNumero(value: unknown, fallback = 0): number {
+  if (value === null || value === undefined || value === '') return fallback
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
 }
 
 function asBoolInt(value: unknown, fallback = 0): number {
@@ -446,10 +453,10 @@ async function upsertComprobante(
     const unidad = asString(pick(item, 'unidad'))
     await ensureMaterialRef(driver, materialId, nombreMaterial, unidad)
     const precioCentavos = asInt(pick(item, 'precioCentavos', 'precio_centavos'), 0)
-    const cantidad = asInt(pick(item, 'cantidad'), 0)
+    const cantidad = asNumero(pick(item, 'cantidad'), 0)
     const subtotalCentavos = asInt(
       pick(item, 'subtotalCentavos', 'subtotal_centavos'),
-      cantidad * precioCentavos,
+      Math.round(cantidad * precioCentavos),
     )
     const ordenItem = asInt(pick(item, 'orden'), orden)
     await driver.execute(
@@ -478,8 +485,8 @@ async function upsertComprobante(
         [
           nonEmptyString(pick(pesada, 'id')) ?? uuidv7(),
           itemId,
-          asInt(pick(pesada, 'peso'), 0),
-          asInt(pick(pesada, 'tara'), 0),
+          asNumero(pick(pesada, 'peso'), 0),
+          asNumero(pick(pesada, 'tara'), 0),
         ],
       )
     }
@@ -837,6 +844,7 @@ export class LocalRepository {
     for (const statement of DDL_STATEMENTS) {
       await this.driver.execute(statement)
     }
+    await migrarComprobanteItemDecimal(this.driver)
   }
 
   async isEmpty(): Promise<boolean> {

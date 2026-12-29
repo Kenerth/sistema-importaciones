@@ -9,6 +9,7 @@ import { LocalRepository } from './repository'
 import { NodeSqliteDriver } from './node-driver'
 import { MemorySqlDriver } from './memory-driver'
 import { openLocalDatabase } from './index'
+import { DDL_STATEMENTS } from './schema'
 import { uuidv7 } from './ids'
 
 const FIXED_NOW = '2026-11-15T12:00:00.000Z'
@@ -248,6 +249,83 @@ describe('comprobantes, numbering and outbox', () => {
         },
       ],
     })
+  })
+
+  it('stores pesadas with one decimal and rounds the subtotal to the centavo', async () => {
+    const { driver, repo } = await openSeeded()
+    const doc = compra({
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1101,
+          pesadas: [{ id: uuidv7(), peso: 1.5, tara: 0 }],
+        },
+      ],
+      totalCentavos: 1652,
+    })
+    await repo.saveCompra(doc, {
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+
+    const state = await repo.loadState()
+    expect(state.comprobantes).toEqual([doc])
+    const itemRows = await driver.query<{ cantidad: number; subtotal_centavos: number }>(
+      'SELECT cantidad, subtotal_centavos FROM comprobante_item',
+    )
+    expect(itemRows).toEqual([{ cantidad: 1.5, subtotal_centavos: 1652 }])
+    const pesadaRows = await driver.query<{ peso: number; tara: number }>(
+      'SELECT peso, tara FROM comprobante_item_pesada',
+    )
+    expect(pesadaRows).toEqual([{ peso: 1.5, tara: 0 }])
+  })
+
+  it('migrates a previous comprobante_item schema keeping pesadas and receipts', async () => {
+    const driver = new NodeSqliteDriver(':memory:')
+    drivers.push(driver)
+    await driver.execute(`CREATE TABLE comprobante_item (
+      id TEXT PRIMARY KEY NOT NULL,
+      comprobante_id TEXT NOT NULL REFERENCES comprobante (id),
+      material_id TEXT NOT NULL REFERENCES material (id),
+      nombre_material TEXT NOT NULL,
+      unidad TEXT NOT NULL,
+      precio_centavos INTEGER NOT NULL,
+      cantidad INTEGER NOT NULL,
+      subtotal_centavos INTEGER NOT NULL,
+      orden INTEGER NOT NULL DEFAULT 0,
+      CONSTRAINT comprobante_item_cantidad_no_negativa CHECK (cantidad >= 0),
+      CONSTRAINT comprobante_item_precio_no_negativo CHECK (precio_centavos >= 0),
+      CONSTRAINT comprobante_item_subtotal_coherente CHECK (
+        subtotal_centavos = cantidad * precio_centavos
+      )
+    )`)
+    for (const statement of DDL_STATEMENTS) await driver.execute(statement)
+    const repo = new LocalRepository(driver)
+    await repo.seedIfEmpty(FIXED_NOW)
+    const original = compra({ id: uuidv7() })
+    await repo.saveCompra(original, {
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+
+    await repo.migrate()
+
+    const decimal = compra({
+      id: uuidv7(),
+      numero: 2,
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1101,
+          pesadas: [{ id: uuidv7(), peso: 1.5, tara: 0 }],
+        },
+      ],
+      totalCentavos: 1652,
+    })
+    await repo.saveCompra(decimal, {
+      numbering: { compraEmpresa: 3, compraSucursal: 1, venta: 1 },
+    })
+    const state = await repo.loadState()
+    expect(state.comprobantes).toEqual([original, decimal])
+    expect(await driver.query('PRAGMA foreign_key_check')).toEqual([])
   })
 
   it('rolls back the whole purchase, numbering and outbox when a rule fails', async () => {

@@ -1,7 +1,8 @@
 /**
  * Local SQLite schema. Mirrors the names, columns and rules of `api/src/db/schema.ts`
  * (Postgres, spec 02) with SQLite storage types: TEXT for ids/dates/json, INTEGER for
- * booleans, money (centavos) and weights (gramos).
+ * booleans, money (centavos) and grams, and REAL for unit weights (lb/kg) with at most
+ * one decimal (p. ej. 0.5).
  */
 export const DDL_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS sucursal (
@@ -119,13 +120,13 @@ export const DDL_STATEMENTS: readonly string[] = [
     nombre_material TEXT NOT NULL,
     unidad TEXT NOT NULL,
     precio_centavos INTEGER NOT NULL,
-    cantidad INTEGER NOT NULL,
+    cantidad REAL NOT NULL,
     subtotal_centavos INTEGER NOT NULL,
     orden INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT comprobante_item_cantidad_no_negativa CHECK (cantidad >= 0),
     CONSTRAINT comprobante_item_precio_no_negativo CHECK (precio_centavos >= 0),
     CONSTRAINT comprobante_item_subtotal_coherente CHECK (
-      subtotal_centavos = cantidad * precio_centavos
+      subtotal_centavos = CAST(ROUND(cantidad * precio_centavos) AS INTEGER)
     )
   )`,
   `CREATE INDEX IF NOT EXISTS comprobante_item_comprobante_idx
@@ -135,8 +136,8 @@ export const DDL_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS comprobante_item_pesada (
     id TEXT PRIMARY KEY NOT NULL,
     item_id TEXT NOT NULL REFERENCES comprobante_item (id),
-    peso INTEGER NOT NULL,
-    tara INTEGER NOT NULL DEFAULT 0,
+    peso REAL NOT NULL,
+    tara REAL NOT NULL DEFAULT 0,
     CONSTRAINT pesada_peso_no_negativo CHECK (peso >= 0),
     CONSTRAINT pesada_tara_no_negativa CHECK (tara >= 0),
     CONSTRAINT pesada_tara_menor_igual_peso CHECK (tara <= peso)
