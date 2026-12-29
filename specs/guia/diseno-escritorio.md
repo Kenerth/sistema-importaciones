@@ -113,7 +113,7 @@ Flujo de arriba hacia abajo en una sola pantalla:
 4. Al entrar por "Corregir" (ver Facturas), mostrar arriba una cinta ámbar:
    "Corrigiendo la factura 00005 — se emite como factura nueva al guardar".
 
-Reglas: pesos enteros (sin decimales); `precioCentavos` 0 = "sin precio" y bloquea la vista
+Reglas: pesos con hasta un decimal (p. ej. 0.5); `precioCentavos` 0 = "sin precio" y bloquea la vista
 previa con "Falta el precio de X".
 
 ## 5. Vista previa y emisión

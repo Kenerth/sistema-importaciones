@@ -12,7 +12,7 @@ flujos con datos fijos** (sin persistencia de negocio); lo que falta es conectar
   Clientes, Inventario, Ventas, Reportes y **CrisMetal** (al fondo, separado).
 - La operadora es una persona mayor: letra grande (base 18 px), botones ≥ 56 px, alto
   contraste, foco visible, sin animaciones; un solo formulario por tarea, nada de asistentes.
-- Toda la copia en español; importes `C$ 1,234.56`; pesos enteros con su unidad.
+- Toda la copia en español; importes `C$ 1,234.56`; pesos con hasta un decimal y su unidad.
 - Atajos por hash para abrir una sección: `#compra`, `#facturas`, `#clientes`,
   `#inventario`, `#inventario/<materialId>`, `#ventas`, `#reportes`, `#crismetal`.
 

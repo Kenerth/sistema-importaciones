@@ -11,7 +11,8 @@
   "7869-6894". Título del documento: "ORDEN DE COMPRA O REQUISA DE MATERIALES".
   **Sin RUC.** Logo y título son editables (se cambiarán después).
 - **Moneda**: córdoba (NIO), formato `C$ 1,234.56`. **Medidas**: libras (lb) y kilos (kg),
-  mayormente libras. La balanza **no marca decimales**: los pesos son enteros.
+  mayormente libras. Los pesos admiten **hasta un decimal** (p. ej. `0.5` lb cuando se destara
+  media libra); nunca dos decimales.
 - **Una sola operadora** (persona mayor) en una PC Windows del mostrador; la app abre directo
   (sin login). **El socio** usa el celular: ve y cambia precios, agrega clientes, ve/descarga
   inventario y facturas; **no compra ni vende**.
@@ -56,15 +57,17 @@ afecta **solo esa factura**. Al emitir, si difiere del precio de la lista del pr
 sistema **pregunta** si se guarda como precio del proveedor para las próximas. El botón
 «Cambiar precio» de la pantalla de Clientes actualiza la lista directo, sin pregunta.
 
-**R4 — Aritmética de una compra.** `neto = peso − tara` (enteros; si `tara > peso` → error
-"Revisar tara"). `cantidad` = suma de netos del material. `subtotal = cantidad × precio por
-unidad` (precio en centavos; cantidad entera → exacto; si hubiera fracción, redondeo
-*half-up* al centavo). `total` = suma de subtotales. Sin `float`.
+**R4 — Aritmética de una compra.** `neto = peso − tara` (peso y tara con hasta un decimal; si
+`tara > peso` → error "Revisar tara"). `cantidad` = suma de netos del material, redondeada a
+un decimal. `subtotal = cantidad × precio por unidad` (precio en centavos; cantidad entera →
+exacto; si la cantidad tiene fracción, redondeo *half-up* al centavo). `total` = suma de
+subtotales. Sin `float` para plata.
 
 **R5 — Unidades y normalización.** Cada material tiene una unidad de trabajo (lb por
 defecto, kg opcional). El documento muestra **la unidad tal como se ingresó** (no convierte).
 Para el libro de inventario se guarda además la cantidad normalizada en gramos:
-`1 lb = 453.59237 g` exacto; `1 kg = 1000 g`; redondeo a gramo entero.
+`1 lb = 453.59237 g` exacto; `1 kg = 1000 g`; redondeo a gramo entero (al mostrarlo en la
+unidad del material se redondea a un decimal).
 
 **R6 — Redondeo al centavo.** Total exacto al centavo (half-up si hiciera falta).
 

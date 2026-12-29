@@ -461,3 +461,15 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   ancho, copias, nombre en Windows) con **«Probar impresión»**; el aviso de éxito dice el camino
   usado (red o spooler) y el destino.
 - **PDF**: la vista previa también ofrece **«Descargar PDF»** después de emitir.
+
+### 2026-12-29 — pesos con un decimal (media libra al destarar)
+
+- **Peso y tara admiten hasta un decimal** (`0.5`), porque al destarar a veces se destara media
+  libra; dos decimales o valores negativos se rechazan en la validación compartida, en los
+  campos del escritorio, en SQLite y en PostgreSQL. Reemplaza la regla anterior de pesos enteros.
+- `neto = peso − tara` y las cantidades se redondean a un decimal; el subtotal sigue
+  redondeando *half-up* al centavo (p. ej. `1.5 lb × C$ 11.01 = C$ 16.52`).
+- Las bases existentes se migran solas: SQLite reconstruye `comprobante_item` al abrir la app
+  (migración idempotente) y la API tiene su migración Drizzle; los comprobantes viejos no
+  cambian.
+- Publicado como versión **1.4.0**.

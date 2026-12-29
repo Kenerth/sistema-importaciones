@@ -136,7 +136,7 @@ Firma del comprador: ____________________
 ## Lo que está hecho
 
 - **Impresión térmica ESC/POS en Rust** (`frontend/src-tauri/src/escpos.rs`): armado de bytes
-  desde el payload (importes en centavos enteros y pesos enteros), layout de 48 y 32 columnas,
+  desde el payload (importes en centavos enteros y pesos con hasta un decimal), layout de 48 y 32 columnas,
   negrita/alineación, `ESC @`, `ESC t`, `ESC E`, `ESC d`, `GS V` (corte), acentos en `CP850`/
   `CP1252` y marca `COPIA`. Golden tests de bytes en verde.
 - **Logo de la empresa** (`frontend/src-tauri/src/logo_empresa.rs` y

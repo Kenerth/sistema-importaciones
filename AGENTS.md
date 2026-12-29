@@ -26,7 +26,7 @@ solo para la impresora térmica ESC/POS dentro de **Tauri**.
 | Parte | Estado |
 | --- | --- |
 | `frontend` | **Demo funcional** (React 19 + Vite + TS + Tauri 2) con datos fijos en memoria; pantallas completas. Falta SQLite local + sync. |
-| `packages/shared` | **Reglas puras** (dinero en centavos, pesos enteros, precio efectivo, anticipos, libro de inventario, promedio) + 18 tests de Vitest. |
+| `packages/shared` | **Reglas puras** (dinero en centavos, pesos con hasta un decimal, precio efectivo, anticipos, libro de inventario, promedio) + 18 tests de Vitest. |
 | `api` | No existe todavía (Fastify + Drizzle + PostgreSQL) — spec 02/03. |
 | `apps/mobile` | No existe todavía (Expo) — spec 07. |
 | `frontend/src-tauri` | Envoltorio Tauri 2 base (ventana + build); falta el comando Rust de impresión ESC/POS — spec 06. |
@@ -46,7 +46,8 @@ Atajos de la demo: `#compra`, `#facturas`, `#clientes`, `#inventario`, `#inventa
 
 ## Reglas que NO se negocian (detalle en `specs/guia/01-negocio-y-reglas.md`)
 
-- **Plata en centavos enteros, pesos enteros** (la balanza no marca decimales). Nunca `float`.
+- **Plata en centavos enteros; pesos (lb/kg) con hasta un decimal** (p. ej. `0.5` cuando se
+  destara media libra). La plata nunca en `float`; los pesos se redondean a un decimal.
   `1 lb = 453.59237 g` exacto.
 - **Comprobante inmutable**: copia el precio aplicado; se **anula** con motivo o se **corrige**
   (anular + nueva vinculada). Nunca se edita ni se borra.

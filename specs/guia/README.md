@@ -53,6 +53,6 @@ las reglas ya acordadas con el dueño y trae ejemplos numéricos y criterios de 
   `packages/shared` (reglas puras + Zod).
 - **Código e identificadores en inglés**; copia visible del sistema en español de Nicaragua;
   documentación en español.
-- **Números**: pesos enteros (lb/kg), plata en centavos enteros, nunca `float`.
+- **Números**: pesos con hasta un decimal (lb/kg), plata en centavos enteros, nunca `float`.
 - **Git**: repo `github.com/Kenerth/sistema-importaciones` (privado). `main` = base; ramas por
   trabajo; commits convencionales (`feat(desktop): ...`, `docs(specs): ...`).

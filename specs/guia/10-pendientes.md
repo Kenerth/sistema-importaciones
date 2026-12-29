@@ -82,7 +82,7 @@ memoria por proceso; el build de `api` no limpia `api/dist` (pueden quedar artef
 
 ## Cosas que ya quedaron resueltas (para no volver a preguntar)
 
-- Moneda NIO, pesos enteros, 1 lb = 453.59237 g, redondeo al centavo, sin RUC, siempre
+- Moneda NIO, pesos con hasta un decimal, 1 lb = 453.59237 g, redondeo al centavo, sin RUC, siempre
   efectivo, cliente solo con nombre, numeración serie propia (C/T/V).
 - Anular con motivo + corrección vinculada; precio tipeado = solo esa factura, al emitir
   pregunta si se guarda para el proveedor; «Cambiar precio» en Clientes actualiza la lista.

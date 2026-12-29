@@ -9,8 +9,8 @@ fijos en memoria; este documento es el modelo objetivo.
 - **IDs**: UUIDv7 generados en el dispositivo (ordenables en el tiempo). El servidor acepta
   IDs generados afuera y es idempotente por id.
 - **Fechas**: `timestamptz` en UTC (ISO 8601); la app muestra hora local (Nicaragua, UTC−6).
-- **Plata**: `integer` en **centavos** (`*_centavos`). **Pesos**: `integer` en la unidad del
-  material (`gramos` también entero). Nunca `float`/`double`.
+- **Plata**: `integer` en **centavos** (`*_centavos`). **Pesos**: `numeric(12,1)` en la unidad
+  del material (hasta un decimal); `gramos` `integer`. Nunca `float`/`double` para plata.
 - **Enums** como texto validado con Zod (evita migraciones raras de enums en PG).
 - **Catálogo**: bajas lógicas con `activo`; nunca se borra un registro con historia.
 - **Código en inglés**; nombres visibles en español.
@@ -79,10 +79,10 @@ movimiento_anticipo, ajuste_inventario, parametro) + dos tablas de sincronizaci�
 ## Reglas de consistencia (validaciones de servidor)
 
 - `comprobante.total_centavos = SUM(item.subtotal_centavos)`.
-- `item.subtotal_centavos = item.cantidad * item.precio_centavos`.
+- `item.subtotal_centavos = round(item.cantidad * item.precio_centavos)` (half-up).
 - `item.cantidad = SUM(pesada.peso − pesada.tara)` (compras; en ventas no hay pesadas y la
   cantidad es directa).
-- `peso` y `tara` enteros ≥ 0; `tara <= peso`.
+- `peso` y `tara` con hasta un decimal ≥ 0 (`numeric(12,1)`); `tara <= peso`.
 - `comprobante.estado = 'anulada'` ⇒ `motivo_anulacion` no vacío y `anulado_en` presente.
 - `origen='sucursal'` ⇒ `proveedor_id` es el de la sucursal y `anticipo_aplicado_centavos =
   total_centavos` (la compra se aplica entera a la cuenta, R12).
