@@ -157,12 +157,12 @@
 }
 
 .nav-item:hover {
-  background: color-mix(in srgb, var(--surface) 8%, var(--sidebar));
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav-item.activo {
-  background: color-mix(in srgb, var(--surface) 72%, var(--primary-soft));
-  color: var(--sidebar);
+  background: #e8f1ea;
+  color: #12382a;
 }
 
 .nav-item.activo::before {
@@ -173,7 +173,7 @@
   bottom: 10px;
   width: 5px;
   border-radius: 0 4px 4px 0;
-  background: color-mix(in srgb, var(--primary-soft) 60%, var(--primary));
+  background: #8fd0a8;
 }
 
 .usuario {
@@ -261,7 +261,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .hamburguesa,
   .menu-scrim,
   .menu-drawer,

@@ -20,9 +20,11 @@ function formatBackupDate(iso: string | null): string {
 export function Sidebar({
   pantalla,
   onNavegar,
+  onOcultar,
 }: {
   pantalla: Pantalla
   onNavegar: (pantalla: Pantalla) => void
+  onOcultar: () => void
 }) {
   const backup = useBackupStatus()
   return (
@@ -35,6 +37,15 @@ export function Sidebar({
           Empresa Recicladora de Metales
           <span>Materiales no ferrosos</span>
         </span>
+        <button
+          type="button"
+          className={cx(styles.sidebarToggle)}
+          aria-label="Ocultar menú"
+          title="Ocultar menú"
+          onClick={onOcultar}
+        >
+          <Icon name="chevron" />
+        </button>
       </div>
       <nav className={cx(styles.sidebarNav)} aria-label="Secciones">
         {NAV.map((item) => (

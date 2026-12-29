@@ -2,7 +2,7 @@
 
 .sidebar { display: none; }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .sidebar {
     display: flex;
     flex-direction: column;
@@ -56,6 +56,29 @@
   font-size: 13px;
   font-weight: 500;
   color: #a8c4b5;
+}
+
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sidebar-ink);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-toggle svg {
+  transform: rotate(180deg);
 }
 
 .sidebar-nav {

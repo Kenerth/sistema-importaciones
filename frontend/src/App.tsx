@@ -10,10 +10,12 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { MobileNav } from '@/components/layout/MobileNav'
 import { AccionesRapidas } from '@/components/layout/AccionesRapidas'
 import { RutaActual } from '@/components/layout/RutaActual'
+import { Icon } from '@/components/common/ui'
 
 export default function App() {
   const store = useStore()
   const [ruta, setRuta] = useState<Ruta>(() => parsearRutaHash())
+  const [barraAbierta, setBarraAbierta] = useState(true)
   const pestanas = usePestanas(store.state.materiales, store.state.precios)
   const acciones = useAccionesRapidas({
     ir: (pantalla) => setRuta({ pantalla }),
@@ -40,8 +42,23 @@ export default function App() {
     <div
       className={cx(styles.appShell)}
       data-barra={ruta.pantalla === 'compra' || ruta.pantalla === 'crismetal' ? 'true' : undefined}
+      data-barra-lateral={barraAbierta ? undefined : 'oculta'}
     >
-      <Sidebar pantalla={ruta.pantalla} onNavegar={navegar} />
+      {barraAbierta ? (
+        <Sidebar pantalla={ruta.pantalla} onNavegar={navegar} onOcultar={() => setBarraAbierta(false)} />
+      ) : (
+        <div className={cx(styles.barraRiel)}>
+          <button
+            type="button"
+            className={cx(styles.barraRielBoton)}
+            aria-label="Mostrar menú"
+            title="Mostrar menú"
+            onClick={() => setBarraAbierta(true)}
+          >
+            <Icon name="chevron" />
+          </button>
+        </div>
+      )}
       <MobileNav pantalla={ruta.pantalla} onNavegar={navegar} onAcciones={acciones.abrir} />
 
       <main className={cx(styles.content)}>
