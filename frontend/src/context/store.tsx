@@ -232,6 +232,7 @@ export function StoreProvider({
       .then(() => refreshStatus())
       .catch((error: unknown) => {
         console.error('No se pudo guardar en la base local', error)
+        notify('No se pudo guardar en la base local')
       })
   }
 
