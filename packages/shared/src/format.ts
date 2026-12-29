@@ -18,9 +18,15 @@ export function entero(n: number): string {
   return Math.round(n).toLocaleString('en-US')
 }
 
-/** "199 lb" */
+/** Cantidad con hasta un decimal: "199", "0.5", "1,250.5" (sin ceros de relleno). */
+export function cantidad(n: number): string {
+  const redondeado = Math.round(n * 10) / 10 || 0
+  return redondeado.toLocaleString('en-US', { maximumFractionDigits: 1 })
+}
+
+/** "199 lb" o "0.5 lb" */
 export function cantidadConUnidad(n: number, unidad: string): string {
-  return `${entero(n)} ${unidad}`
+  return `${cantidad(n)} ${unidad}`
 }
 
 /** "27 diciembre, 2026" (como el estado de cuenta del banco). */
@@ -92,4 +98,22 @@ export function limpiarTextoPrecio(texto: string): string {
 export function parsearEntero(texto: string): number {
   const digitos = texto.replace(/\D/g, '')
   return digitos === '' ? 0 : Number(digitos)
+}
+
+/** Deja solo dígitos y, como mucho, un decimal con un dígito (para peso y tara). */
+export function limpiarTextoDecimal(texto: string): string {
+  const soloValidos = texto.replace(/,/g, '.').replace(/[^\d.]/g, '')
+  const [parteEntera, ...resto] = soloValidos.split('.')
+  if (resto.length === 0) return parteEntera
+  const decimal = resto.join('').slice(0, 1)
+  return decimal === '' ? `${parteEntera}.` : `${parteEntera}.${decimal}`
+}
+
+/** Número con hasta un decimal a partir de lo escrito por la persona ("0.5", "12,5"). */
+export function parsearCantidad(texto: string): number {
+  const limpio = texto.trim().replace(',', '.')
+  if (limpio === '' || limpio === '.') return 0
+  const n = Number(limpio)
+  if (!Number.isFinite(n) || n < 0) return 0
+  return Math.round(n * 10) / 10
 }

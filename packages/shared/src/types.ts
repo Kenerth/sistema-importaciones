@@ -28,8 +28,9 @@ export interface Precio {
 
 export interface Pesada {
   id: string
-  /** Libras (o la unidad del material), entero: la balanza no marca decimales. */
+  /** Libras (o la unidad del material) con hasta un decimal (p. ej. 0.5). */
   peso: number
+  /** Tara con hasta un decimal (p. ej. 0.5 cuando se destara media libra). */
   tara: number
 }
 

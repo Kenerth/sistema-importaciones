@@ -12,7 +12,7 @@ import {
   saldoAnticipo,
   stockDeMaterial,
 } from '@sistema/shared'
-import { entero, fechaHora, limpiarTextoPrecio, monto, parsearPrecio } from '@sistema/shared'
+import { cantidad, fechaHora, limpiarTextoPrecio, monto, parsearPrecio } from '@sistema/shared'
 import { hayPesadas, type CompraDraft } from '@/lib/draft'
 import {
   cargarPestanas,
@@ -335,7 +335,7 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
           </div>
           <div className={cx(commonStyles.stockGrande)}>
             <strong>
-              {entero(stock)} {material.unidad}
+              {cantidad(stock)} {material.unidad}
             </strong>
             <span>acumulado de CrisMetal</span>
           </div>
@@ -357,10 +357,10 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
               <div className={cx(commonStyles.estadoDer)}>
                 <strong className={mv.gramos > 0 ? commonStyles.montoPositivo : commonStyles.montoNegativo}>
                   {mv.gramos > 0 ? '+' : '−'}
-                  {entero(Math.abs(mv.cantidad))} {mv.unidad}
+                  {cantidad(Math.abs(mv.cantidad))} {mv.unidad}
                 </strong>
                 <span>
-                  Acumulado {entero(mv.saldo)} {mv.unidad}
+                  Acumulado {cantidad(mv.saldo)} {mv.unidad}
                 </span>
               </div>
             </li>
@@ -391,7 +391,7 @@ function InventarioSucursal({ compras }: { compras: ComprobanteCompra[] }) {
                 <td className={cx(commonStyles.der)}>
                   {stock > 0 ? (
                     <strong>
-                      {entero(stock)} {m.unidad}
+                      {cantidad(stock)} {m.unidad}
                     </strong>
                   ) : (
                     <span className={cx(commonStyles.vacio)}>—</span>

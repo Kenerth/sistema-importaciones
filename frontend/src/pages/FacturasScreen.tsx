@@ -14,7 +14,7 @@ import {
   precioEfectivo,
   totalCentavos,
 } from '@sistema/shared'
-import { codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
+import { cantidad, codigoDocumento, fechaHora, fechaLarga, horaCorta, monto, numeroDocumento } from '@sistema/shared'
 import { descargarComprobanteExcel } from '@/lib/excelDocumento'
 import { descargarComprobantePdf } from '@/lib/pdfDocumento'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
@@ -324,7 +324,7 @@ export function FacturasScreen({ buscarInicial, onCorregir, soloSucursal = false
                       <tr key={i}>
                         <td>{f.nombre}</td>
                         <td className={cx(commonStyles.der)}>
-                          {f.cantidad} {f.unidad}
+                          {cantidad(f.cantidad)} {f.unidad}
                         </td>
                         <td className={cx(commonStyles.der)}>{monto(f.precioCentavos)}</td>
                         <td className={cx(commonStyles.der)}>{monto(f.subtotalCentavos)}</td>

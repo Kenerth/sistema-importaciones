@@ -1,7 +1,14 @@
 import styles from './ui.module.css'
 import { cx } from '@/lib/cx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { limpiarTextoPrecio, parsearEntero, parsearPrecio, precioATexto } from '@sistema/shared'
+import {
+  limpiarTextoDecimal,
+  limpiarTextoPrecio,
+  parsearCantidad,
+  parsearEntero,
+  parsearPrecio,
+  precioATexto,
+} from '@sistema/shared'
 
 export type IconName =
   | 'compra' | 'facturas' | 'clientes' | 'inventario' | 'ventas' | 'reportes'
@@ -275,7 +282,50 @@ export function PriceInput({
   )
 }
 
-/** Campo entero, sin decimales: la balanza no marca decimales. */
+/** Campo de peso/tara con hasta un decimal (p. ej. 0.5 cuando se destara media libra). */
+export function DecimalInput({
+  value,
+  onChange,
+  label,
+}: {
+  value: number
+  onChange: (valor: number) => void
+  label: string
+}) {
+  const redondeado = Math.round(value * 10) / 10
+  const [texto, setTexto] = useState(redondeado === 0 ? '' : String(redondeado))
+  const enfocado = useRef(false)
+
+  useEffect(() => {
+    if (!enfocado.current) setTexto(redondeado === 0 ? '' : String(redondeado))
+  }, [redondeado])
+
+  return (
+    <input
+      className={cx(styles.numField)}
+      inputMode="decimal"
+      aria-label={label}
+      placeholder="0"
+      value={texto}
+      onFocus={(e) => {
+        enfocado.current = true
+        e.currentTarget.select()
+      }}
+      onBlur={() => {
+        enfocado.current = false
+        const n = parsearCantidad(texto)
+        setTexto(n === 0 ? '' : String(n))
+      }}
+      onChange={(e) => {
+        const limpio = limpiarTextoDecimal(e.target.value)
+        setTexto(limpio)
+        onChange(parsearCantidad(limpio))
+      }}
+    />
+  )
+}
+
+/** Campo entero, sin decimales: para cantidades que no admiten fracción (ventas, gramos). */
 export function IntInput({
   value,
   onChange,

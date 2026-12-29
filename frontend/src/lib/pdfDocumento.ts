@@ -1,6 +1,6 @@
 import { EMPRESA, type Comprobante, type Material } from '@/data/mock'
 import logoEmpresa from '@/assets/logo-empresa.png?inline'
-import { fechaHora, monto } from '@sistema/shared'
+import { cantidad, fechaHora, monto } from '@sistema/shared'
 import {
   descargarBlob,
   filasComprobante,
@@ -48,7 +48,7 @@ export function construirDocDefinition(
     ],
     ...filas.map((fila) => [
       { text: fila.nombre },
-      { text: `${fila.cantidad} ${fila.unidad}`, alignment: 'right' },
+      { text: `${cantidad(fila.cantidad)} ${fila.unidad}`, alignment: 'right' },
       { text: monto(fila.precioCentavos), alignment: 'right' },
       { text: monto(fila.totalCentavos), alignment: 'right' },
     ]),

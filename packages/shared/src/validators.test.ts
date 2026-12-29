@@ -75,7 +75,29 @@ describe('compraSchema (S2, S5)', () => {
     })
   })
 
-  it('rechaza pesos negativos, no enteros o items vacíos', () => {
+  it('acepta pesos y taras con un decimal (media libra) y los conserva', () => {
+    const resultado = compraSchema.safeParse({
+      ...compraValida,
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1100,
+          pesadas: [{ peso: 0.5, tara: 0 }],
+        },
+        {
+          materialId: 'm-lata',
+          precioCentavos: 210,
+          pesadas: [{ peso: 10.5, tara: 0.5 }],
+        },
+      ],
+    })
+    expect(resultado.success).toBe(true)
+    if (resultado.success) {
+      expect(resultado.data.items[1].pesadas[0]).toEqual({ peso: 10.5, tara: 0.5 })
+    }
+  })
+
+  it('rechaza pesos negativos, con dos decimales o items vacíos', () => {
     const negativo = compraSchema.safeParse({
       ...compraValida,
       items: [
@@ -88,17 +110,29 @@ describe('compraSchema (S2, S5)', () => {
     })
     expect(negativo.success).toBe(false)
 
-    const decimal = compraSchema.safeParse({
+    const dosDecimales = compraSchema.safeParse({
       ...compraValida,
       items: [
         {
           materialId: 'm-cobre2',
           precioCentavos: 1100,
-          pesadas: [{ peso: 10.5, tara: 0 }],
+          pesadas: [{ peso: 10.55, tara: 0 }],
         },
       ],
     })
-    expect(decimal.success).toBe(false)
+    expect(dosDecimales.success).toBe(false)
+
+    const taraDosDecimales = compraSchema.safeParse({
+      ...compraValida,
+      items: [
+        {
+          materialId: 'm-cobre2',
+          precioCentavos: 1100,
+          pesadas: [{ peso: 10, tara: 0.55 }],
+        },
+      ],
+    })
+    expect(taraDosDecimales.success).toBe(false)
 
     const sinItems = compraSchema.safeParse({ ...compraValida, items: [] })
     expect(sinItems.success).toBe(false)

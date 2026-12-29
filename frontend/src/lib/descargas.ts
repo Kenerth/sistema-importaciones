@@ -53,7 +53,7 @@ export interface FilaComprobante {
   totalCentavos: number
 }
 
-/** Filas del comprobante con pesos enteros y centavos enteros (sin aritmética flotante). */
+/** Filas del comprobante con pesos de hasta un decimal y centavos enteros (sin aritmética flotante). */
 export function filasComprobante(
   comprobante: Comprobante,
   materiales: Material[],

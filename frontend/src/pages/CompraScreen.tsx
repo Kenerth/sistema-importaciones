@@ -22,7 +22,7 @@ import {
   totalCentavos,
 } from '@sistema/shared'
 import { cantidadConUnidad, fechaLarga, horaCorta, monto } from '@sistema/shared'
-import { Button, Icon, IntInput, Modal, PriceInput, useReloj } from '@/components/common/ui'
+import { Button, DecimalInput, Icon, Modal, PriceInput, useReloj } from '@/components/common/ui'
 
 interface Props {
   draft: CompraDraft
@@ -389,14 +389,14 @@ export function CompraScreen({
                                     <tr key={p.id}>
                                       <td>{i + 1}</td>
                                       <td>
-                                        <IntInput
+                                        <DecimalInput
                                           value={p.peso}
                                           label={`Peso de la pesada ${i + 1} de ${m.nombre}`}
                                           onChange={(v) => cambiarPesada(m.id, p.id, { peso: v })}
                                         />
                                       </td>
                                       <td>
-                                        <IntInput
+                                        <DecimalInput
                                           value={p.tara}
                                           label={`Tara de la pesada ${i + 1} de ${m.nombre}`}
                                           onChange={(v) => cambiarPesada(m.id, p.id, { tara: v })}

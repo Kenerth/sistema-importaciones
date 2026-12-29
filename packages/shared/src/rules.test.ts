@@ -10,9 +10,11 @@ import {
   gramosCompradosEnRango,
   invertidoEnRango,
   monto,
+  limpiarTextoDecimal,
   movimientosDeMaterial,
   netoDePesada,
   numeroDocumento,
+  parsearCantidad,
   parsearPrecio,
   precioEfectivo,
   promedioCompraEnRango,
@@ -82,6 +84,13 @@ describe('pesadas y totales (R4, R6)', () => {
     expect(cantidadDePesadas([pesada(60, 2)])).toBe(58)
   })
 
+  it('lleva el libro en gramos y muestra la cantidad con un decimal', () => {
+    const c = compra(1, [item('m-cobre2', 1100, [[0.5, 0]])])
+    expect(aGramos(0.5, 'lb')).toBe(227)
+    expect(stockDeMaterial([c], 'm-cobre2', 'lb')).toBe(0.5)
+    expect(movimientosDeMaterial([c], 'm-cobre2', 'lb')[0].cantidad).toBe(0.5)
+  })
+
   it('calcula el total al centavo exacto', () => {
     const cobre = totalCentavos(199, 1100)
     const lata = totalCentavos(58, 210)
@@ -100,6 +109,33 @@ describe('pesadas y totales (R4, R6)', () => {
 
   it('si la tara supera el peso el neto es 0 (revisar tara)', () => {
     expect(netoDePesada(pesada(50, 60))).toBe(0)
+  })
+
+  it('admite pesos y taras con un decimal sin arrastrar artefactos de coma flotante', () => {
+    expect(netoDePesada(pesada(0.5, 0))).toBe(0.5)
+    expect(netoDePesada(pesada(1.5, 0.5))).toBe(1)
+    expect(cantidadDePesadas([pesada(0.5, 0), pesada(0.5, 0), pesada(1.5, 0.5)])).toBe(2)
+    expect(cantidadDePesadas([pesada(0.3, 0), pesada(0.4, 0), pesada(0.5, 0)])).toBe(1.2)
+  })
+
+  it('calcula el total al centavo con cantidad decimal (half-up)', () => {
+    expect(totalCentavos(1.5, 1101)).toBe(1652)
+    expect(totalCentavos(0.5, 1100)).toBe(550)
+  })
+
+  it('muestra la cantidad con un decimal solo cuando hace falta', () => {
+    expect(cantidadConUnidad(0.5, 'lb')).toBe('0.5 lb')
+    expect(cantidadConUnidad(199, 'lb')).toBe('199 lb')
+    expect(cantidadConUnidad(1250.5, 'lb')).toBe('1,250.5 lb')
+  })
+
+  it('limpia y lee el texto de un campo de un decimal', () => {
+    expect(limpiarTextoDecimal('12.34')).toBe('12.3')
+    expect(limpiarTextoDecimal('0,5')).toBe('0.5')
+    expect(limpiarTextoDecimal('abc')).toBe('')
+    expect(parsearCantidad('0.5')).toBe(0.5)
+    expect(parsearCantidad('')).toBe(0)
+    expect(parsearCantidad('1.25')).toBe(1.3)
   })
 })
 

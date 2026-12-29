@@ -16,7 +16,7 @@ import {
   totalCentavos,
   ventasEnRango,
 } from '@sistema/shared'
-import { entero, monto } from '@sistema/shared'
+import { cantidad, monto } from '@sistema/shared'
 import { Icon } from '@/components/common/ui'
 
 type Lapso = 'dia' | 'semana' | 'dosSemanas' | 'tresSemanas' | 'mes'
@@ -171,7 +171,7 @@ export function ReportesScreen() {
         </div>
         <div className={cx(commonStyles.card, styles.kpi)}>
           <span className={cx(styles.kpiLabel)}>Materiales comprados</span>
-          <span className={cx(styles.kpiValor)}>{entero(totalLibras)} lb</span>
+          <span className={cx(styles.kpiValor)}>{cantidad(totalLibras)} lb</span>
         </div>
         <div className={cx(commonStyles.card, styles.kpi)}>
           <span className={cx(styles.kpiLabel)}>Ventas</span>
@@ -200,7 +200,7 @@ export function ReportesScreen() {
                   <tr key={x.material.id}>
                     <td>{x.material.nombre}</td>
                     <td className={cx(commonStyles.der)}>
-                      {entero(x.libras)} {x.material.unidad}
+                      {cantidad(x.libras)} {x.material.unidad}
                     </td>
                     <td className={cx(commonStyles.der)}>{monto(x.invertido)}</td>
                   </tr>
@@ -235,7 +235,7 @@ export function ReportesScreen() {
                       <td>{m.nombre}</td>
                       <td className={cx(commonStyles.der)}>
                         {stock > 0 ? (
-                          `${entero(stock)} ${m.unidad}`
+                          `${cantidad(stock)} ${m.unidad}`
                         ) : (
                           <span className={cx(commonStyles.vacio)}>—</span>
                         )}

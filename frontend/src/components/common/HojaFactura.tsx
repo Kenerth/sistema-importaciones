@@ -1,7 +1,7 @@
 import styles from './HojaFactura.module.css'
 import { cx } from '@/lib/cx'
 import { EMPRESA } from '@/data/mock'
-import { fechaHora, monto, numeroDocumento } from '@sistema/shared'
+import { cantidad, fechaHora, monto, numeroDocumento } from '@sistema/shared'
 import logoEmpresa from '@/assets/logo-empresa.png?inline'
 
 export interface FilaHoja {
@@ -81,7 +81,7 @@ export function HojaFactura({
             <tr key={i}>
               <td>{f.nombre}</td>
               <td>
-                {f.cantidad} {f.unidad}
+                {cantidad(f.cantidad)} {f.unidad}
               </td>
               <td>{monto(f.precioCentavos)}</td>
               <td>{monto(f.subtotalCentavos)}</td>

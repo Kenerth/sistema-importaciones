@@ -16,11 +16,26 @@ const precioCentavosSchema = z.number().int().positive({
   message: 'El precio debe ser un entero positivo en centavos',
 })
 
-/** One scale line as sent by devices and accepted by the API. */
+const pesoDecimalSchema = z
+  .number()
+  .min(0, { message: 'El peso debe ser un número no negativo' })
+  .refine((n) => Number.isFinite(n) && Math.abs(n * 10 - Math.round(n * 10)) < 1e-9, {
+    message: 'El peso debe tener como máximo un decimal',
+  })
+
+const taraDecimalSchema = z
+  .number()
+  .min(0, { message: 'La tara debe ser un número no negativo' })
+  .refine((n) => Number.isFinite(n) && Math.abs(n * 10 - Math.round(n * 10)) < 1e-9, {
+    message: 'La tara debe tener como máximo un decimal',
+  })
+
+/** One scale line as sent by devices and accepted by the API. `peso`/`tara` admiten
+ *  hasta un decimal (p. ej. 0.5 lb cuando se destara media libra). */
 export const pesadaInputSchema = z
   .object({
-    peso: z.number().int().min(0, { message: 'El peso debe ser un entero no negativo' }),
-    tara: z.number().int().min(0, { message: 'La tara debe ser un entero no negativa' }),
+    peso: pesoDecimalSchema,
+    tara: taraDecimalSchema,
   })
   .superRefine((pesada, ctx) => {
     if (pesada.tara > pesada.peso) {

@@ -21,12 +21,18 @@ export function nuevoId(): string {
   return Math.random().toString(36).slice(2, 12)
 }
 
+/** Redondea una cantidad en la unidad del material a un decimal (la balanza admite medios). */
+export function redondearCantidad(n: number): number {
+  const redondeado = Math.round(n * 10) / 10
+  return redondeado === 0 ? 0 : redondeado
+}
+
 export function netoDePesada(p: Pesada): number {
-  return Math.max(0, Math.round(p.peso - p.tara))
+  return Math.max(0, redondearCantidad(p.peso - p.tara))
 }
 
 export function cantidadDePesadas(pesadas: Pesada[]): number {
-  return pesadas.reduce((acc, p) => acc + netoDePesada(p), 0)
+  return redondearCantidad(pesadas.reduce((acc, p) => acc + netoDePesada(p), 0))
 }
 
 export function cantidadDeCompraItem(item: CompraItem): number {
@@ -191,9 +197,9 @@ export function movimientosDeMaterial(
       fecha: e.fecha,
       materialId,
       gramos: e.gramos,
-      cantidad: Math.round(deGramos(e.gramos, unidad)),
+      cantidad: redondearCantidad(deGramos(e.gramos, unidad)),
       unidad,
-      saldo: Math.round(deGramos(saldoGramos, unidad)),
+      saldo: redondearCantidad(deGramos(saldoGramos, unidad)),
       clase: e.clase,
       referencia: e.referencia,
       contraparte: e.contraparte,
@@ -213,7 +219,7 @@ export function stockDeMaterial(
 ): number {
   const movimientos = movimientosDeMaterial(comprobantes, materialId, unidad, ajustes)
   const gramos = movimientos.reduce((acc, m) => acc + m.gramos, 0)
-  return Math.round(deGramos(gramos, unidad))
+  return redondearCantidad(deGramos(gramos, unidad))
 }
 
 /** Promedio ponderado de lo pagado en compras de la empresa en un rango.
@@ -238,7 +244,7 @@ export function promedioCompraEnRango(
       invertido += totalCentavos(cantidad, item.precioCentavos)
     }
   }
-  const cantidad = Math.round(deGramos(cantidadTotal, unidad))
+  const cantidad = redondearCantidad(deGramos(cantidadTotal, unidad))
   return {
     precioCentavos: cantidad > 0 ? Math.round(invertido / cantidad) : null,
     cantidad,
@@ -281,7 +287,7 @@ export function gramosCompradosEnRango(
 }
 
 export function redondearUnidad(gramos: number, unidad: Unidad): number {
-  return Math.round(deGramos(gramos, unidad))
+  return redondearCantidad(deGramos(gramos, unidad))
 }
 
 export function etiquetaVenta(numero: number): string {

@@ -10,11 +10,11 @@ pub struct EmpresaTicket {
     pub telefonos: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FilaTicket {
     pub nombre: String,
-    pub cantidad: i64,
+    pub cantidad: f64,
     pub unidad: String,
     pub precio_centavos: i64,
     pub subtotal_centavos: i64,
@@ -34,7 +34,7 @@ fn default_firma() -> String {
     "Firma del comprador: ____________________".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TicketPayload {
     #[serde(default)]
@@ -372,14 +372,23 @@ fn push_left_wrapped(out: &mut Vec<u8>, text: &str, width: usize, codepage: Code
     }
 }
 
+fn format_cantidad(cantidad: f64) -> String {
+    if (cantidad - cantidad.round()).abs() < 1e-9 {
+        format!("{}", cantidad.round() as i64)
+    } else {
+        format!("{:.1}", cantidad)
+    }
+}
+
 fn push_fila(out: &mut Vec<u8>, fila: &FilaTicket, width: usize, codepage: Codepage) {
     let price = format_monto(fila.precio_centavos);
     let subtotal = format_monto(fila.subtotal_centavos);
+    let cantidad = format_cantidad(fila.cantidad);
     let detail = format!(
         "{} {} x {}  {}",
-        fila.cantidad, fila.unidad, price, subtotal
+        cantidad, fila.unidad, price, subtotal
     );
-    let detail_no_subtotal = format!("{} {} x {}", fila.cantidad, fila.unidad, price);
+    let detail_no_subtotal = format!("{} {} x {}", cantidad, fila.unidad, price);
     let name_len = chars_len(&fila.nombre);
     if name_len + 1 + chars_len(&detail) <= width {
         push_line(out, &left_right(&fila.nombre, &detail, width), codepage);
@@ -563,14 +572,14 @@ mod tests {
             filas: vec![
                 FilaTicket {
                     nombre: "Cobre No. 2".to_string(),
-                    cantidad: 199,
+                    cantidad: 199.0,
                     unidad: "lb".to_string(),
                     precio_centavos: 1100,
                     subtotal_centavos: 218900,
                 },
                 FilaTicket {
                     nombre: "Lata".to_string(),
-                    cantidad: 58,
+                    cantidad: 58.0,
                     unidad: "lb".to_string(),
                     precio_centavos: 210,
                     subtotal_centavos: 12180,
@@ -758,6 +767,17 @@ mod tests {
                 "{width_mm} mm: sangria {sangria} pisa el logo"
             );
         }
+    }
+
+    #[test]
+    fn imprime_cantidad_con_un_decimal() {
+        let mut payload = example_payload(false);
+        payload.filas[0].cantidad = 0.5;
+        payload.filas[0].subtotal_centavos = 550;
+        let config = PrinterConfig::default();
+        let bytes = build_ticket(&payload, &config);
+        let texto = String::from_utf8_lossy(&bytes);
+        assert!(texto.contains("0.5 lb"), "ticket sin decimal: {texto}");
     }
 
     #[test]

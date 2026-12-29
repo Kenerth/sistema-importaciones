@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { entero, fechaHora } from '@sistema/shared'
+import { cantidad, entero, fechaHora } from '@sistema/shared'
 import { Boton, Card, uiStyles } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { tituloMovimiento } from '../lib/selectors'
@@ -32,7 +32,7 @@ export function InventarioScreen() {
         <Card style={styles.summary}>
           <Text style={uiStyles.muted}>En bodega</Text>
           <Text style={styles.stock}>
-            {selected.stock > 0 ? `${entero(selected.stock)} ${selected.unidad}` : '—'}
+            {selected.stock > 0 ? `${cantidad(selected.stock)} ${selected.unidad}` : '—'}
           </Text>
           <Text style={uiStyles.muted}>≈ {entero(selected.gramos)} g en el libro</Text>
         </Card>
@@ -65,10 +65,10 @@ export function InventarioScreen() {
                 <View style={styles.movementAmounts}>
                   <Text style={[uiStyles.sectionTitle, positivo ? styles.positive : styles.negative]}>
                     {positivo ? '+' : '−'}
-                    {entero(Math.abs(movimiento.cantidad))} {movimiento.unidad}
+                    {cantidad(Math.abs(movimiento.cantidad))} {movimiento.unidad}
                   </Text>
                   <Text style={uiStyles.muted}>
-                    Saldo {entero(movimiento.saldo)} {movimiento.unidad}
+                    Saldo {cantidad(movimiento.saldo)} {movimiento.unidad}
                   </Text>
                 </View>
               </View>
@@ -104,7 +104,7 @@ export function InventarioScreen() {
               <Text style={uiStyles.muted}>Ver estado de cuenta</Text>
             </View>
             <Text style={styles.stock}>
-              {row.stock > 0 ? `${entero(row.stock)} ${row.unidad}` : '—'}
+              {row.stock > 0 ? `${cantidad(row.stock)} ${row.unidad}` : '—'}
             </Text>
           </Pressable>
         ))}

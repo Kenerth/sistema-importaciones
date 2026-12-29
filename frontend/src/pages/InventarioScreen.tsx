@@ -12,6 +12,7 @@ import {
   type MovimientoInventario,
 } from '@sistema/shared'
 import {
+  cantidad,
   entero,
   fechaHora,
   limpiarTextoPrecio,
@@ -187,7 +188,7 @@ export function InventarioScreen({
                       <td className={cx(commonStyles.der)}>
                         {stock > 0 ? (
                           <strong>
-                            {entero(stock)} {m.unidad}
+                            {cantidad(stock)} {m.unidad}
                           </strong>
                         ) : (
                           <span className={cx(commonStyles.vacio)}>—</span>
@@ -259,7 +260,7 @@ export function InventarioScreen({
                         </td>
                         <td className={cx(commonStyles.der)}>
                           {p.cantidad > 0 ? (
-                            `${entero(p.cantidad)} ${m.unidad}`
+                            `${cantidad(p.cantidad)} ${m.unidad}`
                           ) : (
                             <span className={cx(commonStyles.vacio)}>—</span>
                           )}
@@ -424,7 +425,7 @@ function EstadoDeCuenta({ materialId }: { materialId: string }) {
         </div>
         <div className={cx(commonStyles.stockGrande)}>
           <strong>
-            {entero(stock)} {material.unidad}
+            {cantidad(stock)} {material.unidad}
           </strong>
           <span>≈ {entero(gramos)} g en el libro</span>
         </div>
@@ -450,10 +451,10 @@ function EstadoDeCuenta({ materialId }: { materialId: string }) {
               <div className={cx(commonStyles.estadoDer)}>
                 <strong className={positivo ? commonStyles.montoPositivo : commonStyles.montoNegativo}>
                   {positivo ? '+' : '−'}
-                  {entero(Math.abs(mv.cantidad))} {mv.unidad}
+                  {cantidad(Math.abs(mv.cantidad))} {mv.unidad}
                 </strong>
                 <span>
-                  Saldo {entero(mv.saldo)} {mv.unidad}
+                  Saldo {cantidad(mv.saldo)} {mv.unidad}
                 </span>
               </div>
             </li>
