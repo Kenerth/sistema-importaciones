@@ -101,7 +101,7 @@ describe('payload del ticket ESC/POS', () => {
       anticipoCentavos: 150000,
       efectivoCentavos: 81080,
     })
-    expect(payload.firma).toBe('Firma del proveedor: ____________________')
+    expect(payload.firma).toBe('Firma del comprador: ____________________')
     expect(Number.isInteger(payload.totalCentavos)).toBe(true)
     for (const fila of payload.filas) {
       expect(Number.isInteger(fila.cantidad)).toBe(true)

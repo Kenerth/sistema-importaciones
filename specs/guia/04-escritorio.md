@@ -52,7 +52,7 @@ flujos con datos fijos** (sin persistencia de negocio); lo que falta es conectar
 - Hoja réplica del talonario: logo + nombre + línea + dirección + celulares (de `EMPRESA`),
   título, `N° 00009` (o `BORRADOR`), fecha y hora, línea del proveedor, tabla
   MATERIALES / LIBRAS / PRECIO / TOTAL, renglón TOTAL, "Pago: efectivo" (o anticipo +
-  efectivo), "Firma del proveedor".
+  efectivo), "Firma del comprador".
 - Acciones: **Volver a editar**, **Descargar PDF** (impresión del sistema →
   guardar como PDF), **Descargar Excel**, **Emitir e imprimir** y **Solo emitir**.
 - Al emitir:

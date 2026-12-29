@@ -30,7 +30,7 @@ pub struct PagoTicket {
 }
 
 fn default_firma() -> String {
-    "Firma del proveedor: ____________________".to_string()
+    "Firma del comprador: ____________________".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -453,8 +453,8 @@ pub fn build_ticket(payload: &TicketPayload, config: &PrinterConfig) -> Vec<u8> 
     };
     push_left_wrapped(&mut out, &firma, width, codepage);
 
-    // Feed 6 lines (head-to-cutter distance on the RPT004) and cut (GS V 66 0).
-    out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
+    // Feed 5 lines (head-to-cutter distance plus two lines of signature margin) and cut.
+    out.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
     out
 }
 
@@ -503,7 +503,7 @@ mod tests {
                 nombre: "Empresa Recicladora de Metales".to_string(),
                 linea: "Recicladora de Materiales No Ferrosos".to_string(),
                 direccion: "Km. 9½ Carretera nueva a León, frente a entrada Residencial Satélite Asososca 1c. arriba, Bodegas San Sebastián".to_string(),
-                telefonos: "7869-6894 / 8119-9237".to_string(),
+                telefonos: "7869-6894".to_string(),
             },
             titulo: "ORDEN DE COMPRA O REQUISA DE MATERIALES".to_string(),
             numero: "00009".to_string(),
@@ -531,7 +531,7 @@ mod tests {
                 anticipo_centavos: Some(150000),
                 efectivo_centavos: Some(81080),
             },
-            firma: "Firma del proveedor: ____________________".to_string(),
+            firma: "Firma del comprador: ____________________".to_string(),
         }
     }
 
@@ -545,7 +545,7 @@ mod tests {
         push_line(&mut out, "Km. 9½ Carretera nueva a León, frente a entrada");
         push_line(&mut out, "   Residencial Satélite Asososca 1c. arriba,");
         push_line(&mut out, "             Bodegas San Sebastián");
-        push_line(&mut out, "          Cel.: 7869-6894 / 8119-9237");
+        push_line(&mut out, "                Cel.: 7869-6894");
         push_line(&mut out, "------------------------------------------------");
         out.extend_from_slice(&[0x1B, 0x45, 0x01]);
         push_line(&mut out, "    ORDEN DE COMPRA O REQUISA DE MATERIALES");
@@ -566,8 +566,8 @@ mod tests {
         push_line(&mut out, "Pago: anticipo C$ 1,500.00 + efectivo C$ 810.80");
         push_line(&mut out, "------------------------------------------------");
         push_line(&mut out, "");
-        push_line(&mut out, "Firma del proveedor: ____________________");
-        out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
+        push_line(&mut out, "Firma del comprador: ____________________");
+        out.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
         out
     }
 
@@ -582,7 +582,7 @@ mod tests {
         push_line(&mut out, "  frente a entrada Residencial");
         push_line(&mut out, " Satélite Asososca 1c. arriba,");
         push_line(&mut out, "     Bodegas San Sebastián");
-        push_line(&mut out, "  Cel.: 7869-6894 / 8119-9237");
+        push_line(&mut out, "        Cel.: 7869-6894");
         push_line(&mut out, "--------------------------------");
         out.extend_from_slice(&[0x1B, 0x45, 0x01]);
         push_line(&mut out, "  ORDEN DE COMPRA O REQUISA DE");
@@ -606,9 +606,9 @@ mod tests {
         push_line(&mut out, "efectivo C$ 810.80");
         push_line(&mut out, "--------------------------------");
         push_line(&mut out, "");
-        push_line(&mut out, "Firma del proveedor:");
+        push_line(&mut out, "Firma del comprador:");
         push_line(&mut out, "____________________");
-        out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
+        out.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
         out
     }
 

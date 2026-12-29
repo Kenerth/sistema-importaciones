@@ -136,7 +136,7 @@ export function construirPayloadTicket(
     filas,
     totalCentavos: comprobante.totalCentavos,
     pago: pagoDe(comprobante),
-    firma: 'Firma del proveedor: ____________________',
+    firma: 'Firma del comprador: ____________________',
   }
   if (comprobante.tipo === 'compra' && comprobante.proveedorNombre.trim() !== '') {
     payload.proveedor = comprobante.proveedorNombre

@@ -49,7 +49,7 @@
       Recicladora de Materiales No Ferrosos
  Km. 9½ Carretera nueva a León, Residencial Satélite
    Asososca 1c. arriba, Bodegas San Sebastián
-        Cel.: 7869-6894 / 8119-9237
+        Cel.: 7869-6894
 ------------------------------------------
      ORDEN DE COMPRA O REQUISA DE MATERIALES
       N° 00009           27/12/2026 02:49 p.m.
@@ -63,7 +63,7 @@ TOTAL                              C$ 2,310.80
 Pago: anticipo C$ 1,500.00 + efectivo C$ 810.80
 ------------------------------------------
 
-Firma del proveedor: ____________________
+Firma del comprador: ____________________
 ```
 
 - Comandos: `ESC @` (init), `ESC t` (codepage: `CP850` con `n=2`, `CP1252` con `n=16`),

@@ -8,7 +8,7 @@
 - Datos que van impresos en los documentos: nombre **Empresa Recicladora de Metales**,
   "Recicladora de Materiales No Ferrosos", dirección "Km. 9½ Carretera nueva a León, frente a
   entrada Residencial Satélite Asososca 1c. arriba, Bodegas San Sebastián", teléfonos
-  "7869-6894 / 8119-9237". Título del documento: "ORDEN DE COMPRA O REQUISA DE MATERIALES".
+  "7869-6894". Título del documento: "ORDEN DE COMPRA O REQUISA DE MATERIALES".
   **Sin RUC.** Logo y título son editables (se cambiarán después).
 - **Moneda**: córdoba (NIO), formato `C$ 1,234.56`. **Medidas**: libras (lb) y kilos (kg),
   mayormente libras. La balanza **no marca decimales**: los pesos son enteros.
