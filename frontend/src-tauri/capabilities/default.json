@@ -3,8 +3,6 @@
   "description": "Permisos por defecto de la ventana principal",
   "windows": ["main"],
   "permissions": [
-    "core:default",
-    "sql:default",
-    "sql:allow-execute"
+    "core:default"
   ]
 }
