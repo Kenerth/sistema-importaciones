@@ -1,6 +1,6 @@
 import {
   cantidadDeCompraItem,
-  totalCentavos,
+  totalCentavos as calcularTotalCentavos,
   type Comprobante,
   type ComprobanteCompra,
   type ComprobanteVenta,
@@ -456,7 +456,7 @@ async function upsertComprobante(
     const cantidad = asNumero(pick(item, 'cantidad'), 0)
     const subtotalCentavos = asInt(
       pick(item, 'subtotalCentavos', 'subtotal_centavos'),
-      Math.round(cantidad * precioCentavos),
+      calcularTotalCentavos(cantidad, precioCentavos),
     )
     const ordenItem = asInt(pick(item, 'orden'), orden)
     await driver.execute(
@@ -1212,7 +1212,7 @@ export class LocalRepository {
         const meta = await materialMeta(this.driver, item.materialId)
         const itemId = uuidv7()
         const cantidad = cantidadDeCompraItem(item)
-        const subtotal = totalCentavos(cantidad, item.precioCentavos)
+        const subtotal = calcularTotalCentavos(cantidad, item.precioCentavos)
         await this.driver.execute(
           `INSERT INTO comprobante_item
             (id, comprobante_id, material_id, nombre_material, unidad, precio_centavos,
@@ -1315,7 +1315,7 @@ export class LocalRepository {
       for (let orden = 0; orden < doc.items.length; orden += 1) {
         const item = doc.items[orden]
         const meta = await materialMeta(this.driver, item.materialId)
-        const subtotal = totalCentavos(item.cantidad, item.precioCentavos)
+        const subtotal = calcularTotalCentavos(item.cantidad, item.precioCentavos)
         await this.driver.execute(
           `INSERT INTO comprobante_item
             (id, comprobante_id, material_id, nombre_material, unidad, precio_centavos,

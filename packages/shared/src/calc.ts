@@ -39,10 +39,10 @@ export function cantidadDeCompraItem(item: CompraItem): number {
   return cantidadDePesadas(item.pesadas)
 }
 
-/** Total en centavos. Con cantidades enteras el resultado es exacto; si viniera
- *  con decimales, redondea al centavo (half-up). */
+/** Total en centavos con half-up exacto: opera en décimas enteras (sin float). */
 export function totalCentavos(cantidad: number, precioCentavos: number): number {
-  return Math.round(cantidad * precioCentavos)
+  const decimas = Math.round(cantidad * 10)
+  return Math.floor((decimas * precioCentavos + 5) / 10)
 }
 
 export function aGramos(cantidad: number, unidad: Unidad): number {

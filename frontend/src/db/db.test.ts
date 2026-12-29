@@ -260,8 +260,13 @@ describe('comprobantes, numbering and outbox', () => {
           precioCentavos: 1101,
           pesadas: [{ id: uuidv7(), peso: 1.5, tara: 0 }],
         },
+        {
+          materialId: 'm-lata',
+          precioCentavos: 805,
+          pesadas: [{ id: uuidv7(), peso: 2.3, tara: 0 }],
+        },
       ],
-      totalCentavos: 1652,
+      totalCentavos: 1652 + 1852,
     })
     await repo.saveCompra(doc, {
       numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
@@ -272,11 +277,17 @@ describe('comprobantes, numbering and outbox', () => {
     const itemRows = await driver.query<{ cantidad: number; subtotal_centavos: number }>(
       'SELECT cantidad, subtotal_centavos FROM comprobante_item',
     )
-    expect(itemRows).toEqual([{ cantidad: 1.5, subtotal_centavos: 1652 }])
+    expect(itemRows).toEqual([
+      { cantidad: 1.5, subtotal_centavos: 1652 },
+      { cantidad: 2.3, subtotal_centavos: 1852 },
+    ])
     const pesadaRows = await driver.query<{ peso: number; tara: number }>(
       'SELECT peso, tara FROM comprobante_item_pesada',
     )
-    expect(pesadaRows).toEqual([{ peso: 1.5, tara: 0 }])
+    expect(pesadaRows).toEqual([
+      { peso: 1.5, tara: 0 },
+      { peso: 2.3, tara: 0 },
+    ])
   })
 
   it('migrates a previous comprobante_item schema keeping pesadas and receipts', async () => {

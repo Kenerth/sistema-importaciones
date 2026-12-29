@@ -121,6 +121,7 @@ describe('pesadas y totales (R4, R6)', () => {
   it('calcula el total al centavo con cantidad decimal (half-up)', () => {
     expect(totalCentavos(1.5, 1101)).toBe(1652)
     expect(totalCentavos(0.5, 1100)).toBe(550)
+    expect(totalCentavos(2.3, 805)).toBe(1852)
   })
 
   it('muestra la cantidad con un decimal solo cuando hace falta', () => {

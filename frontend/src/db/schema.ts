@@ -126,7 +126,10 @@ export const DDL_STATEMENTS: readonly string[] = [
     CONSTRAINT comprobante_item_cantidad_no_negativa CHECK (cantidad >= 0),
     CONSTRAINT comprobante_item_precio_no_negativo CHECK (precio_centavos >= 0),
     CONSTRAINT comprobante_item_subtotal_coherente CHECK (
-      subtotal_centavos = CAST(ROUND(cantidad * precio_centavos) AS INTEGER)
+      subtotal_centavos = CAST(
+        (CAST(ROUND(cantidad * 10) AS INTEGER) * precio_centavos + 5) / 10
+        AS INTEGER
+      )
     )
   )`,
   `CREATE INDEX IF NOT EXISTS comprobante_item_comprobante_idx

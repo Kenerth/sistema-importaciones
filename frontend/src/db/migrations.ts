@@ -15,7 +15,7 @@ export async function migrarComprobanteItemDecimal(driver: SqlDriver): Promise<b
     ['table', 'comprobante_item'],
   )
   const sql = rows[0]?.sql
-  if (typeof sql !== 'string' || sql.includes('ROUND(cantidad * precio_centavos)')) {
+  if (typeof sql !== 'string' || sql.includes('ROUND(cantidad * 10)')) {
     return false
   }
   await driver.execute('PRAGMA foreign_keys = OFF')
@@ -34,7 +34,10 @@ export async function migrarComprobanteItemDecimal(driver: SqlDriver): Promise<b
         CONSTRAINT comprobante_item_cantidad_no_negativa CHECK (cantidad >= 0),
         CONSTRAINT comprobante_item_precio_no_negativo CHECK (precio_centavos >= 0),
         CONSTRAINT comprobante_item_subtotal_coherente CHECK (
-          subtotal_centavos = CAST(ROUND(cantidad * precio_centavos) AS INTEGER)
+          subtotal_centavos = CAST(
+        (CAST(ROUND(cantidad * 10) AS INTEGER) * precio_centavos + 5) / 10
+        AS INTEGER
+      )
         )
       )`)
       await driver.execute(
