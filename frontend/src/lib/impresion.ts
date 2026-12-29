@@ -144,7 +144,32 @@ export function construirPayloadTicket(
   return payload
 }
 
-function mensajeDeError(error: unknown): string {
+export interface ResultadoImpresion {
+  via: 'red' | 'spooler'
+  destino: string
+}
+
+function leerResultadoImpresion(valor: unknown): ResultadoImpresion | null {
+  if (!valor || typeof valor !== 'object') return null
+  const registro = valor as { via?: unknown; destino?: unknown }
+  if (registro.via !== 'red' && registro.via !== 'spooler') return null
+  if (typeof registro.destino !== 'string') return null
+  return { via: registro.via, destino: registro.destino }
+}
+
+export function mensajeExitoImpresion(respuesta: unknown, copia: boolean): string {
+  const resultado = leerResultadoImpresion(respuesta)
+  const prefijo = copia ? 'Copia enviada' : 'Ticket enviado'
+  if (!resultado) {
+    return `${prefijo} a la impresora.`
+  }
+  if (resultado.via === 'red') {
+    return `${prefijo} a la impresora (${resultado.destino}).`
+  }
+  return `${prefijo} al spooler de Windows (nombre: ${resultado.destino}). Si no sale papel, verificá que sea la impresora térmica y no Microsoft Print to PDF.`
+}
+
+export function mensajeDeError(error: unknown): string {
   if (typeof error === 'string' && error.trim() !== '') return error.trim()
   if (error instanceof Error && error.message.trim() !== '') return error.message.trim()
   if (error && typeof error === 'object' && 'message' in error) {
@@ -190,8 +215,12 @@ export class ControlImpresion {
     this.emitir({ fase: 'imprimiendo', copia, mensaje: null })
     try {
       const payload = construirPayloadTicket(comprobante, materiales, { copia })
-      await this.deps.invoke('imprimir_comprobante', { payload })
-      return this.emitir({ fase: 'impreso', copia, mensaje: null })
+      const respuesta = await this.deps.invoke('imprimir_comprobante', { payload })
+      return this.emitir({
+        fase: 'impreso',
+        copia,
+        mensaje: mensajeExitoImpresion(respuesta, copia),
+      })
     } catch (error) {
       return this.emitir({ fase: 'error', copia, mensaje: mensajeDeError(error) })
     }

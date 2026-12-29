@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import styles from './Sidebar.module.css'
 import { cx } from '@/lib/cx'
 import { Icon } from '@/components/common/ui'
+import { ConfiguracionImpresora } from '@/components/impresora/ConfiguracionImpresora'
 import { useBackupStatus } from '@/context/backupStatus'
 import { NAV, NAV_CRISMETAL, type Pantalla } from '@/lib/navegacion'
 
@@ -27,6 +29,7 @@ export function Sidebar({
   onOcultar: () => void
 }) {
   const backup = useBackupStatus()
+  const [impresoraAbierta, setImpresoraAbierta] = useState(false)
   return (
     <aside className={cx(styles.sidebar)}>
       <div className={cx(styles.sidebarMarca)}>
@@ -87,6 +90,19 @@ export function Sidebar({
             </span>
           )}
         </section>
+        <section className={cx(styles.respaldo)} aria-label="Impresora">
+          <span className={cx(styles.respaldoTitulo)}>Impresora</span>
+          <span className={cx(styles.respaldoEstado)}>
+            Impresora de red (IP) o spooler de Windows.
+          </span>
+          <button
+            type="button"
+            className={cx(styles.respaldoBoton)}
+            onClick={() => setImpresoraAbierta(true)}
+          >
+            Configurar impresora
+          </button>
+        </section>
         <button
           className={cx(styles.navItem, pantalla === 'crismetal' && styles.activo)}
           aria-current={pantalla === 'crismetal' ? 'page' : undefined}
@@ -96,6 +112,9 @@ export function Sidebar({
           {NAV_CRISMETAL.etiqueta}
         </button>
       </div>
+      {impresoraAbierta && (
+        <ConfiguracionImpresora onClose={() => setImpresoraAbierta(false)} />
+      )}
     </aside>
   )
 }

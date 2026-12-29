@@ -151,7 +151,11 @@ describe('estado de la impresión del escritorio', () => {
       compraEjemplo({ anticipoAplicadoCentavos: 150000 }),
       materiales,
     )
-    expect(resultado).toEqual({ fase: 'impreso', copia: false, mensaje: null })
+    expect(resultado).toEqual({
+      fase: 'impreso',
+      copia: false,
+      mensaje: 'Ticket enviado a la impresora.',
+    })
     expect(estados.map((e) => e.fase)).toEqual(['imprimiendo', 'impreso'])
     expect(llamadas).toHaveLength(1)
     expect(llamadas[0].comando).toBe('imprimir_comprobante')
@@ -180,7 +184,11 @@ describe('estado de la impresión del escritorio', () => {
     })
 
     const reintento = await control.reintentar()
-    expect(reintento).toEqual({ fase: 'impreso', copia: false, mensaje: null })
+    expect(reintento).toEqual({
+      fase: 'impreso',
+      copia: false,
+      mensaje: 'Ticket enviado a la impresora.',
+    })
     expect(estados.map((e) => e.fase)).toEqual(['imprimiendo', 'error', 'imprimiendo', 'impreso'])
     expect(llamadas).toHaveLength(2)
     expect(llamadas[1].comando).toBe('imprimir_comprobante')
@@ -214,5 +222,59 @@ describe('estado de la impresión del escritorio', () => {
     await control.imprimir(compraEjemplo(), materiales)
     control.limpiar()
     expect(control.estado).toEqual(ESTADO_IMPRESION_INICIAL)
+  })
+
+  it('reports the real network printer destination after printing', async () => {
+    const { deps } = depsFalsos(
+      [() => Promise.resolve({ via: 'red', destino: '192.168.123.100:9100' })],
+      true,
+    )
+    const control = new ControlImpresion(deps)
+    const resultado = await control.imprimir(compraEjemplo(), materiales)
+    expect(resultado).toEqual({
+      fase: 'impreso',
+      copia: false,
+      mensaje: 'Ticket enviado a la impresora (192.168.123.100:9100).',
+    })
+  })
+
+  it('reports the Windows spooler path honestly with the printer name', async () => {
+    const { deps } = depsFalsos(
+      [() => Promise.resolve({ via: 'spooler', destino: '3nStar RPT004' })],
+      true,
+    )
+    const control = new ControlImpresion(deps)
+    const resultado = await control.imprimir(compraEjemplo(), materiales)
+    expect(resultado).toEqual({
+      fase: 'impreso',
+      copia: false,
+      mensaje:
+        'Ticket enviado al spooler de Windows (nombre: 3nStar RPT004). Si no sale papel, verificá que sea la impresora térmica y no Microsoft Print to PDF.',
+    })
+  })
+
+  it('keeps the old success text when the response has no via', async () => {
+    const { deps } = depsFalsos([() => Promise.resolve({})], true)
+    const control = new ControlImpresion(deps)
+    const resultado = await control.imprimir(compraEjemplo(), materiales)
+    expect(resultado).toEqual({
+      fase: 'impreso',
+      copia: false,
+      mensaje: 'Ticket enviado a la impresora.',
+    })
+  })
+
+  it('uses "Copia enviada" for copies over the network', async () => {
+    const { deps } = depsFalsos(
+      [() => Promise.resolve({ via: 'red', destino: '192.168.123.100:9100' })],
+      true,
+    )
+    const control = new ControlImpresion(deps)
+    const resultado = await control.imprimir(compraEjemplo(), materiales, { copia: true })
+    expect(resultado).toEqual({
+      fase: 'impreso',
+      copia: true,
+      mensaje: 'Copia enviada a la impresora (192.168.123.100:9100).',
+    })
   })
 })

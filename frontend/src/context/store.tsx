@@ -70,6 +70,8 @@ export interface StoreApi {
   entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
   agregarMaterial: (nombre: string, unidad: Unidad, precioGeneralCentavos: number) => Material
   registrarInventarioInicial: (materialId: string, cantidad: number, nota?: string) => void
+  leerParametro: (clave: string) => Promise<string | null>
+  guardarParametro: (clave: string, valor: string) => Promise<void>
 }
 
 const StoreContext = createContext<StoreApi | null>(null)
@@ -225,15 +227,17 @@ export function StoreProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repository])
 
-  function enqueueWrite(work: (repo: LocalRepository) => Promise<void>) {
-    if (!repository) return
-    writeQueueRef.current = writeQueueRef.current
+  function enqueueWrite(work: (repo: LocalRepository) => Promise<void>): Promise<void> {
+    if (!repository) return Promise.resolve()
+    const next = writeQueueRef.current
       .then(() => work(repository))
       .then(() => refreshStatus())
       .catch((error: unknown) => {
         console.error('No se pudo guardar en la base local', error)
         notify('No se pudo guardar en la base local')
       })
+    writeQueueRef.current = next
+    return next
   }
 
   function numberingAfter(next: Partial<NumberingCounters>): NumberingCounters {
@@ -497,6 +501,21 @@ export function StoreProvider({
     enqueueWrite((repo) => repo.saveAjuste(ajuste))
   }
 
+  async function leerParametro(clave: string): Promise<string | null> {
+    if (!repository) return null
+    try {
+      return await repository.getParametro(clave)
+    } catch (error) {
+      console.error('No se pudo leer el parámetro', error)
+      notify('No se pudo leer la configuración')
+      return null
+    }
+  }
+
+  function guardarParametro(clave: string, valor: string): Promise<void> {
+    return enqueueWrite((repo) => repo.setParametro(clave, valor))
+  }
+
   const api: StoreApi = {
     state,
     toast,
@@ -509,6 +528,8 @@ export function StoreProvider({
     entregarAnticipo,
     agregarMaterial,
     registrarInventarioInicial,
+    leerParametro,
+    guardarParametro,
   }
 
   const syncApi: SyncStatusApi = {

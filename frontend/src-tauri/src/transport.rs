@@ -1,4 +1,5 @@
 use crate::escpos::PrinterConfig;
+use serde::Serialize;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use sqlx::Connection;
 use std::io::Write;
@@ -8,6 +9,12 @@ use std::time::Duration;
 
 const CONFIG_QUERY: &str =
     "SELECT clave, valor FROM parametro WHERE clave LIKE 'impresora_%' ORDER BY clave";
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ResultadoImpresion {
+    pub via: String,
+    pub destino: String,
+}
 
 fn read_config_from_database(db_path: &Path) -> PrinterConfig {
     let db_path = db_path.to_path_buf();
@@ -86,7 +93,7 @@ mod windows_spooler {
         fn ClosePrinter(handle: Handle) -> Bool;
     }
 
-    pub fn send(printer_name: Option<&str>, bytes: &[u8]) -> Result<(), String> {
+    pub fn send(printer_name: Option<&str>, bytes: &[u8]) -> Result<String, String> {
         let printer = match printer_name.map(str::trim).filter(|name| !name.is_empty()) {
             Some(name) => CString::new(name)
                 .map_err(|_| "El nombre de la impresora no es válido".to_string())?,
@@ -148,7 +155,7 @@ mod windows_spooler {
         let write_result = if wrote == 0 || written != bytes.len() as Dword {
             Err("No se pudo enviar el ticket al spooler de Windows".to_string())
         } else {
-            Ok(())
+            Ok(printer.to_string_lossy().into_owned())
         };
 
         unsafe {
@@ -160,18 +167,26 @@ mod windows_spooler {
     }
 }
 
-fn send_raw(config: &PrinterConfig, bytes: &[u8]) -> Result<(), String> {
+fn send_raw(config: &PrinterConfig, bytes: &[u8]) -> Result<ResultadoImpresion, String> {
     if let Some(ip) = config
         .ip
         .as_deref()
         .map(str::trim)
         .filter(|ip| !ip.is_empty())
     {
-        return send_tcp(ip, config.port, bytes, config.timeout_ms);
+        send_tcp(ip, config.port, bytes, config.timeout_ms)?;
+        return Ok(ResultadoImpresion {
+            via: "red".to_string(),
+            destino: format!("{ip}:{}", config.port),
+        });
     }
     #[cfg(windows)]
     {
-        return windows_spooler::send(config.printer_name.as_deref(), bytes);
+        let nombre = windows_spooler::send(config.printer_name.as_deref(), bytes)?;
+        return Ok(ResultadoImpresion {
+            via: "spooler".to_string(),
+            destino: nombre,
+        });
     }
     #[cfg(not(windows))]
     {
@@ -183,7 +198,10 @@ fn send_raw(config: &PrinterConfig, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// Sends the ticket bytes the configured number of times using TCP raw or the Windows spooler.
-pub fn print_ticket(config: &PrinterConfig, ticket: &[u8]) -> Result<(), String> {
+pub fn print_ticket(
+    config: &PrinterConfig,
+    ticket: &[u8],
+) -> Result<ResultadoImpresion, String> {
     if ticket.is_empty() {
         return Err("El ticket está vacío".to_string());
     }
@@ -254,7 +272,9 @@ mod tests {
             timeout_ms: 1000,
             ..PrinterConfig::default()
         };
-        print_ticket(&config, &ticket).unwrap();
+        let resultado = print_ticket(&config, &ticket).unwrap();
+        assert_eq!(resultado.via, "red");
+        assert_eq!(resultado.destino, format!("127.0.0.1:{}", address.port()));
         let received = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         server.join().unwrap();
         assert_eq!(received, expected);

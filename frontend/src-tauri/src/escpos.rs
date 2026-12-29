@@ -495,6 +495,20 @@ pub fn build_ticket(payload: &TicketPayload, config: &PrinterConfig) -> Vec<u8> 
     out
 }
 
+/// Builds a short ESC/POS test ticket using the configured codepage.
+pub fn build_test_ticket(config: &PrinterConfig) -> Vec<u8> {
+    let codepage = config.codepage;
+    let mut out = Vec::new();
+    // ESC @ init, ESC t codepage.
+    out.extend_from_slice(&[0x1B, 0x40]);
+    out.extend_from_slice(&[0x1B, 0x74, codepage.escpos_code()]);
+    push_line(&mut out, "Prueba de impresión", codepage);
+    push_line(&mut out, "Recicladora - 3nStar RPT004", codepage);
+    // Feed 5 lines and cut.
+    out.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -660,6 +674,25 @@ mod tests {
         push_line(&mut out, "____________________");
         out.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
         out
+    }
+
+    #[test]
+    fn golden_test_ticket_matches_expected_escpos_bytes() {
+        let config = PrinterConfig::default();
+        let bytes = build_test_ticket(&config);
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&[0x1B, 0x40, 0x1B, 0x74, 0x02]);
+        push_line(&mut expected, "Prueba de impresión");
+        push_line(&mut expected, "Recicladora - 3nStar RPT004");
+        expected.extend_from_slice(&[0x1B, 0x64, 0x05, 0x1D, 0x56, 0x42, 0x00]);
+        assert_eq!(bytes, expected);
+
+        let cp1252 = PrinterConfig {
+            codepage: Codepage::Cp1252,
+            ..PrinterConfig::default()
+        };
+        let bytes_1252 = build_test_ticket(&cp1252);
+        assert_eq!(&bytes_1252[..5], &[0x1B, 0x40, 0x1B, 0x74, 0x10]);
     }
 
     #[test]

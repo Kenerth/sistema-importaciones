@@ -66,9 +66,12 @@ export function AvisoImpresion({
     )
   }
   if (estado.fase === 'impreso') {
+    const mensaje =
+      estado.mensaje ??
+      (estado.copia ? 'Copia enviada a la impresora.' : 'Ticket enviado a la impresora.')
     return (
       <div className={cx(commonStyles.card, commonStyles.bloque)} role="status" aria-live="polite">
-        <p>{estado.copia ? 'Copia enviada a la impresora.' : 'Ticket enviado a la impresora.'}</p>
+        <p>{mensaje}</p>
       </div>
     )
   }

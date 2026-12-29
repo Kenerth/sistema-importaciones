@@ -92,7 +92,9 @@ fn backup_resolve_path(dir: String, name: String) -> Result<String, String> {
 
 
 #[tauri::command]
-async fn imprimir_comprobante(payload: escpos::TicketPayload) -> Result<(), String> {
+async fn imprimir_comprobante(
+    payload: escpos::TicketPayload,
+) -> Result<transport::ResultadoImpresion, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let config = transport::load_config();
         let bytes = escpos::build_ticket(&payload, &config);
@@ -100,6 +102,17 @@ async fn imprimir_comprobante(payload: escpos::TicketPayload) -> Result<(), Stri
     })
     .await
     .map_err(|error| format!("No se pudo preparar la impresión: {error}"))?
+}
+
+#[tauri::command]
+async fn probar_impresion() -> Result<transport::ResultadoImpresion, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let config = transport::load_config();
+        let bytes = escpos::build_test_ticket(&config);
+        transport::print_ticket(&config, &bytes)
+    })
+    .await
+    .map_err(|error| format!("No se pudo preparar la prueba de impresión: {error}"))?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -132,7 +145,8 @@ pub fn run() {
             db::db_begin,
             db::db_commit,
             db::db_rollback,
-            imprimir_comprobante
+            imprimir_comprobante,
+            probar_impresion
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
