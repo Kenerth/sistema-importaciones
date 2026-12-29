@@ -3,7 +3,7 @@
  * el mismo modelo lógico en otro esquema (`apps/desktop`), no este archivo.
  *
  * Columnas con los nombres de la spec 02; claves en inglés. Montos en centavos enteros,
- * pesos en enteros, fechas en UTC (`timestamptz`).
+ * pesos con hasta un decimal (`numeric(12,1)`), fechas en UTC (`timestamptz`).
  */
 import { sql } from 'drizzle-orm'
 import {
@@ -13,6 +13,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -214,7 +215,7 @@ export const comprobanteItem = pgTable(
     nombreMaterial: text('nombre_material').notNull(),
     unidad: text('unidad').notNull(),
     precioCentavos: integer('precio_centavos').notNull(),
-    cantidad: integer('cantidad').notNull(),
+    cantidad: numeric('cantidad', { precision: 12, scale: 1, mode: 'number' }).notNull(),
     subtotalCentavos: integer('subtotal_centavos').notNull(),
     orden: integer('orden').notNull().default(0),
   },
@@ -225,7 +226,7 @@ export const comprobanteItem = pgTable(
     check('comprobante_item_precio_no_negativo', sql`${t.precioCentavos} >= 0`),
     check(
       'comprobante_item_subtotal_coherente',
-      sql`${t.subtotalCentavos} = ${t.cantidad} * ${t.precioCentavos}`,
+      sql`${t.subtotalCentavos} = round(${t.cantidad} * ${t.precioCentavos})`,
     ),
   ],
 )
@@ -237,8 +238,8 @@ export const comprobanteItemPesada = pgTable(
     itemId: uuid('item_id')
       .notNull()
       .references(() => comprobanteItem.id),
-    peso: integer('peso').notNull(),
-    tara: integer('tara').notNull().default(0),
+    peso: numeric('peso', { precision: 12, scale: 1, mode: 'number' }).notNull(),
+    tara: numeric('tara', { precision: 12, scale: 1, mode: 'number' }).notNull().default(0),
   },
   (t) => [
     index('comprobante_item_pesada_item_idx').on(t.itemId),

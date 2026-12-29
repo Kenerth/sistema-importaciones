@@ -923,4 +923,51 @@ describe('business endpoints (T1-T4)', () => {
     expect(denied.statusCode).toBe(403)
     expect(denied.json()).toMatchObject({ code: 'NO_AUTORIZADO' })
   })
+
+  it('acepta pesos con un decimal (1.5 lb) y redondea el subtotal half-up', async () => {
+    const payload = {
+      id: '01930000-0000-7000-8000-000000000801',
+      fecha: FECHA_NOV,
+      proveedorId: rosa.id,
+      items: [
+        {
+          materialId: cobre.id,
+          precioCentavos: 1101,
+          pesadas: [{ peso: 1.5, tara: 0 }],
+        },
+      ],
+    }
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/compras',
+      headers: headers(),
+      payload,
+    })
+    expect(created.statusCode).toBe(201)
+    const body = created.json<ComprobanteDto>()
+    expect(body).toMatchObject({ totalCentavos: 1652 })
+    expect(body.items).toHaveLength(1)
+    expect(body.items[0]).toMatchObject({
+      materialId: cobre.id,
+      cantidad: 1.5,
+      precioCentavos: 1101,
+      subtotalCentavos: 1652,
+    })
+
+    const { rows: items } = await ctx.pool.query<{ cantidad: string }>(
+      `select cantidad from comprobante_item where comprobante_id = $1`,
+      [payload.id],
+    )
+    expect(items).toHaveLength(1)
+    expect(Number(items[0]?.cantidad)).toBe(1.5)
+
+    const { rows: pesadas } = await ctx.pool.query<{ peso: string }>(
+      `select p.peso from comprobante_item_pesada p
+       join comprobante_item i on i.id = p.item_id
+       where i.comprobante_id = $1`,
+      [payload.id],
+    )
+    expect(pesadas).toHaveLength(1)
+    expect(Number(pesadas[0]?.peso)).toBe(1.5)
+  })
 })

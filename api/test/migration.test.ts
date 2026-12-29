@@ -148,14 +148,14 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
     expect(porTabla).toEqual(COLUMNAS_ESPERADAS)
   })
 
-  it('montos, pesos y contadores son integer; las fechas son timestamptz (nunca float)', async () => {
+  it('montos y contadores son integer; los pesos son numeric(12,1); las fechas son timestamptz (nunca float)', async () => {
     const { rows: enteras } = await ctx.pool.query<{ table_name: string; column_name: string }>(
       `select table_name, column_name from information_schema.columns
        where table_schema = 'public'
          and (column_name like '%_centavos' or column_name in
-           ('cantidad', 'cantidad_gramos', 'peso', 'tara', 'numero', 'desde', 'hasta', 'siguiente', 'tamano', 'orden'))`,
+           ('cantidad_gramos', 'numero', 'desde', 'hasta', 'siguiente', 'tamano', 'orden'))`,
     )
-    expect(enteras.length).toBe(17)
+    expect(enteras.length).toBe(14)
     for (const row of enteras) {
       const { rows: tipo } = await ctx.pool.query<{ data_type: string }>(
         `select data_type from information_schema.columns
@@ -164,6 +164,42 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
       )
       expect(tipo[0]?.data_type, `${row.table_name}.${row.column_name}`).toBe('integer')
     }
+
+    const { rows: decimales } = await ctx.pool.query<{
+      table_name: string
+      column_name: string
+      data_type: string
+      numeric_precision: number
+      numeric_scale: number
+    }>(
+      `select table_name, column_name, data_type, numeric_precision, numeric_scale
+       from information_schema.columns
+       where table_schema = 'public' and column_name in ('cantidad', 'peso', 'tara')
+       order by table_name, column_name`,
+    )
+    expect(decimales).toEqual([
+      {
+        table_name: 'comprobante_item',
+        column_name: 'cantidad',
+        data_type: 'numeric',
+        numeric_precision: 12,
+        numeric_scale: 1,
+      },
+      {
+        table_name: 'comprobante_item_pesada',
+        column_name: 'peso',
+        data_type: 'numeric',
+        numeric_precision: 12,
+        numeric_scale: 1,
+      },
+      {
+        table_name: 'comprobante_item_pesada',
+        column_name: 'tara',
+        data_type: 'numeric',
+        numeric_precision: 12,
+        numeric_scale: 1,
+      },
+    ])
 
     const { rows: fechas } = await ctx.pool.query<{ table_name: string; column_name: string }>(
       `select table_name, column_name from information_schema.columns
@@ -337,6 +373,24 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
 
     await expect(
       ctx.pool.query(
+        `insert into comprobante_item
+           (comprobante_id, material_id, nombre_material, unidad, precio_centavos, cantidad, subtotal_centavos)
+         values ($1, $2, 'Material prueba', 'lb', 1101, 0.5, 550)`,
+        [comprobante.id, material.id],
+      ),
+    ).rejects.toMatchObject({ code: '23514' })
+
+    await expect(
+      ctx.pool.query(
+        `insert into comprobante_item
+           (comprobante_id, material_id, nombre_material, unidad, precio_centavos, cantidad, subtotal_centavos)
+         values ($1, $2, 'Material prueba', 'lb', 1101, 0.5, 551)`,
+        [comprobante.id, material.id],
+      ),
+    ).resolves.toBeDefined()
+
+    await expect(
+      ctx.pool.query(
         `insert into comprobante_item_pesada (item_id, peso, tara) values ($1, 5, 6)`,
         [item.id],
       ),
@@ -345,6 +399,20 @@ describe('migración 0000 — esquema de la spec 02 en PostgreSQL 16', () => {
     await expect(
       ctx.pool.query(
         `insert into comprobante_item_pesada (item_id, peso, tara) values ($1, 6, 6)`,
+        [item.id],
+      ),
+    ).resolves.toBeDefined()
+
+    await expect(
+      ctx.pool.query(
+        `insert into comprobante_item_pesada (item_id, peso, tara) values ($1, 0.5, 0.6)`,
+        [item.id],
+      ),
+    ).rejects.toMatchObject({ code: '23514' })
+
+    await expect(
+      ctx.pool.query(
+        `insert into comprobante_item_pesada (item_id, peso, tara) values ($1, 0.5, 0)`,
         [item.id],
       ),
     ).resolves.toBeDefined()
