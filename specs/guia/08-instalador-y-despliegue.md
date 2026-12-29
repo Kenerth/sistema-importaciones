@@ -67,11 +67,42 @@ no se detectó en la PC de pruebas) con IP fija: el autotest de la impresora inf
 - **Si `impresora_ip` queda vacío**, la app usa el **spooler de Windows** con la impresora
   predeterminada. En Windows 11 esa predeterminada suele ser **Microsoft Print to PDF**: el
   trabajo se guarda como PDF en `Documentos` y el spooler lo acepta como éxito, así que la app
-  avisa «enviado» sin que salga papel. Alternativa válida: agregar la cola
-  `Agregar impresora → Dispositivo TCP/IP` con `192.168.123.100`, controlador
-  *Generic / Text Only*, nombre `3nStar RPT004`, y dejarla como predeterminada (la app manda el
-  trabajo con tipo de dato RAW, así que el controlador no interpreta el ESC/POS).
+  avisa «enviado» sin que salga papel.
 - El aviso de éxito de la app dice por qué camino salió (red o spooler) y con qué destino.
+
+#### Cola TCP/IP de Windows (cuando no se puede cargar la IP en la app)
+
+Es la misma ruta de red (bytes ESC/POS crudos a `192.168.123.100:9100`) pero configurada en
+Windows, sin tocar `parametro`: la app manda el trabajo con tipo de dato **RAW** a la impresora
+predeterminada y el controlador no interpreta el ESC/POS. Probado en la PC del mostrador
+(Windows 11, 2026-12-30) porque la pantalla «Impresora» de la app 1.3.0 no era alcanzable
+(pendiente V11 en `10-pendientes.md`).
+
+1. Configuración → **Bluetooth y dispositivos** → **Impresoras y escáneres** → **Agregar
+   dispositivo** → esperar y elegir **«La impresora que quiero no está en la lista»** (en algunas
+   builds: **Agregar manualmente**).
+2. En «Buscar una impresora por medio de otras opciones» elegir **«Agregar una impresora con una
+   dirección IP o un nombre de host»** → Siguiente. (No sirve la opción marcada por defecto,
+   «Mi impresora es un poco antigua».)
+3. Tipo de dispositivo: **Dispositivo TCP/IP**. Nombre de host o dirección IP:
+   `192.168.123.100`. Nombre de puerto: se puede dejar igual a la IP (es solo una etiqueta
+   interna de Windows). **Desmarcar** «Consultar la impresora y seleccionar automáticamente el
+   controlador de impresora que se debe usar» → Siguiente.
+4. Sale **«Se requiere información adicional acerca de puertos — El dispositivo no se encuentra
+   en la red»**: es normal, la RPT004 no responde SNMP ni WSD. Marcar **Personalizado** →
+   **Configuración…** → Protocolo **Raw**, número de puerto **9100**, **desmarcar «SNMP Status
+   habilitado»** (si queda marcado, Windows espera una respuesta SNMP que la impresora no da) →
+   Aceptar → Siguiente.
+5. Controlador: fabricante **Generic** → **Generic / Text Only** → Siguiente.
+6. Nombre: `3nStar RPT004` → Siguiente → Finalizar, y marcar **«Establecer como impresora
+   predeterminada»** (o después: Impresoras y escáneres → clic en la impresora → Establecer como
+   predeterminada).
+7. En la app, volver a **Imprimir**: el aviso tiene que decir «(nombre: 3nStar RPT004)» y salir
+   el papel. La app lee la predeterminada en el momento de imprimir, así que no hace falta
+   reiniciarla.
+
+Requisitos: impresora encendida con papel, cable de red PC ↔ impresora y PC en
+`192.168.123.10/24` (paso 2 de acá arriba).
 
 ### Respaldos: cómo funcionan y cómo restaurar
 

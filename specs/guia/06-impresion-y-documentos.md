@@ -26,6 +26,9 @@
     envía con `OpenPrinterA`/`StartDocPrinterA`/`WritePrinter` usando tipo de dato `RAW`
     (impresora por `impresora_nombre` o la predeterminada). En Linux ese camino no existe y se
     pide configurar `impresora_ip`. Nada de driver propietario ni del diálogo de impresión.
+    Si la pantalla «Impresora» no está accesible en la PC, la salida es armar la cola TCP/IP de
+    Windows (Dispositivo TCP/IP + *Generic / Text Only*, nombre `3nStar RPT004`, predeterminada):
+    pasos exactos en `08-instalador-y-despliegue.md`.
 - **Configuración** (tabla `parametro`, con valores por defecto sanos):
   - `impresora_ip`: IP de la impresora de red; vacío/ausente usa el spooler de Windows.
   - `impresora_puerto`: puerto TCP raw; por defecto `9100`.

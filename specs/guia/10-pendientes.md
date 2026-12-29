@@ -65,6 +65,16 @@ cuando el dueño esté frente a la PC del mostrador:
   descarga binaria en navegador/Tauri. Hacer un click-through de «Descargar PDF» y «Descargar Excel»
   en la vista previa y en el detalle de factura, y abrir el `.xlsx` en Excel.
 
+- **V11 · Pantalla de impresora inalcanzable en la PC del mostrador** (visto el 2026-12-29 en la
+  app 1.3.0 instalada en Windows): el botón «Configurar impresora» vive al final de la barra
+  lateral, la barra tiene `overflow-y: auto` pero el scroll está oculto (`scrollbar-width: none`
+  en `Sidebar.module.css`) y la vista previa de la factura tapa la barra con su capa, así que el
+  dueño no pudo cargar `impresora_ip` ni hacer scroll. Arreglo pendiente: botón «Configurar
+  impresora» en el propio aviso de impresión (abre el mismo `ConfiguracionImpresora`) y barra de
+  scroll visible en la barra lateral. Mientras tanto, la impresión sale por la cola TCP/IP de
+  Windows (Dispositivo TCP/IP `192.168.123.100`, driver Generic / Text Only, nombre
+  `3nStar RPT004`, predeterminada) y la app la usa por el camino del spooler.
+
 Deuda técnica anotada, no bloqueante: el push de `/sync` acepta número/serie explícitos sin
 comprobar que caigan dentro del rango reservado del dispositivo; el rate limit de `/auth` es en
 memoria por proceso; el build de `api` no limpia `api/dist` (pueden quedar artefactos viejos de un
