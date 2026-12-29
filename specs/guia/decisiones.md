@@ -424,3 +424,13 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   una tarea programada de Windows a hora fija (p. ej. 20:00) que registra el instalador.
 - **Copia externa**: **solo carpeta local**; no hay copia automática a disco externo ni nube. El
   dueño copia la carpeta de respaldos a un USB cuando quiera.
+
+### 2026-12-28 — etiqueta de firma del ticket y margen inferior
+
+- El ticket impreso **se lo lleva el proveedor**; la copia de la empresa queda en el sistema. La
+  línea de firma pasa de «Firma del proveedor» a **«Firma del comprador»** (la empresa que recibe
+  el material y paga), que es la que le sirve al proveedor como constancia.
+- El avance antes del corte baja de 6 a **5 líneas**: deja unas dos líneas libres debajo de la
+  firma (margen para escribir) sin desperdiciar tanto papel. El espacio de arriba (~15–20 mm) es
+  la distancia física entre cabezal y cuchilla de la RPT004 y no se controla desde el programa.
+- Teléfonos de la empresa en el ticket: queda solo **7869-6894** (el segundo número, 8119-9237, está deshabilitado).
