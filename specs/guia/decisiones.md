@@ -444,3 +444,20 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   ícono genérico) y en el **PDF** descargado.
 - Con eso, **P2** queda abierto solo para el título del documento y los datos definitivos de la
   empresa.
+
+### 2026-12-29 — barra lateral fija, impresora por red directa y PDF en la vista previa
+
+- **Barra lateral**: la de la izquierda queda **siempre visible por defecto** y se oculta con un
+  botón de flecha (donde el menú móvil tiene la X); el menú de tres barras queda solo para menos
+  de 768 px. En la PC Windows el ancho CSS caía por debajo de 1024 px por la escala de pantalla y
+  por eso aparecía el menú desplegable.
+- **Ítem activo del menú**: se ve (antes quedaba un hueco) porque el estilo usaba `color-mix()`,
+  que ese WebView2 no aplica; pasa a colores planos como la barra de escritorio.
+- **Impresora**: la 3nStar RPT004 va por **cable de red directo** (USB no detectado): impresora
+  `192.168.123.100` puerto `9100`, PC `192.168.123.10/24` sin gateway ni DNS, DHCP de la
+  impresora desactivado. En Windows, si `impresora_ip` está vacío la app manda al spooler de la
+  impresora predeterminada (Microsoft Print to PDF → PDF en Documentos con aviso de éxito).
+- **Configuración en la app**: pantalla **«Impresora»** en el pie de la barra lateral (IP, puerto,
+  ancho, copias, nombre en Windows) con **«Probar impresión»**; el aviso de éxito dice el camino
+  usado (red o spooler) y el destino.
+- **PDF**: la vista previa también ofrece **«Descargar PDF»** después de emitir.

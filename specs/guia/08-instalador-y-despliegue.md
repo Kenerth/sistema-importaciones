@@ -48,6 +48,31 @@ archivo `recicladora.db`). La app funciona sin internet y sin servidor.
    conectarse a `127.0.0.1:3000` ni muestra avisos de error de red. Si más adelante se configura
    un servidor, el cliente de sincronización funciona como antes.
 
+### Impresora térmica: red directa PC ↔ impresora
+
+La **3nStar RPT004** del mostrador va por **cable de red directo** a la PC (el cable USB de datos
+no se detectó en la PC de pruebas) con IP fija: el autotest de la impresora informa
+`192.168.123.100`, máscara `255.255.255.0`, gateway `192.168.123.1` y **DHCP desactivado**.
+
+1. **Adaptador Ethernet de la PC (Windows)**: IP manual `192.168.123.10`, máscara
+   `255.255.255.0`, **gateway vacío y DNS vacío**; el cable va de la PC al puerto de red de la
+   impresora (sin router). El WiFi puede seguir conectado: la ruta a `192.168.123.0/24` sale por
+   el cable.
+2. **Comprobación**: `ping 192.168.123.100` responde y
+   `Test-NetConnection 192.168.123.100 -Port 9100` da `TcpTestSucceeded : True`.
+3. **En la app**: botón **«Impresora»** en el pie de la barra lateral → IP `192.168.123.100`,
+   puerto `9100`, ancho `80`, copias `1`; botón **«Probar impresión»**. La app manda los bytes
+   ESC/POS por TCP al puerto 9100.
+
+- **Si `impresora_ip` queda vacío**, la app usa el **spooler de Windows** con la impresora
+  predeterminada. En Windows 11 esa predeterminada suele ser **Microsoft Print to PDF**: el
+  trabajo se guarda como PDF en `Documentos` y el spooler lo acepta como éxito, así que la app
+  avisa «enviado» sin que salga papel. Alternativa válida: agregar la cola
+  `Agregar impresora → Dispositivo TCP/IP` con `192.168.123.100`, controlador
+  *Generic / Text Only*, nombre `3nStar RPT004`, y dejarla como predeterminada (la app manda el
+  trabajo con tipo de dato RAW, así que el controlador no interpreta el ESC/POS).
+- El aviso de éxito de la app dice por qué camino salió (red o spooler) y con qué destino.
+
 ### Respaldos: cómo funcionan y cómo restaurar
 
 - **Automático**: se ejecuta al abrir la app si pasaron 24 horas o más desde el último respaldo

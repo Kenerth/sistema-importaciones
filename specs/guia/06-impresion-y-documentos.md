@@ -19,7 +19,9 @@
     Linux y Windows. `imprimir_comprobante` abre la conexión con timeout corto (3 s por
     defecto) para no colgar la app y devuelve un mensaje claro en español si la impresora no
     responde. El golden test y el test de transporte usan un servidor TCP local falso; no
-    requiere impresora física.
+    requiere impresora física. En la PC del mostrador la RPT004 se conecta por **cable de red
+    directo**: impresora `192.168.123.100` (puerto `9100`) y PC `192.168.123.10/24` (ver
+    `08-instalador-y-despliegue.md`).
   - **USB / spooler de Windows (`cfg(windows)`)**: si `impresora_ip` está vacío, en Windows se
     envía con `OpenPrinterA`/`StartDocPrinterA`/`WritePrinter` usando tipo de dato `RAW`
     (impresora por `impresora_nombre` o la predeterminada). En Linux ese camino no existe y se
@@ -32,6 +34,11 @@
   - `impresora_copias`: copias por defecto (1 a 5); por defecto `1`.
   - `impresora_codepage`: `CP850` (por defecto, acentos en español) o `CP1252`.
   - `impresora_timeout_ms`: timeout de conexión/escritura; por defecto `3000`.
+- **Pantalla «Impresora»** (v1.3.0): botón en el pie de la barra lateral que abre un diálogo para
+  cargar `impresora_ip`, `impresora_puerto`, `impresora_ancho`, `impresora_copias` e
+  `impresora_nombre`, guarda en `parametro` y trae **«Probar impresión»** (ticket corto de
+  prueba). Antes de esta pantalla esas claves solo se cambiaban por SQL. El aviso de éxito
+  informa el camino usado: red (`ip:puerto`) o spooler de Windows (nombre de la impresora).
 - **Flujo al emitir**: la emisión **no depende** de la impresora. Primero se guarda el
   comprobante (como siempre); luego se intenta imprimir. En la app Tauri se llama al comando
   Rust y se muestra el estado (imprimiendo / enviado); en el navegador se avisa que la
