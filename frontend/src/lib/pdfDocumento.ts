@@ -128,7 +128,7 @@ function construirDocDefinition(
     {
       stack: [
         { text: '________________________________', margin: [0, 36, 0, 0] },
-        { text: 'Firma del proveedor', fontSize: 9 },
+        { text: 'Firma del comprador', fontSize: 9 },
       ],
     },
   )

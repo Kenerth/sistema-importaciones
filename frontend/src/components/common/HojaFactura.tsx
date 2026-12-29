@@ -110,7 +110,7 @@ export function HojaFactura({
         )}
       </p>
       <div className={cx(styles.hojaFirma)}>
-        <span>Firma del proveedor</span>
+        <span>Firma del comprador</span>
       </div>
     </article>
   )
