@@ -91,3 +91,20 @@ el menú desplegable. Impresión: `frontend/src-tauri/src/transport.rs:166-175` 
 escritos). Parámetros leídos por `escpos.rs:117-148`; el seed (`db/seed.ts:87-94`) no carga
 ninguno. `VistaPreviaScreen.tsx:274-285` tiene «Descargar PDF» en borrador y `:238-247` tras
 emitir solo Excel (falta PDF). No tocar `api/**`, `apps/mobile/**` ni `packages/shared/**`.
+
+L3 — Cierre de código (2026-12-29), commits en `feat/shell-e-impresora` sobre `92a07fd`:
+
+- T1 y T2 → `249e5d3` fix(desktop): keep the active drawer item visible and pin the sidebar open
+- T3 y T4 → `166185a` feat(desktop): configure the printer from the app and report the real print path
+- T5 → `0d993a1` feat(desktop): offer PDF download after issuing in the preview
+- T6 → `1107889` docs(specs): document the direct printer network and the printer screen
+- T7 → `e726bb9` chore(release): bump version to 1.3.0
+
+Verificación en verde (2026-12-29): `pnpm typecheck`, `pnpm test` (shared 39, api 59,
+frontend 77, mobile 22), `pnpm build`, `pnpm test:e2e` 10/10 y
+`cargo test --manifest-path frontend/src-tauri/Cargo.toml --lib` 21/21. No verificable acá:
+el `.exe` NSIS y la rama `cfg(windows)` del spooler (solo compilan en Windows).
+
+Slice: 1075 líneas cambiadas en 5 commits — por encima del corte de ~400 líneas por revisión.
+Al publicar se elige la forma de entrega: tag `v1.3.0` desde este branch (release directa) o
+PR a `main`.
