@@ -1,6 +1,6 @@
 [package]
 name = "recicladora"
-version = "1.3.0"
+version = "1.4.0"
 description = "Mostrador de escritorio para la recicladora"
 authors = ["you"]
 edition = "2021"
