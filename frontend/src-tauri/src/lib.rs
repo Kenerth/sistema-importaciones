@@ -1,4 +1,6 @@
 mod backup;
+mod escpos;
+mod transport;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -86,6 +88,18 @@ fn backup_resolve_path(dir: String, name: String) -> Result<String, String> {
     Ok(backup_target(&dir, &name)?.to_string_lossy().to_string())
 }
 
+
+#[tauri::command]
+async fn imprimir_comprobante(payload: escpos::TicketPayload) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let config = transport::load_config();
+        let bytes = escpos::build_ticket(&payload, &config);
+        transport::print_ticket(&config, &bytes)
+    })
+    .await
+    .map_err(|error| format!("No se pudo preparar la impresión: {error}"))?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if backup::is_backup_requested() {
@@ -105,7 +119,8 @@ pub fn run() {
             backup_list_files,
             backup_remove_file,
             backup_copy_file,
-            backup_resolve_path
+            backup_resolve_path,
+            imprimir_comprobante
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
