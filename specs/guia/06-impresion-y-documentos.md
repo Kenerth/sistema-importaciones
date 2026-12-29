@@ -10,20 +10,37 @@
 
 ## Impresora térmica (ESC/POS)
 
-- **Modelo exacto todavía no definido**; se asume ESC/POS estándar por USB. Recomendado 80 mm
-  (48 columnas en fuente A); 58 mm (32 columnas) es soportado con layout ajustado.
+- **Modelo (P1 respondida 2026-12-28)**: **3nStar RPT004**, rollo térmico **80 mm**, **USB +
+  red LAN**, cortador automático. Se imprime en ESC/POS estándar: 80 mm = 48 columnas en
+  fuente A; 58 mm = 32 columnas con layout ajustado.
 - **Se imprime por el lado Rust de Tauri**, nunca desde el WebView: un comando
-  `imprimir_comprobante(payload)` que arma los bytes y los manda al **spooler de Windows**
-  (`OpenPrinter`/`StartDocPrinter`/`WritePrinter` con tipo de dato `RAW`, o `WriteFile` al
-  puerto si se configura así). Nada de driver propietario ni del diálogo de impresión.
-- **Configuración** (tabla `parametro`): nombre de la impresora (vacío = predeterminada),
-  ancho (80/58), copias por defecto (1), codepage.
+  `imprimir_comprobante(payload)` que arma los bytes y los manda al transporte configurado.
+  - **LAN (TCP raw, puerto 9100)**: es el camino principal de la RPT004 y funciona igual en
+    Linux y Windows. `imprimir_comprobante` abre la conexión con timeout corto (3 s por
+    defecto) para no colgar la app y devuelve un mensaje claro en español si la impresora no
+    responde. El golden test y el test de transporte usan un servidor TCP local falso; no
+    requiere impresora física.
+  - **USB / spooler de Windows (`cfg(windows)`)**: si `impresora_ip` está vacío, en Windows se
+    envía con `OpenPrinterA`/`StartDocPrinterA`/`WritePrinter` usando tipo de dato `RAW`
+    (impresora por `impresora_nombre` o la predeterminada). En Linux ese camino no existe y se
+    pide configurar `impresora_ip`. Nada de driver propietario ni del diálogo de impresión.
+- **Configuración** (tabla `parametro`, con valores por defecto sanos):
+  - `impresora_ip`: IP de la impresora de red; vacío/ausente usa el spooler de Windows.
+  - `impresora_puerto`: puerto TCP raw; por defecto `9100`.
+  - `impresora_nombre`: nombre en el spooler de Windows; vacío = predeterminada.
+  - `impresora_ancho`: `80` (48 columnas) o `58` (32 columnas); por defecto `80`.
+  - `impresora_copias`: copias por defecto (1 a 5); por defecto `1`.
+  - `impresora_codepage`: `CP850` (por defecto, acentos en español) o `CP1252`.
+  - `impresora_timeout_ms`: timeout de conexión/escritura; por defecto `3000`.
 - **Flujo al emitir**: la emisión **no depende** de la impresora. Primero se guarda el
-  comprobante; luego se intenta imprimir. Si falla (sin papel, apagada): aviso con «Reintentar»
-  y opción «Guardar PDF»; nunca se pierde la factura ni se duplica.
+  comprobante (como siempre); luego se intenta imprimir. En la app Tauri se llama al comando
+  Rust y se muestra el estado (imprimiendo / enviado); en el navegador se avisa que la
+  impresión térmica solo está disponible en la app de escritorio. Si falla (sin papel,
+  apagada): aviso con «Reintentar» y opción «Guardar PDF»; nunca se pierde la factura ni se
+  duplica. Mientras imprime, el botón se deshabilita.
 - **Reimpresión**: se regenera desde el comprobante guardado (el contenido no cambia) y se
-  agrega la marca `COPIA` (segunda y siguientes). Botón «Imprimir otra copia» tras emitir y
-  «Reimprimir / PDF» en Facturas.
+  agrega la marca `COPIA` en negrita (segunda y siguientes). Botón «Imprimir otra copia» tras
+  emitir y «Reimprimir / PDF» en Facturas (envían `copia=true` al mismo comando).
 
 ### Contenido del ticket (borrador de layout)
 
@@ -49,20 +66,25 @@ Pago: anticipo C$ 1,500.00 + efectivo C$ 810.80
 Firma del proveedor: ____________________
 ```
 
-- Comandos: `ESC @` (init), `ESC a` (alineación), `ESC E` (negrita), `GS V` (corte), avances
-  de línea. Codepage para acentos (`CP850`/`CP1252`; verificar en la impresora real).
+- Comandos: `ESC @` (init), `ESC t` (codepage: `CP850` con `n=2`, `CP1252` con `n=16`),
+  `ESC a` (alineación), `ESC E` (negrita), `ESC d` (avance de 3 líneas) y `GS V 66 0`
+  (corte con avance). El layout se arma en columnas de 48 (80 mm) o 32 (58 mm): encabezado y
+  título centrados, número/fecha, proveedor, renglones con cantidad/unidad/precio/subtotal,
+  total en negrita, pago y firma; el texto se codifica a `CP850` para acentos (`é`, `ó`, `á`,
+  `ñ`, `½`, `°`).
 - La línea de pago es «efectivo» o «anticipo + efectivo» (empresa) o «a cuenta de la
   sucursal» (CrisMetal, número `T-00009`).
-- **Prueba**: test unitario en Rust con bytes esperados (golden test) + prueba manual con la
-  impresora física (una impresión original, una copia, verificar corte y acentos).
+- **Prueba**: golden test de bytes en Rust para 80 mm (original y `COPIA`) y 58 mm, más test
+  del transporte TCP contra un socket local; la prueba manual con la impresora física (una
+  impresión original, una copia, verificar corte y acentos) queda pendiente como **V3** en
+  `10-pendientes.md`.
 
 ## PDF y Excel
 
-- **PDF** (A4, hoja réplica del talonario): `pdfmake` con fuentes embebidas, en el
+- **PDF** (A4, hoja réplica del talonario): `pdfmake` con fuentes embebidas, generado en el
   dispositivo; nombre `factura-00009.pdf` / `venta-V-00002.pdf` / `CrisMetal-T-00003.pdf`.
-  En la demo, «Descargar PDF» usa la impresión del sistema; en producción usa `pdfmake`.
 - **Excel**: `ExcelJS` con formato (encabezado, columnas material/libras/precio/total,
-  totales); nombre `.xlsx` (en la demo es CSV con BOM como aproximación).
+  totales); nombre `.xlsx`.
 - Ambos archivos se pueden guardar como **adjunto** del comprobante (PDF generado) y
   descargar/compartir desde el móvil (ver 07).
 
@@ -92,14 +114,29 @@ Firma del proveedor: ____________________
 - Factura fiscal (no hay RUC).
 - Formatos de ticket configurables por el usuario.
 
-## Lo que está hecho en la demo
+## Lo que está hecho
 
-- La hoja visible (réplica del talonario), el botón «Imprimir / PDF» (con `window.print`) y
-  «Descargar Excel» (CSV). La impresión térmica real no existe aún (se muestra aviso
-  «simulado»).
+- **Impresión térmica ESC/POS en Rust** (`frontend/src-tauri/src/escpos.rs`): armado de bytes
+  desde el payload (importes en centavos enteros y pesos enteros), layout de 48 y 32 columnas,
+  negrita/alineación, `ESC @`, `ESC t`, `ESC E`, `ESC d`, `GS V` (corte), acentos en `CP850`/
+  `CP1252` y marca `COPIA`. Golden tests de bytes en verde.
+- **Transporte** (`frontend/src-tauri/src/transport.rs`): TCP raw al puerto 9100 (probado con
+  un servidor local falso, copias incluidas) y spooler/USB de Windows detrás de
+  `cfg(windows)` (`OpenPrinter`/`StartDocPrinter`/`WritePrinter` RAW). Configuración leída de
+  `parametro` con los valores por defecto de arriba.
+- **Comando Tauri** `imprimir_comprobante(payload)` (corre en bloque de trabajo aparte, con
+  timeout corto y error claro en español si la impresora no responde), registrado en
+  `invoke_handler`.
+- **Cableado del escritorio**: al emitir primero se guarda el comprobante y después se intenta
+  imprimir (solo en Tauri; en navegador se avisa); aviso con «Reintentar» y «Guardar PDF» si
+  falla; «Imprimir otra copia» y la reimpresión desde Facturas mandan `copia=true`.
+- La hoja visible (réplica del talonario), «Descargar PDF» con `pdfmake`, «Descargar Excel»
+  con `ExcelJS` y el formulario de emisión completo.
 
 ## Lo que falta
 
-- `frontend/src-tauri` (Tauri 2) + comando Rust de impresión + golden test.
-- `pdfmake` y `ExcelJS` en lugar de print/CSV.
-- Endpoint de adjuntos + storage.
+- Prueba manual con la impresora física 3nStar RPT004 (original, copia, corte y acentos): **V3**
+  en `10-pendientes.md`; confirmar con el vendedor que hable ESC/POS estándar.
+- Compilar y probar el camino USB/spooler de Windows en la PC del mostrador (en Linux solo se
+  verifica por compilación condicional).
+- Endpoint de adjuntos + storage y la subida de fotos del comprobante firmado.

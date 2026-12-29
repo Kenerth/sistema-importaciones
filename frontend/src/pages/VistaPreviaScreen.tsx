@@ -13,10 +13,10 @@ import {
 import { useStore } from '@/context/store'
 import { cantidadDeCompraItem, materialPorId, saldoAnticipo, totalCentavos } from '@sistema/shared'
 import { monto, numeroDocumento } from '@sistema/shared'
-import { nombreArchivoBorrador, nombreArchivoComprobante } from '@/lib/descargas'
+import { nombreArchivoBorrador } from '@/lib/descargas'
 import { descargarComprobanteExcel } from '@/lib/excelDocumento'
 import { descargarComprobantePdf } from '@/lib/pdfDocumento'
-import { imprimirFactura } from '@/lib/impresion'
+import { useImpresion, AvisoImpresion } from '@/context/impresion'
 import { HojaFactura, type FilaHoja } from '@/components/common/HojaFactura'
 import { Button, Icon, Modal } from '@/components/common/ui'
 
@@ -41,6 +41,7 @@ export function VistaPreviaScreen({
   onVerFactura,
 }: Props) {
   const store = useStore()
+  const impresion = useImpresion()
   const { materiales, proveedores } = store.state
   const proveedor = proveedores.find((p) => p.id === draft.proveedorId)
   const nombreProveedor = proveedor?.nombre ?? 'Cliente común'
@@ -108,6 +109,8 @@ export function VistaPreviaScreen({
     })
     store.notify(`Factura ${numeroDocumento('compra', doc.numero, doc.origen)} emitida y agregada al inventario.`)
     onEmitida(doc)
+    // Save first, then try to print: a printing failure never loses or duplicates the invoice.
+    void impresion.imprimir(doc, materiales)
   }
 
   function manejarEmitir() {
@@ -167,6 +170,15 @@ export function VistaPreviaScreen({
     }
   }
 
+  async function guardarPdfEmitida(doc: ComprobanteCompra) {
+    try {
+      await descargarComprobantePdf(doc, materiales)
+      store.notify('Se descargó el PDF del comprobante.')
+    } catch {
+      store.notify('No se pudo generar el PDF del comprobante.')
+    }
+  }
+
   if (emitida) {
     const conAnticipo = !sucursal && (emitida.anticipoAplicadoCentavos ?? 0) > 0
     return (
@@ -204,13 +216,18 @@ export function VistaPreviaScreen({
             )}
           </p>
           <p className={cx(styles.exitoTexto)}>
-            Se mandó a la impresora de voucher (simulado en la demo). Si el cliente pide otra
-            copia, reimprimila acá o desde Facturas.
+            Si el cliente pide otra copia, reimprimila acá o desde Facturas.
           </p>
+          <AvisoImpresion
+            estado={impresion.estado}
+            onReintentar={() => void impresion.reintentar()}
+            onGuardarPdf={() => void guardarPdfEmitida(emitida)}
+          />
           <div className={cx(styles.exitoAcciones)}>
             <Button
               variant="primario"
-              onClick={() => imprimirFactura(nombreArchivoComprobante(emitida, 'pdf'))}
+              disabled={impresion.imprimiendo}
+              onClick={() => void impresion.imprimir(emitida, materiales, { copia: true })}
             >
               <Icon name="imprimir" size={20} /> Imprimir otra copia
             </Button>
