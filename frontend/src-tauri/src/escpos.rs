@@ -454,8 +454,8 @@ pub fn build_ticket(payload: &TicketPayload, config: &PrinterConfig) -> Vec<u8> 
     };
     push_left_wrapped(&mut out, &firma, width, codepage);
 
-    // Feed 3 lines and cut (GS V 66 0).
-    out.extend_from_slice(&[0x1B, 0x64, 0x03, 0x1D, 0x56, 0x42, 0x00]);
+    // Feed 6 lines (head-to-cutter distance on the RPT004) and cut (GS V 66 0).
+    out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
     out
 }
 
@@ -568,7 +568,7 @@ mod tests {
         push_line(&mut out, "------------------------------------------------");
         push_line(&mut out, "");
         push_line(&mut out, "Firma del proveedor: ____________________");
-        out.extend_from_slice(&[0x1B, 0x64, 0x03, 0x1D, 0x56, 0x42, 0x00]);
+        out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
         out
     }
 
@@ -609,7 +609,7 @@ mod tests {
         push_line(&mut out, "");
         push_line(&mut out, "Firma del proveedor:");
         push_line(&mut out, "____________________");
-        out.extend_from_slice(&[0x1B, 0x64, 0x03, 0x1D, 0x56, 0x42, 0x00]);
+        out.extend_from_slice(&[0x1B, 0x64, 0x06, 0x1D, 0x56, 0x42, 0x00]);
         out
     }
 
