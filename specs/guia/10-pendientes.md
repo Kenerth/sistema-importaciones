@@ -75,6 +75,49 @@ cuando el dueño esté frente a la PC del mostrador:
   Windows (Dispositivo TCP/IP `192.168.123.100`, driver Generic / Text Only, nombre
   `3nStar RPT004`, predeterminada) y la app la usa por el camino del spooler.
 
+## Seguimiento de la revisión de v1.4.0 (pesos con un decimal)
+
+Hallazgos **no bloqueantes** del review nativo de `v1.4.0` (2026-12-29), anotados para arreglarlos
+en una próxima pasada. El bloqueo R3-001 (redondeo half-up en SQLite/JS vs PostgreSQL) ya se
+corrigió en `54f38e8`. Las citas son las afirmaciones originales del revisor.
+
+- **R1-001 · riesgo (aviso) · `frontend/src/db/migrations.ts:21-23`**: «La migración SQLite
+  desactiva las claves foráneas antes de una transacción e intenta reactivarlas al final; SQLite no
+  permite cambiar `PRAGMA foreign_keys` dentro de una transacción. Si el driver ya tiene una
+  transacción activa al invocar `migrate()`, la desactivación puede no surtir efecto, y reconstruir
+  y eliminar la tabla referenciada puede afectar comprobantes o dejar referencias inválidas.»
+- **R2-001 · legibilidad (aviso) · `frontend/src/db/migrations.ts:14-18`**: «Migration idempotence
+  is inferred from whether `sqlite_master.sql` contains the exact substring
+  `ROUND(cantidad * precio_centavos)`. This couples a destructive table rebuild to DDL spelling
+  rather than a schema version or column metadata: harmless rewording or casing changes can cause
+  repeated rebuilds, while an unrelated matching expression could cause it to be skipped. Use an
+  explicit migration marker or inspect the actual column and constraints.»
+- **R2-002 · legibilidad (aviso) · `frontend/src/db/migrations.ts:24-39`**: «The full
+  `comprobante_item` table definition is duplicated from the canonical schema. Future column or
+  constraint changes must be applied in both places; if the copies drift, upgraded databases will
+  receive a different table definition than fresh installations. Share a versioned table DDL
+  builder or DDL fragment.»
+- **R2-003 · legibilidad (sugerencia) · `frontend/src/db/repository.ts:459`**: «The fallback
+  subtotal is calculated with an inline `Math.round`, duplicating the shared half-up centavo
+  policy at the persistence boundary. If the shared money rule changes, this fallback can silently
+  diverge. Reuse the shared rounding helper or centralize this calculation so local sync writes
+  use the same rule.»
+- **R2-004 · legibilidad (sugerencia) · `packages/shared/src/format.ts:24-26`**: «`cantidad`
+  reimplements one-decimal normalization with its own `Math.round(n * 10) / 10 || 0` rather than
+  reusing the shared `redondearCantidad` helper; the same formula is also open-coded in the input
+  and persistence paths. This gives the display layer subtly different normalization behavior,
+  such as for non-finite values, and obscures the single source of truth for the rounding
+  contract. Normalize through one helper and keep formatting separate.»
+- **R2-005 · legibilidad (sugerencia) · `specs/guia/README.md:56`**: «The updated rule still says
+  an unqualified “nunca `float`”, even though this change stores decimal weights as SQLite `REAL`
+  and transports them as Rust `f64`, while the other documentation now limits the prohibition to
+  money. This contradictory guidance can mislead future maintenance; qualify it as never using
+  floating point for money.»
+- **R3-002 · confiabilidad (aviso) · `packages/shared/src/format.ts:105`**:
+  «`limpiarTextoDecimal` elimina todo carácter que no sea dígito o punto, incluido el signo menos:
+  escribir `-0.5` en el campo decimal deja `0.5` y lo propaga como peso positivo en lugar de
+  rechazarlo como negativo.»
+
 Deuda técnica anotada, no bloqueante: el push de `/sync` acepta número/serie explícitos sin
 comprobar que caigan dentro del rango reservado del dispositivo; el rate limit de `/auth` es en
 memoria por proceso; el build de `api` no limpia `api/dist` (pueden quedar artefactos viejos de un
