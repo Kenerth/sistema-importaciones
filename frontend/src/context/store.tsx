@@ -71,6 +71,10 @@ export interface StoreApi {
     cambios: Array<{ materialId: string; precioCentavos: number }>,
   ) => void
   crearProveedor: (nombre: string) => Proveedor
+  editarProveedor: (
+    id: string,
+    datos: { nombre: string; telefono?: string; notas?: string },
+  ) => void
   entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
   editarAnticipo: (id: string, montoCentavos: number, nota?: string) => void
   borrarAnticipo: (id: string) => void
@@ -478,6 +482,30 @@ export function StoreProvider({
     return proveedor
   }
 
+  function editarProveedor(
+    id: string,
+    datos: { nombre: string; telefono?: string; notas?: string },
+  ) {
+    const actual = state.proveedores.find((p) => p.id === id)
+    const nombre = datos.nombre.trim()
+    if (!actual || nombre === '') return
+    const telefono = datos.telefono?.trim() ?? ''
+    const notas = datos.notas?.trim() ?? ''
+    const actualizado: Proveedor = {
+      id: actual.id,
+      nombre,
+      ...(actual.esGeneral ? { esGeneral: true } : {}),
+      ...(actual.esSucursal ? { esSucursal: true } : {}),
+      ...(telefono !== '' ? { telefono } : {}),
+      ...(notas !== '' ? { notas } : {}),
+    }
+    setState((prev) => ({
+      ...prev,
+      proveedores: prev.proveedores.map((p) => (p.id === id ? actualizado : p)),
+    }))
+    enqueueWrite((repo) => repo.updateProveedor(actualizado))
+  }
+
   function entregarAnticipo(clienteId: string, montoCentavos: number, nota?: string) {
     if (montoCentavos <= 0) return
     const movimiento: MovimientoAnticipo = {
@@ -651,6 +679,7 @@ export function StoreProvider({
     anularComprobante,
     guardarPrecios,
     crearProveedor,
+    editarProveedor,
     entregarAnticipo,
     editarAnticipo,
     borrarAnticipo,

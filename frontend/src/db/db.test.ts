@@ -866,6 +866,41 @@ describe('préstamos de clientes', () => {
   })
 })
 
+describe('edición de clientes', () => {
+  it('corrige nombre, teléfono y notas de un cliente y encola el upsert', async () => {
+    const { repo } = await openSeeded()
+    const id = uuidv7()
+    await repo.createProveedor({ id, nombre: 'Rosa Peres', telefono: '7888-1204' })
+    await repo.updateProveedor({
+      id,
+      nombre: 'Rosa Pérez',
+      telefono: '',
+      notas: 'Paga en efectivo',
+    })
+    const state = await repo.loadState()
+    const cliente = state.proveedores.find((p) => p.id === id)
+    expect(cliente).toMatchObject({ nombre: 'Rosa Pérez', notas: 'Paga en efectivo' })
+    expect(cliente?.telefono).toBeUndefined()
+    const ultima = (await repo.listOutbox()).at(-1)
+    expect(ultima).toMatchObject({
+      entidad: 'proveedor',
+      entidad_id: id,
+      operacion: 'upsert',
+      payload: { nombre: 'Rosa Pérez' },
+    })
+  })
+
+  it('rechaza un nombre vacío y un cliente inexistente', async () => {
+    const { repo } = await openSeeded()
+    const id = uuidv7()
+    await repo.createProveedor({ id, nombre: 'Rosa Pérez' })
+    await expect(repo.updateProveedor({ id, nombre: '   ' })).rejects.toThrow(/nombre/)
+    await expect(repo.updateProveedor({ id: uuidv7(), nombre: 'Otra' })).rejects.toThrow(
+      /no encontrado/,
+    )
+  })
+})
+
 describe('openLocalDatabase with the browser fallback', () => {
   it('runs migration, seed, hydration and write-through on the in-memory driver', async () => {
     const driver = new MemorySqlDriver()

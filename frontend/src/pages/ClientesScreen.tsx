@@ -42,6 +42,10 @@ export function ClientesScreen({
   const [recienActualizado, setRecienActualizado] = useState<string | null>(null)
   const [modalNuevo, setModalNuevo] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
+  const [modalCliente, setModalCliente] = useState(false)
+  const [nombreCliente, setNombreCliente] = useState('')
+  const [telefonoCliente, setTelefonoCliente] = useState('')
+  const [notasCliente, setNotasCliente] = useState('')
   const [modalAnticipo, setModalAnticipo] = useState(false)
   const [textoAnticipo, setTextoAnticipo] = useState('')
   const [notaAnticipo, setNotaAnticipo] = useState('')
@@ -200,6 +204,25 @@ export function ClientesScreen({
     setFacturaAbonando(null)
   }
 
+  function abrirEdicionCliente() {
+    setNombreCliente(proveedor.nombre)
+    setTelefonoCliente(proveedor.telefono ?? '')
+    setNotasCliente(proveedor.notas ?? '')
+    setModalCliente(true)
+  }
+
+  function confirmarEdicionCliente() {
+    const nombre = nombreCliente.trim()
+    if (nombre === '') return
+    store.editarProveedor(proveedor.id, {
+      nombre,
+      telefono: telefonoCliente,
+      notas: notasCliente,
+    })
+    store.notify(`Cliente actualizado: ${nombre}.`)
+    setModalCliente(false)
+  }
+
   function abrirCambio(materialId: string) {
     const actual = precioEfectivo(precios, proveedor.id, materialId) ?? 0
     setEditandoMaterial(materialId)
@@ -303,6 +326,9 @@ export function ClientesScreen({
                   : 'Precios generales'}
               </Badge>
             )}
+            <Button size="sm" onClick={abrirEdicionCliente}>
+              Editar cliente
+            </Button>
           </div>
 
           {(proveedor.telefono || proveedor.notas) && (
@@ -749,6 +775,60 @@ export function ClientesScreen({
               El monto no puede pasar de {monto(maximoAbono)}.
             </p>
           )}
+        </Modal>
+      )}
+
+      {modalCliente && (
+        <Modal
+          title="Editar cliente"
+          onClose={() => setModalCliente(false)}
+          footer={
+            <>
+              <Button onClick={() => setModalCliente(false)}>Cancelar</Button>
+              <Button
+                variant="primario"
+                disabled={nombreCliente.trim() === ''}
+                onClick={confirmarEdicionCliente}
+              >
+                Guardar cambios
+              </Button>
+            </>
+          }
+        >
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="cliente-editar-nombre">Nombre</label>
+            <input
+              id="cliente-editar-nombre"
+              className={cx(uiStyles.campo)}
+              autoFocus
+              value={nombreCliente}
+              onChange={(e) => setNombreCliente(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && nombreCliente.trim() !== '') confirmarEdicionCliente()
+              }}
+            />
+          </div>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="cliente-editar-telefono">Teléfono (opcional)</label>
+            <input
+              id="cliente-editar-telefono"
+              className={cx(uiStyles.campo)}
+              value={telefonoCliente}
+              onChange={(e) => setTelefonoCliente(e.target.value)}
+            />
+          </div>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="cliente-editar-notas">Notas (opcional)</label>
+            <input
+              id="cliente-editar-notas"
+              className={cx(uiStyles.campo)}
+              value={notasCliente}
+              onChange={(e) => setNotasCliente(e.target.value)}
+            />
+          </div>
+          <p className={cx(commonStyles.ayuda)}>
+            Cambia solo los datos del cliente: sus precios y facturas ya emitidas quedan igual.
+          </p>
         </Modal>
       )}
 

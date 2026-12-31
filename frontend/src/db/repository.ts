@@ -1154,6 +1154,34 @@ export class LocalRepository {
     })
   }
 
+  /** Corrige el nombre, teléfono y notas de un cliente (no cambia precios ni facturas). */
+  async updateProveedor(proveedor: Proveedor): Promise<void> {
+    const nombre = proveedor.nombre.trim()
+    if (nombre === '') throw new Error('El nombre del cliente no puede estar vacío')
+    const telefono = proveedor.telefono?.trim() ?? ''
+    const notas = proveedor.notas?.trim() ?? ''
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      const changed = await this.driver.execute(
+        'UPDATE proveedor SET nombre = ?, telefono = ?, notas = ? WHERE id = ?',
+        [nombre, telefono === '' ? null : telefono, notas === '' ? null : notas, proveedor.id],
+      )
+      if (changed === 0) throw new Error(`Proveedor no encontrado: ${proveedor.id}`)
+      await enqueueOperation(this.driver, {
+        entidad: 'proveedor',
+        entidad_id: proveedor.id,
+        operacion: 'upsert',
+        payload: {
+          id: proveedor.id,
+          nombre,
+          ...(telefono !== '' ? { telefono } : {}),
+          ...(notas !== '' ? { notas } : {}),
+        },
+        creado_en: now,
+      })
+    })
+  }
+
   async createMaterial(
     material: Material,
     precioGeneralCentavos?: number,
