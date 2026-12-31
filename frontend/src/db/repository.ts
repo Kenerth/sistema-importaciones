@@ -8,6 +8,7 @@ import {
   type Material,
   type MovimientoAjuste,
   type MovimientoAnticipo,
+  type MovimientoPrestamo,
   type Pesada,
   type Precio,
   type Proveedor,
@@ -806,6 +807,40 @@ async function insertMovimiento(
   )
 }
 
+async function insertMovimientoPrestamo(
+  driver: SqlDriver,
+  movimiento: MovimientoPrestamo,
+  comprobanteIdOverride?: string | null,
+): Promise<void> {
+  let comprobanteId: string | null = null
+  if (movimiento.tipo !== 'prestamo') {
+    comprobanteId =
+      comprobanteIdOverride ?? movimiento.comprobanteId ?? null
+    if (!comprobanteId && movimiento.facturaNumero !== undefined) {
+      comprobanteId = await findComprobanteId(driver, { numero: movimiento.facturaNumero })
+    }
+    if (!comprobanteId) {
+      throw new Error('Un abono o reverso de préstamo requiere una factura')
+    }
+  }
+  await driver.execute(
+    `INSERT INTO movimiento_prestamo
+      (id, proveedor_id, fecha, tipo, monto_centavos, comprobante_id, nota, usuario_id, dispositivo_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      movimiento.id,
+      movimiento.clienteId,
+      movimiento.fecha,
+      movimiento.tipo,
+      movimiento.montoCentavos,
+      comprobanteId,
+      movimiento.nota ?? null,
+      null,
+      null,
+    ],
+  )
+}
+
 function compraPayload(doc: ComprobanteCompra): Record<string, unknown> {
   return {
     id: doc.id,
@@ -857,6 +892,7 @@ export class LocalRepository {
       'comprobante_item',
       'comprobante_item_pesada',
       'movimiento_anticipo',
+      'movimiento_prestamo',
       'ajuste_inventario',
       'parametro',
       'outbox',
@@ -1363,6 +1399,7 @@ export class LocalRepository {
     motivo: string,
     anuladoEn: string,
     movimientoReverso?: MovimientoAnticipo,
+    movimientosPrestamoReverso?: MovimientoPrestamo[],
   ): Promise<void> {
     await this.driver.transaction(async () => {
       const changed = await this.driver.execute(
@@ -1372,6 +1409,9 @@ export class LocalRepository {
       if (changed === 0) throw new Error(`Comprobante no encontrado: ${id}`)
       if (movimientoReverso) {
         await insertMovimiento(this.driver, movimientoReverso, id)
+      }
+      for (const reverso of movimientosPrestamoReverso ?? []) {
+        await insertMovimientoPrestamo(this.driver, reverso, id)
       }
       await enqueueOperation(this.driver, {
         entidad: 'comprobante',
@@ -1457,6 +1497,90 @@ export class LocalRepository {
       await this.driver.execute('DELETE FROM movimiento_anticipo WHERE id = ?', [id])
       await enqueueOperation(this.driver, {
         entidad: 'movimiento_anticipo',
+        entidad_id: id,
+        operacion: 'delete',
+        payload: { id },
+        creado_en: now,
+      })
+    })
+  }
+
+  async saveMovimientoPrestamo(movimiento: MovimientoPrestamo): Promise<void> {
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      await insertMovimientoPrestamo(this.driver, movimiento)
+      await enqueueOperation(this.driver, {
+        entidad: 'movimiento_prestamo',
+        entidad_id: movimiento.id,
+        operacion: 'upsert',
+        payload: {
+          id: movimiento.id,
+          proveedorId: movimiento.clienteId,
+          tipo: movimiento.tipo,
+          montoCentavos: movimiento.montoCentavos,
+          fecha: movimiento.fecha,
+          ...(movimiento.comprobanteId ? { comprobanteId: movimiento.comprobanteId } : {}),
+          ...(movimiento.nota ? { nota: movimiento.nota } : {}),
+        },
+        creado_en: now,
+      })
+    })
+  }
+
+  private async tipoMovimientoPrestamo(id: string): Promise<string> {
+    const rows = await this.driver.query<Row>(
+      'SELECT tipo FROM movimiento_prestamo WHERE id = ?',
+      [id],
+    )
+    if (rows.length === 0) {
+      throw new Error(`Movimiento de préstamo no encontrado: ${id}`)
+    }
+    return String(rows[0].tipo)
+  }
+
+  /** Edita un préstamo cargado a mano (los abonos de una factura no se tocan). */
+  async actualizarMovimientoPrestamo(movimiento: MovimientoPrestamo): Promise<void> {
+    const tipo = await this.tipoMovimientoPrestamo(movimiento.id)
+    if (tipo !== 'prestamo') {
+      throw new Error('Solo se puede editar un préstamo cargado a mano')
+    }
+    if (movimiento.montoCentavos <= 0) {
+      throw new Error('El monto del préstamo debe ser mayor que cero')
+    }
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      await this.driver.execute(
+        'UPDATE movimiento_prestamo SET fecha = ?, monto_centavos = ?, nota = ? WHERE id = ?',
+        [movimiento.fecha, movimiento.montoCentavos, movimiento.nota ?? null, movimiento.id],
+      )
+      await enqueueOperation(this.driver, {
+        entidad: 'movimiento_prestamo',
+        entidad_id: movimiento.id,
+        operacion: 'upsert',
+        payload: {
+          id: movimiento.id,
+          proveedorId: movimiento.clienteId,
+          tipo: 'prestamo',
+          montoCentavos: movimiento.montoCentavos,
+          fecha: movimiento.fecha,
+          ...(movimiento.nota ? { nota: movimiento.nota } : {}),
+        },
+        creado_en: now,
+      })
+    })
+  }
+
+  /** Borra un préstamo cargado a mano; la deuda se recalcula sin él. */
+  async borrarMovimientoPrestamo(id: string): Promise<void> {
+    const tipo = await this.tipoMovimientoPrestamo(id)
+    if (tipo !== 'prestamo') {
+      throw new Error('Solo se puede borrar un préstamo cargado a mano')
+    }
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      await this.driver.execute('DELETE FROM movimiento_prestamo WHERE id = ?', [id])
+      await enqueueOperation(this.driver, {
+        entidad: 'movimiento_prestamo',
         entidad_id: id,
         operacion: 'delete',
         payload: { id },
@@ -1672,6 +1796,30 @@ export class LocalRepository {
       }
     })
 
+    const prestamoRows = await this.driver.query<Row>(
+      'SELECT * FROM movimiento_prestamo ORDER BY rowid',
+    )
+    const prestamos: MovimientoPrestamo[] = prestamoRows.map((row) => {
+      const tipo = String(row.tipo) as MovimientoPrestamo['tipo']
+      const comprobanteId = row.comprobante_id
+      const facturaNumero =
+        comprobanteId !== null && comprobanteId !== undefined
+          ? idToNumero.get(String(comprobanteId))
+          : undefined
+      return {
+        id: String(row.id),
+        clienteId: String(row.proveedor_id),
+        fecha: String(row.fecha),
+        tipo,
+        montoCentavos: Number(row.monto_centavos),
+        ...(comprobanteId !== null && comprobanteId !== undefined
+          ? { comprobanteId: String(comprobanteId) }
+          : {}),
+        ...(facturaNumero !== undefined ? { facturaNumero } : {}),
+        ...(row.nota !== null && row.nota !== undefined ? { nota: String(row.nota) } : {}),
+      }
+    })
+
     const ajusteRows = await this.driver.query<Row>(
       'SELECT * FROM ajuste_inventario ORDER BY rowid',
     )
@@ -1690,6 +1838,7 @@ export class LocalRepository {
       precios,
       comprobantes,
       anticipos,
+      prestamos,
       ajustes,
       nextCompraNumero: numbering.compraEmpresa,
       nextCompraSucursalNumero: numbering.compraSucursal,

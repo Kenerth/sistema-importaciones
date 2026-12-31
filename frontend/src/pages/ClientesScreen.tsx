@@ -5,13 +5,23 @@ import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
 import {
+  abonadoAPrestamoDeFactura,
+  abonoPrestamoAplicable,
   esAnticipoEditable,
+  esPrestamoEditable,
   materialPorId,
   movimientosAnticipoDe,
+  movimientosPrestamoDe,
+  numeroDocumento,
   precioEfectivo,
   saldoAnticipo,
+  saldoPrestamo,
 } from '@sistema/shared'
-import type { MovimientoAnticipo } from '@sistema/shared'
+import type {
+  ComprobanteCompra,
+  MovimientoAnticipo,
+  MovimientoPrestamo,
+} from '@sistema/shared'
 import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '@sistema/shared'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
 
@@ -37,6 +47,14 @@ export function ClientesScreen({
   const [notaAnticipo, setNotaAnticipo] = useState('')
   const [anticipoEditando, setAnticipoEditando] = useState<MovimientoAnticipo | null>(null)
   const [anticipoABorrar, setAnticipoABorrar] = useState<MovimientoAnticipo | null>(null)
+  const [modalPrestamo, setModalPrestamo] = useState(false)
+  const [textoPrestamo, setTextoPrestamo] = useState('')
+  const [notaPrestamo, setNotaPrestamo] = useState('')
+  const [prestamoEditando, setPrestamoEditando] = useState<MovimientoPrestamo | null>(null)
+  const [prestamoABorrar, setPrestamoABorrar] = useState<MovimientoPrestamo | null>(null)
+  const [facturaAbonando, setFacturaAbonando] = useState<ComprobanteCompra | null>(null)
+  const [textoAbono, setTextoAbono] = useState('')
+  const [notaAbono, setNotaAbono] = useState('')
 
   const clientes = proveedores.filter((p) => !p.esSucursal)
   const proveedor = clientes.find((p) => p.id === seleccionado) ?? clientes[0]
@@ -48,6 +66,22 @@ export function ClientesScreen({
   const movimientosAnticipo = movimientosAnticipoDe(store.state.anticipos, proveedor.id)
   const montoAnticipo = parsearPrecio(textoAnticipo)
   const puedeAnticipo = montoAnticipo > 0
+  const deudaPrestamo = saldoPrestamo(store.state.prestamos, proveedor.id)
+  const movimientosPrestamo = movimientosPrestamoDe(store.state.prestamos, proveedor.id)
+  const montoPrestamo = parsearPrecio(textoPrestamo)
+  const puedePrestamo = montoPrestamo > 0
+  const facturasCliente = store.state.comprobantes
+    .filter((c): c is ComprobanteCompra => c.tipo === 'compra' && c.proveedorId === proveedor.id)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+  const maximoAbono = facturaAbonando
+    ? abonoPrestamoAplicable(
+        facturaAbonando,
+        abonadoAPrestamoDeFactura(store.state.prestamos, facturaAbonando.id),
+        deudaPrestamo,
+      )
+    : 0
+  const montoAbono = parsearPrecio(textoAbono)
+  const puedeAbonar = montoAbono > 0 && montoAbono <= maximoAbono
 
   function abrirAnticipo() {
     setAnticipoEditando(null)
@@ -99,6 +133,71 @@ export function ClientesScreen({
       `Anticipo de ${monto(anticipoABorrar.montoCentavos)} borrado. Nuevo saldo de ${proveedor.nombre}: ${monto(saldoCliente - anticipoABorrar.montoCentavos)}.`,
     )
     setAnticipoABorrar(null)
+  }
+
+  function abrirPrestamo() {
+    setPrestamoEditando(null)
+    setTextoPrestamo('')
+    setNotaPrestamo('')
+    setModalPrestamo(true)
+  }
+
+  function abrirEdicionPrestamo(movimiento: MovimientoPrestamo) {
+    setPrestamoEditando(movimiento)
+    setTextoPrestamo(precioATexto(movimiento.montoCentavos))
+    setNotaPrestamo(movimiento.nota ?? '')
+    setModalPrestamo(true)
+  }
+
+  function cerrarModalPrestamo() {
+    setModalPrestamo(false)
+    setPrestamoEditando(null)
+  }
+
+  function confirmarPrestamo() {
+    if (montoPrestamo <= 0) return
+    if (prestamoEditando) {
+      store.editarPrestamo(prestamoEditando.id, montoPrestamo, notaPrestamo)
+      const nuevaDeuda = deudaPrestamo - prestamoEditando.montoCentavos + montoPrestamo
+      store.notify(
+        `Préstamo actualizado. Nueva deuda de ${proveedor.nombre}: ${monto(nuevaDeuda)}.`,
+      )
+    } else {
+      store.darPrestamo(proveedor.id, montoPrestamo, notaPrestamo)
+      store.notify(
+        `Préstamo de ${monto(montoPrestamo)} a ${proveedor.nombre}. Nueva deuda: ${monto(deudaPrestamo + montoPrestamo)}.`,
+      )
+    }
+    cerrarModalPrestamo()
+  }
+
+  function confirmarBorrarPrestamo() {
+    if (!prestamoABorrar) return
+    store.borrarPrestamo(prestamoABorrar.id)
+    store.notify(
+      `Préstamo de ${monto(prestamoABorrar.montoCentavos)} borrado. Nueva deuda de ${proveedor.nombre}: ${monto(deudaPrestamo - prestamoABorrar.montoCentavos)}.`,
+    )
+    setPrestamoABorrar(null)
+  }
+
+  function abrirAbono(factura: ComprobanteCompra) {
+    const maximo = abonoPrestamoAplicable(
+      factura,
+      abonadoAPrestamoDeFactura(store.state.prestamos, factura.id),
+      deudaPrestamo,
+    )
+    setFacturaAbonando(factura)
+    setTextoAbono(precioATexto(maximo))
+    setNotaAbono('')
+  }
+
+  function confirmarAbono() {
+    if (!facturaAbonando || !puedeAbonar) return
+    store.abonarPrestamoDesdeFactura(facturaAbonando.id, montoAbono, notaAbono)
+    store.notify(
+      `Abonado ${monto(montoAbono)} a préstamo desde la factura ${String(facturaAbonando.numero).padStart(5, '0')}. Nueva deuda de ${proveedor.nombre}: ${monto(deudaPrestamo - montoAbono)}.`,
+    )
+    setFacturaAbonando(null)
   }
 
   function abrirCambio(materialId: string) {
@@ -272,6 +371,111 @@ export function ClientesScreen({
             </table>
           )}
 
+          <section className={cx(commonStyles.anticipoCaja)} aria-label="Préstamo del cliente">
+            <div className={cx(commonStyles.anticipoCajaInfo)}>
+              <span className={cx(commonStyles.etiqueta)}>Préstamo</span>
+              <strong className={cx(commonStyles.anticipoSaldo)}>{monto(deudaPrestamo)}</strong>
+              <span className={cx(commonStyles.ayuda)}>
+                {deudaPrestamo > 0 ? 'pendiente de pago' : 'sin préstamo pendiente'}
+              </span>
+            </div>
+            <Button variant="primario" onClick={abrirPrestamo}>
+              <Icon name="mas" size={20} /> Dar préstamo
+            </Button>
+          </section>
+
+          {movimientosPrestamo.length > 0 && (
+            <table className={cx(commonStyles.tablaGenerica)}>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Movimiento</th>
+                  <th className={cx(commonStyles.der)}>Monto</th>
+                  <th className={cx(commonStyles.der)}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movimientosPrestamo.map((mv) => (
+                  <tr key={mv.id}>
+                    <td>{fechaHora(mv.fecha)}</td>
+                    <td>
+                      {mv.tipo === 'prestamo'
+                        ? 'Préstamo entregado'
+                        : mv.tipo === 'reverso'
+                          ? `Devuelto por anulación de la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`
+                          : `Abonado desde la factura ${String(mv.facturaNumero ?? '').padStart(5, '0')}`}
+                      {mv.nota ? ` · ${mv.nota}` : ''}
+                    </td>
+                    <td
+                      className={cx(
+                        commonStyles.der,
+                        mv.tipo !== 'abono' && commonStyles.montoPositivo,
+                      )}
+                    >
+                      {mv.tipo === 'abono' ? '−' : '+'}
+                      {monto(mv.montoCentavos)}
+                    </td>
+                    <td className={cx(commonStyles.der)}>
+                      {esPrestamoEditable(mv) && (
+                        <>
+                          <Button size="sm" onClick={() => abrirEdicionPrestamo(mv)}>
+                            Editar
+                          </Button>{' '}
+                          <Button size="sm" onClick={() => setPrestamoABorrar(mv)}>
+                            Borrar
+                          </Button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {facturasCliente.length > 0 && (
+            <div className={cx(commonStyles.tablaScroll)}>
+              <table className={cx(commonStyles.tablaGenerica)} aria-label="Facturas del cliente">
+                <thead>
+                  <tr>
+                    <th>Factura</th>
+                    <th>Fecha</th>
+                    <th className={cx(commonStyles.der)}>Total</th>
+                    <th className={cx(commonStyles.der)}>Abonado a préstamo</th>
+                    <th className={cx(commonStyles.der)}>Abonar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {facturasCliente.map((f) => {
+                    const abonado = abonadoAPrestamoDeFactura(store.state.prestamos, f.id)
+                    const maximo =
+                      f.estado === 'vigente'
+                        ? abonoPrestamoAplicable(f, abonado, deudaPrestamo)
+                        : 0
+                    return (
+                      <tr key={f.id}>
+                        <td className={cx(commonStyles.numDoc)}>
+                          {numeroDocumento('compra', f.numero)}
+                          {f.estado === 'anulada' ? ' · anulada' : ''}
+                        </td>
+                        <td>{fechaHora(f.fecha)}</td>
+                        <td className={cx(commonStyles.der)}>{monto(f.totalCentavos)}</td>
+                        <td className={cx(commonStyles.der)}>
+                          {abonado > 0 ? monto(abonado) : '—'}
+                        </td>
+                        <td className={cx(commonStyles.der)}>
+                          <Button size="sm" disabled={maximo <= 0} onClick={() => abrirAbono(f)}>
+                            Abonar a préstamo
+                          </Button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <div className={cx(commonStyles.tablaScroll)}>
             <table className={cx(commonStyles.tablaGenerica)}>
               <thead>
@@ -427,6 +631,124 @@ export function ClientesScreen({
             {proveedor.nombre} queda en{' '}
             <strong>{monto(saldoCliente - anticipoABorrar.montoCentavos)}</strong>.
           </p>
+        </Modal>
+      )}
+
+      {modalPrestamo && (
+        <Modal
+          title={prestamoEditando ? 'Editar préstamo' : `Dar préstamo a ${proveedor.nombre}`}
+          onClose={cerrarModalPrestamo}
+          footer={
+            <>
+              <Button onClick={cerrarModalPrestamo}>Cancelar</Button>
+              <Button variant="primario" disabled={!puedePrestamo} onClick={confirmarPrestamo}>
+                {prestamoEditando ? 'Guardar cambios' : 'Dar préstamo'}
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Deuda por préstamo actual: <strong>{monto(deudaPrestamo)}</strong>
+          </p>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="monto-prestamo">Monto que se presta (C$)</label>
+            <input
+              id="monto-prestamo"
+              className={cx(uiStyles.campo)}
+              autoFocus
+              inputMode="decimal"
+              placeholder="0.00"
+              value={textoPrestamo}
+              onChange={(e) => setTextoPrestamo(limpiarTextoPrecio(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && puedePrestamo) confirmarPrestamo()
+              }}
+            />
+          </div>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="nota-prestamo">Nota (opcional)</label>
+            <input
+              id="nota-prestamo"
+              className={cx(uiStyles.campo)}
+              value={notaPrestamo}
+              placeholder="Ej.: préstamo para herramienta"
+              onChange={(e) => setNotaPrestamo(e.target.value)}
+            />
+          </div>
+          <p className={cx(commonStyles.ayuda)}>
+            Es dinero que la empresa le presta al cliente; queda como deuda suya. Se abona desde sus
+            facturas con «Abonar a préstamo».
+          </p>
+        </Modal>
+      )}
+
+      {prestamoABorrar && (
+        <Modal
+          title="Borrar préstamo"
+          onClose={() => setPrestamoABorrar(null)}
+          footer={
+            <>
+              <Button onClick={() => setPrestamoABorrar(null)}>Cancelar</Button>
+              <Button variant="primario" onClick={confirmarBorrarPrestamo}>
+                Borrar préstamo
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Se borrará el préstamo de <strong>{monto(prestamoABorrar.montoCentavos)}</strong> del{' '}
+            {fechaHora(prestamoABorrar.fecha)}
+            {prestamoABorrar.nota ? ` (${prestamoABorrar.nota})` : ''}. La deuda de{' '}
+            {proveedor.nombre} queda en{' '}
+            <strong>{monto(deudaPrestamo - prestamoABorrar.montoCentavos)}</strong>.
+          </p>
+        </Modal>
+      )}
+
+      {facturaAbonando && (
+        <Modal
+          title={`Abonar a préstamo desde la factura ${String(facturaAbonando.numero).padStart(5, '0')}`}
+          onClose={() => setFacturaAbonando(null)}
+          footer={
+            <>
+              <Button onClick={() => setFacturaAbonando(null)}>Cancelar</Button>
+              <Button variant="primario" disabled={!puedeAbonar} onClick={confirmarAbono}>
+                Abonar a préstamo
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Deuda actual: <strong>{monto(deudaPrestamo)}</strong> · Se puede abonar como máximo{' '}
+            <strong>{monto(maximoAbono)}</strong> (efectivo pendiente de esta factura).
+          </p>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="monto-abono">Monto a abonar (C$)</label>
+            <input
+              id="monto-abono"
+              className={cx(uiStyles.campo)}
+              autoFocus
+              inputMode="decimal"
+              placeholder="0.00"
+              value={textoAbono}
+              onChange={(e) => setTextoAbono(limpiarTextoPrecio(e.target.value))}
+            />
+          </div>
+          <div className={cx(uiStyles.formFila)}>
+            <label htmlFor="nota-abono">Nota (opcional)</label>
+            <input
+              id="nota-abono"
+              className={cx(uiStyles.campo)}
+              value={notaAbono}
+              placeholder="Ej.: se descontó de la factura"
+              onChange={(e) => setNotaAbono(e.target.value)}
+            />
+          </div>
+          {montoAbono > maximoAbono && (
+            <p className={cx(commonStyles.ayuda)}>
+              El monto no puede pasar de {monto(maximoAbono)}.
+            </p>
+          )}
         </Modal>
       )}
 
