@@ -56,3 +56,30 @@
   font-weight: 650;
 }
 
+.pie-venta {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 16px 18px;
+}
+
+.exito-venta {
+  display: grid;
+  gap: 16px;
+  padding: 18px 24px 24px;
+  margin-top: 20px;
+}
+
+.exito-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.exito-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+

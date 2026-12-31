@@ -7,6 +7,12 @@ import {
   cantidadConUnidad,
   codigoDocumento,
   deGramos,
+  abonadoAPrestamoDeFactura,
+  abonoPrestamoAplicable,
+  esAnticipoEditable,
+  esPrestamoEditable,
+  movimientosPrestamoDe,
+  saldoPrestamo,
   gramosCompradosEnRango,
   invertidoEnRango,
   monto,
@@ -30,6 +36,7 @@ import type {
   Material,
   MovimientoAjuste,
   MovimientoAnticipo,
+  MovimientoPrestamo,
   Pesada,
   Precio,
 } from './types'
@@ -197,6 +204,18 @@ describe('anticipos (R11, R12)', () => {
     expect(saldoAnticipo(conReverso, 'p-rosa')).toBe(200000)
   })
 
+  it('solo las entregas cargadas a mano se pueden editar o borrar', () => {
+    const base = {
+      id: 'a1',
+      clienteId: 'p-rosa',
+      fecha: '2026-12-20T10:00:00.000Z',
+      montoCentavos: 250000,
+    }
+    expect(esAnticipoEditable({ ...base, tipo: 'entrega' })).toBe(true)
+    expect(esAnticipoEditable({ ...base, tipo: 'aplicacion', facturaNumero: 7 })).toBe(false)
+    expect(esAnticipoEditable({ ...base, tipo: 'reverso', facturaNumero: 7 })).toBe(false)
+  })
+
   it('la sucursal queda a favor cuando compró más de lo que se le entregó (R12)', () => {
     const movs: MovimientoAnticipo[] = [
       { id: 's1', clienteId: SUCURSAL_ID, fecha: '2026-12-26T07:00:00.000Z', tipo: 'entrega', montoCentavos: 400000 },
@@ -205,6 +224,62 @@ describe('anticipos (R11, R12)', () => {
       { id: 's4', clienteId: SUCURSAL_ID, fecha: '2026-12-27T11:00:00.000Z', tipo: 'aplicacion', montoCentavos: 256000, facturaNumero: 2 },
     ]
     expect(saldoAnticipo(movs, SUCURSAL_ID)).toBe(-12000)
+  })
+})
+
+describe('préstamos a clientes', () => {
+  const base = {
+    id: 'l1',
+    clienteId: 'p-rosa',
+    fecha: '2026-12-20T10:00:00.000Z',
+    montoCentavos: 100000,
+  }
+  const prestamos: MovimientoPrestamo[] = [
+    { ...base, tipo: 'prestamo' },
+    {
+      id: 'l2',
+      clienteId: 'p-rosa',
+      fecha: '2026-12-21T10:00:00.000Z',
+      tipo: 'abono',
+      montoCentavos: 40000,
+      comprobanteId: 'c-1',
+      facturaNumero: 3,
+    },
+    {
+      id: 'l3',
+      clienteId: 'p-rosa',
+      fecha: '2026-12-22T10:00:00.000Z',
+      tipo: 'reverso',
+      montoCentavos: 15000,
+      comprobanteId: 'c-1',
+      facturaNumero: 3,
+    },
+  ]
+
+  it('deuda = préstamos + reversos − abonos', () => {
+    expect(saldoPrestamo(prestamos, 'p-rosa')).toBe(75000)
+    expect(saldoPrestamo(prestamos, 'p-otro')).toBe(0)
+    expect(movimientosPrestamoDe(prestamos, 'p-rosa').map((m) => m.id)).toEqual(['l3', 'l2', 'l1'])
+  })
+
+  it('solo los préstamos cargados a mano se pueden editar o borrar', () => {
+    expect(esPrestamoEditable(prestamos[0])).toBe(true)
+    expect(esPrestamoEditable(prestamos[1])).toBe(false)
+    expect(esPrestamoEditable(prestamos[2])).toBe(false)
+  })
+
+  it('abonado de una factura = abonos − reversos de esa factura', () => {
+    expect(abonadoAPrestamoDeFactura(prestamos, 'c-1')).toBe(25000)
+    expect(abonadoAPrestamoDeFactura(prestamos, 'c-otro')).toBe(0)
+  })
+
+  it('una factura abona como mucho su efectivo pendiente y la deuda del cliente', () => {
+    const factura = { totalCentavos: 231080, anticipoAplicadoCentavos: 100000 }
+    expect(abonoPrestamoAplicable(factura, 0, 900000)).toBe(131080)
+    expect(abonoPrestamoAplicable(factura, 0, 50000)).toBe(50000)
+    expect(abonoPrestamoAplicable(factura, 31080, 900000)).toBe(100000)
+    expect(abonoPrestamoAplicable(factura, 0, 0)).toBe(0)
+    expect(abonoPrestamoAplicable(factura, 200000, 900000)).toBe(0)
   })
 })
 

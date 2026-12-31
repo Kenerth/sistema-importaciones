@@ -203,6 +203,24 @@ export const DDL_STATEMENTS: readonly string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS movimiento_anticipo_proveedor_fecha_idx
     ON movimiento_anticipo (proveedor_id, fecha)`,
+  `CREATE TABLE IF NOT EXISTS movimiento_prestamo (
+    id TEXT PRIMARY KEY NOT NULL,
+    proveedor_id TEXT NOT NULL REFERENCES proveedor (id),
+    fecha TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    monto_centavos INTEGER NOT NULL,
+    comprobante_id TEXT REFERENCES comprobante (id),
+    nota TEXT,
+    usuario_id TEXT REFERENCES usuario (id),
+    dispositivo_id TEXT REFERENCES dispositivo (id),
+    CONSTRAINT movimiento_prestamo_tipo_valido CHECK (tipo in ('prestamo', 'abono', 'reverso')),
+    CONSTRAINT movimiento_prestamo_monto_positivo CHECK (monto_centavos > 0),
+    CONSTRAINT movimiento_prestamo_abono_con_comprobante CHECK (
+      tipo = 'prestamo' or comprobante_id is not null
+    )
+  )`,
+  `CREATE INDEX IF NOT EXISTS movimiento_prestamo_proveedor_fecha_idx
+    ON movimiento_prestamo (proveedor_id, fecha)`,
   `CREATE TABLE IF NOT EXISTS rango_numeracion (
     id TEXT PRIMARY KEY NOT NULL,
     serie TEXT NOT NULL,

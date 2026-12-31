@@ -4,6 +4,7 @@ import {
   type ComprobanteCompra,
   type ComprobanteVenta,
   type MovimientoAnticipo,
+  type MovimientoPrestamo,
 } from '@sistema/shared'
 import { LocalRepository } from './repository'
 import { NodeSqliteDriver } from './node-driver'
@@ -649,6 +650,254 @@ describe('price history, counters and sync support', () => {
       'movimiento_anticipo',
       'ajuste_inventario',
     ])
+  })
+})
+
+describe('edición y borrado de anticipos cargados a mano', () => {
+  async function conEntrega() {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez' })
+    const id = uuidv7()
+    await repo.saveMovimientoAnticipo({
+      id,
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'entrega',
+      montoCentavos: 250000,
+      nota: 'Adelanto',
+    })
+    return { repo, proveedorId, id }
+  }
+
+  it('edita monto, fecha y nota de una entrega manual y encola el upsert', async () => {
+    const { repo, proveedorId, id } = await conEntrega()
+    await repo.actualizarMovimientoAnticipo({
+      id,
+      clienteId: proveedorId,
+      fecha: '2026-11-16T08:00:00.000Z',
+      tipo: 'entrega',
+      montoCentavos: 300000,
+      nota: 'Corregido',
+    })
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === id)).toMatchObject({
+      montoCentavos: 300000,
+      fecha: '2026-11-16T08:00:00.000Z',
+      nota: 'Corregido',
+    })
+    const ultima = (await repo.listOutbox()).at(-1)
+    expect(ultima).toMatchObject({
+      entidad: 'movimiento_anticipo',
+      entidad_id: id,
+      operacion: 'upsert',
+      payload: { montoCentavos: 300000, fecha: '2026-11-16T08:00:00.000Z' },
+    })
+  })
+
+  it('borra una entrega manual y encola el delete', async () => {
+    const { repo, id } = await conEntrega()
+    await repo.borrarMovimientoAnticipo(id)
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === id)).toBeUndefined()
+    expect((await repo.listOutbox()).at(-1)).toMatchObject({
+      entidad: 'movimiento_anticipo',
+      entidad_id: id,
+      operacion: 'delete',
+    })
+  })
+
+  it('rechaza editar o borrar una aplicación hecha desde una factura', async () => {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez' })
+    const doc = compra({
+      proveedorId,
+      proveedorNombre: 'Rosa Pérez',
+      anticipoAplicadoCentavos: 100000,
+    })
+    const aplicacion: MovimientoAnticipo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'aplicacion',
+      montoCentavos: 100000,
+      facturaNumero: 1,
+    }
+    await repo.saveCompra(doc, {
+      movimientos: [aplicacion],
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+    await expect(
+      repo.actualizarMovimientoAnticipo({ ...aplicacion, montoCentavos: 50000 }),
+    ).rejects.toThrow(/cargado a mano/)
+    await expect(repo.borrarMovimientoAnticipo(aplicacion.id)).rejects.toThrow(/cargado a mano/)
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === aplicacion.id)?.montoCentavos).toBe(100000)
+  })
+})
+
+describe('préstamos de clientes', () => {
+  async function conFactura() {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez' })
+    const doc = compra({
+      proveedorId,
+      proveedorNombre: 'Rosa Pérez',
+      numero: 1,
+    })
+    await repo.saveCompra(doc, {
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+    return { repo, proveedorId, doc }
+  }
+
+  it('guarda el préstamo manual y el abono desde una factura', async () => {
+    const { repo, proveedorId, doc } = await conFactura()
+    const prestamo: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'prestamo',
+      montoCentavos: 300000,
+      nota: 'Préstamo en efectivo',
+    }
+    await repo.saveMovimientoPrestamo(prestamo)
+    const abono: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-16T12:00:00.000Z',
+      tipo: 'abono',
+      montoCentavos: 131080,
+      comprobanteId: doc.id,
+      facturaNumero: 1,
+    }
+    await repo.saveMovimientoPrestamo(abono)
+
+    const state = await repo.loadState()
+    expect(state.prestamos.find((p) => p.id === prestamo.id)).toMatchObject({
+      tipo: 'prestamo',
+      montoCentavos: 300000,
+      nota: 'Préstamo en efectivo',
+    })
+    expect(state.prestamos.find((p) => p.id === abono.id)).toMatchObject({
+      tipo: 'abono',
+      montoCentavos: 131080,
+      comprobanteId: doc.id,
+      facturaNumero: 1,
+    })
+    expect(
+      (await repo.listOutbox())
+        .filter((op) => op.entidad === 'movimiento_prestamo')
+        .map((op) => op.operacion),
+    ).toEqual(['upsert', 'upsert'])
+  })
+
+  it('edita y borra un préstamo manual pero rechaza tocar un abono de factura', async () => {
+    const { repo, proveedorId, doc } = await conFactura()
+    const prestamo: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'prestamo',
+      montoCentavos: 300000,
+    }
+    await repo.saveMovimientoPrestamo(prestamo)
+    const abono: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-16T12:00:00.000Z',
+      tipo: 'abono',
+      montoCentavos: 100000,
+      comprobanteId: doc.id,
+    }
+    await repo.saveMovimientoPrestamo(abono)
+
+    await repo.actualizarMovimientoPrestamo({ ...prestamo, montoCentavos: 250000 })
+    let state = await repo.loadState()
+    expect(state.prestamos.find((p) => p.id === prestamo.id)?.montoCentavos).toBe(250000)
+
+    await expect(
+      repo.actualizarMovimientoPrestamo({ ...abono, montoCentavos: 1 }),
+    ).rejects.toThrow(/cargado a mano/)
+    await expect(repo.borrarMovimientoPrestamo(abono.id)).rejects.toThrow(/cargado a mano/)
+
+    await repo.borrarMovimientoPrestamo(prestamo.id)
+    state = await repo.loadState()
+    expect(state.prestamos.find((p) => p.id === prestamo.id)).toBeUndefined()
+    expect((await repo.listOutbox()).at(-1)).toMatchObject({
+      entidad: 'movimiento_prestamo',
+      operacion: 'delete',
+    })
+  })
+
+  it('anular una factura devuelve lo abonado con un reverso de préstamo', async () => {
+    const { repo, proveedorId, doc } = await conFactura()
+    const abono: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-16T12:00:00.000Z',
+      tipo: 'abono',
+      montoCentavos: 100000,
+      comprobanteId: doc.id,
+      facturaNumero: 1,
+    }
+    await repo.saveMovimientoPrestamo(abono)
+    const reverso: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-17T12:00:00.000Z',
+      tipo: 'reverso',
+      montoCentavos: 100000,
+      comprobanteId: doc.id,
+      facturaNumero: 1,
+    }
+    await repo.anularComprobante(doc.id, 'Error de carga', '2026-11-17T12:00:00.000Z', undefined, [
+      reverso,
+    ])
+    const state = await repo.loadState()
+    expect(state.comprobantes.find((c) => c.id === doc.id)?.estado).toBe('anulada')
+    expect(state.prestamos.find((p) => p.id === reverso.id)).toMatchObject({
+      tipo: 'reverso',
+      montoCentavos: 100000,
+      facturaNumero: 1,
+    })
+  })
+})
+
+describe('edición de clientes', () => {
+  it('corrige nombre, teléfono y notas de un cliente y encola el upsert', async () => {
+    const { repo } = await openSeeded()
+    const id = uuidv7()
+    await repo.createProveedor({ id, nombre: 'Rosa Peres', telefono: '7888-1204' })
+    await repo.updateProveedor({
+      id,
+      nombre: 'Rosa Pérez',
+      telefono: '',
+      notas: 'Paga en efectivo',
+    })
+    const state = await repo.loadState()
+    const cliente = state.proveedores.find((p) => p.id === id)
+    expect(cliente).toMatchObject({ nombre: 'Rosa Pérez', notas: 'Paga en efectivo' })
+    expect(cliente?.telefono).toBeUndefined()
+    const ultima = (await repo.listOutbox()).at(-1)
+    expect(ultima).toMatchObject({
+      entidad: 'proveedor',
+      entidad_id: id,
+      operacion: 'upsert',
+      payload: { nombre: 'Rosa Pérez' },
+    })
+  })
+
+  it('rechaza un nombre vacío y un cliente inexistente', async () => {
+    const { repo } = await openSeeded()
+    const id = uuidv7()
+    await repo.createProveedor({ id, nombre: 'Rosa Pérez' })
+    await expect(repo.updateProveedor({ id, nombre: '   ' })).rejects.toThrow(/nombre/)
+    await expect(repo.updateProveedor({ id: uuidv7(), nombre: 'Otra' })).rejects.toThrow(
+      /no encontrado/,
+    )
   })
 })
 

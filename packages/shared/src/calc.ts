@@ -1,9 +1,11 @@
 import type {
   Comprobante,
+  ComprobanteCompra,
   CompraItem,
   Material,
   MovimientoAjuste,
   MovimientoAnticipo,
+  MovimientoPrestamo,
   Pesada,
   Precio,
   Unidad,
@@ -86,6 +88,61 @@ export function movimientosAnticipoDe(
   return anticipos
     .filter((a) => a.clienteId === clienteId)
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
+}
+
+/** Solo los movimientos cargados a mano (entregas) se pueden editar o borrar;
+ *  lo aplicado en una factura se corrige anulando la factura. */
+export function esAnticipoEditable(movimiento: MovimientoAnticipo): boolean {
+  return movimiento.tipo === 'entrega'
+}
+
+/** Deuda del cliente por préstamo: préstamos entregados + reversos (anulaciones) − abonos. */
+export function saldoPrestamo(prestamos: MovimientoPrestamo[], clienteId: string): number {
+  let saldo = 0
+  for (const p of prestamos) {
+    if (p.clienteId !== clienteId) continue
+    saldo += p.tipo === 'abono' ? -p.montoCentavos : p.montoCentavos
+  }
+  return saldo
+}
+
+export function movimientosPrestamoDe(
+  prestamos: MovimientoPrestamo[],
+  clienteId: string,
+): MovimientoPrestamo[] {
+  return prestamos
+    .filter((p) => p.clienteId === clienteId)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+}
+
+/** Solo los préstamos cargados a mano se pueden editar o borrar; los abonos de una factura
+ *  se corrigen anulando la factura. */
+export function esPrestamoEditable(movimiento: MovimientoPrestamo): boolean {
+  return movimiento.tipo === 'prestamo'
+}
+
+/** Lo abonado a préstamo desde una factura: sus abonos menos los reversos. */
+export function abonadoAPrestamoDeFactura(
+  prestamos: MovimientoPrestamo[],
+  comprobanteId: string,
+): number {
+  let total = 0
+  for (const p of prestamos) {
+    if (p.comprobanteId !== comprobanteId) continue
+    if (p.tipo === 'abono') total += p.montoCentavos
+    else if (p.tipo === 'reverso') total -= p.montoCentavos
+  }
+  return total
+}
+
+/** Lo que una factura puede abonar a préstamo: su efectivo pendiente, sin pasar la deuda. */
+export function abonoPrestamoAplicable(
+  factura: Pick<ComprobanteCompra, 'totalCentavos' | 'anticipoAplicadoCentavos'>,
+  abonado: number,
+  deuda: number,
+): number {
+  const efectivo = factura.totalCentavos - (factura.anticipoAplicadoCentavos ?? 0) - abonado
+  return Math.max(0, Math.min(efectivo, deuda))
 }
 
 export function nombreMaterial(materiales: Material[], id: string): string {

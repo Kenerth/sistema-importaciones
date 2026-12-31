@@ -473,3 +473,25 @@ Capturas nuevas: `specs/assets/capturas/20` a `27`.
   (migración idempotente) y la API tiene su migración Drizzle; los comprobantes viejos no
   cambian.
 - Publicado como versión **1.4.0**.
+
+### 2026-12-31 — anticipos editables, préstamos de clientes, venta multi-artículo y exportaciones (1.5.0)
+
+- **Anticipos**: las entregas cargadas a mano se pueden **editar** (monto y nota) y **borrar**;
+  borrar elimina el movimiento y el saldo se recalcula. Las aplicaciones hechas desde una
+  factura no se editan ni borran: se corrigen anulando la factura.
+- **Préstamo de clientes** (aparte del anticipo): es dinero que **la empresa le presta al
+  cliente**; cada préstamo suma deuda. Cada factura del cliente tiene **Abonar a préstamo**, que
+  baja la deuda como mucho hasta el efectivo pendiente de esa factura (`total − anticipo
+  aplicado − ya abonado`) y la deuda actual. Anular la factura devuelve lo abonado con un
+  movimiento `reverso`. Los préstamos cargados a mano se editan o borran igual que el anticipo;
+  los abonos de factura no.
+- **Editar cliente**: nombre, teléfono y notas de un cliente se pueden corregir; sus precios y
+  facturas emitidas no cambian.
+- **Ventas**: se cargan varios artículos en un borrador y se emite una sola factura de venta;
+  al emitir se puede imprimir (ticket térmico) o descargar PDF/Excel para enviarla.
+- **Ficha de cliente en PDF/Excel**: con tildes se elige qué incluir — solo precios, precios y
+  anticipos, o todo (precios, anticipos y préstamos) — y se descarga del cliente seleccionado.
+- **Barra lateral**: el botón de CrisMetal queda arriba de Respaldo local e Impresora.
+- La app sigue **local**: `movimiento_prestamo` y los cambios de esquema se aplican en SQLite;
+  el espejo en la API queda pendiente hasta habilitar la sincronización remota.
+- Versión **1.5.0**.

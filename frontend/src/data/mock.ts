@@ -3,6 +3,7 @@ import type {
   Material,
   MovimientoAjuste,
   MovimientoAnticipo,
+  MovimientoPrestamo,
   Precio,
   Proveedor,
 } from '@sistema/shared'
@@ -16,6 +17,7 @@ export type {
   Material,
   MovimientoAjuste,
   MovimientoAnticipo,
+  MovimientoPrestamo,
   Pesada,
   Precio,
   Proveedor,
@@ -29,6 +31,7 @@ export interface AppState {
   precios: Precio[]
   comprobantes: Comprobante[]
   anticipos: MovimientoAnticipo[]
+  prestamos: MovimientoPrestamo[]
   ajustes: MovimientoAjuste[]
   nextCompraNumero: number
   nextCompraSucursalNumero: number
@@ -164,6 +167,7 @@ export function crearEstadoInicial(): AppState {
     precios: semilla.precios,
     comprobantes: [],
     anticipos: [],
+    prestamos: [],
     ajustes: [],
     nextCompraNumero: semilla.numeracion.compraEmpresa,
     nextCompraSucursalNumero: semilla.numeracion.compraSucursal,

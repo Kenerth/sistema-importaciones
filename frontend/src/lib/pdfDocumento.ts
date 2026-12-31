@@ -10,12 +10,13 @@ import {
   type OpcionesDescarga,
 } from './descargas'
 
-type PdfMake = typeof import('pdfmake/build/pdfmake')['default']
+export type PdfMake = typeof import('pdfmake/build/pdfmake')['default']
 
 let pdfMakePromise: Promise<PdfMake> | null = null
 let fontsLoaded = false
 
-async function cargarPdfMake(): Promise<PdfMake> {
+/** Carga pdfmake y su sistema de fuentes una sola vez por sesión. */
+export async function cargarPdfMake(): Promise<PdfMake> {
   if (!pdfMakePromise) {
     pdfMakePromise = import('pdfmake/build/pdfmake').then(
       async ({ default: pdfMake }) => {
@@ -29,6 +30,38 @@ async function cargarPdfMake(): Promise<PdfMake> {
     )
   }
   return pdfMakePromise
+}
+
+/** Encabezado con el logo y los datos de la empresa; `derecha` apila los datos del documento. */
+export function encabezadoEmpresa(
+  derecha: Array<Record<string, unknown>>,
+): Record<string, unknown> {
+  return {
+    columns: [
+      {
+        width: '*',
+        columns: [
+          { width: 56, image: logoEmpresa, fit: [56, 56] },
+          {
+            width: '*',
+            stack: [
+              { text: EMPRESA.nombre, bold: true, fontSize: 12 },
+              { text: EMPRESA.linea, fontSize: 8.5 },
+              { text: EMPRESA.direccion, fontSize: 8 },
+              { text: `Cel.: ${EMPRESA.telefonos}`, fontSize: 8 },
+            ],
+          },
+        ],
+        columnGap: 10,
+      },
+      {
+        width: 'auto',
+        alignment: 'right',
+        stack: derecha,
+      },
+    ],
+    columnGap: 16,
+  }
 }
 
 export function construirDocDefinition(
@@ -61,41 +94,16 @@ export function construirDocDefinition(
   ]
 
   const contenido: Array<Record<string, unknown>> = [
-    {
-      columns: [
-        {
-          width: '*',
-          columns: [
-            { width: 56, image: logoEmpresa, fit: [56, 56] },
-            {
-              width: '*',
-              stack: [
-                { text: EMPRESA.nombre, bold: true, fontSize: 12 },
-                { text: EMPRESA.linea, fontSize: 8.5 },
-                { text: EMPRESA.direccion, fontSize: 8 },
-                { text: `Cel.: ${EMPRESA.telefonos}`, fontSize: 8 },
-              ],
-            },
-          ],
-          columnGap: 10,
-        },
-        {
-          width: 'auto',
-          alignment: 'right',
-          stack: [
-            { text: EMPRESA.tituloDocumento, bold: true, fontSize: 9 },
-            {
-              text: numeroComprobanteVisible(comprobante, opciones.numeroTexto),
-              bold: true,
-              fontSize: 14,
-              margin: [0, 2, 0, 2],
-            },
-            { text: fechaHora(comprobante.fecha), fontSize: 9 },
-          ],
-        },
-      ],
-      columnGap: 16,
-    },
+    encabezadoEmpresa([
+      { text: EMPRESA.tituloDocumento, bold: true, fontSize: 9 },
+      {
+        text: numeroComprobanteVisible(comprobante, opciones.numeroTexto),
+        bold: true,
+        fontSize: 14,
+        margin: [0, 2, 0, 2],
+      },
+      { text: fechaHora(comprobante.fecha), fontSize: 9 },
+    ]),
   ]
 
   if (comprobante.estado === 'anulada') {

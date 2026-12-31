@@ -60,6 +60,20 @@ export interface MovimientoAnticipo {
   nota?: string
 }
 
+/** Movimiento de préstamo de un cliente: la empresa le presta dinero y él lo abona.
+ *  `prestamo` suma deuda; `abono` la baja; `reverso` devuelve lo abonado al anular la factura. */
+export interface MovimientoPrestamo {
+  id: string
+  clienteId: string
+  fecha: string
+  tipo: 'prestamo' | 'abono' | 'reverso'
+  montoCentavos: number
+  /** Factura desde la que se abonó (solo abono y reverso). */
+  comprobanteId?: string
+  facturaNumero?: number
+  nota?: string
+}
+
 /** Movimiento de inventario que no sale de un comprobante (inventario inicial). */
 export interface MovimientoAjuste {
   id: string

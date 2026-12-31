@@ -8,6 +8,7 @@ import type {
   Material,
   MovimientoAjuste,
   MovimientoAnticipo,
+  MovimientoPrestamo,
   Proveedor,
   Unidad,
   VentaItem,
@@ -36,10 +37,13 @@ import {
 import { SyncStatusContext, type SyncStatusApi } from './syncStatus'
 import bannerStyles from './SyncBanner.module.css'
 import {
+  abonadoAPrestamoDeFactura,
+  abonoPrestamoAplicable,
   aGramos,
   cantidadDeCompraItem,
   materialPorId,
   saldoAnticipo,
+  saldoPrestamo,
   totalCentavos,
 } from '@sistema/shared'
 
@@ -67,7 +71,17 @@ export interface StoreApi {
     cambios: Array<{ materialId: string; precioCentavos: number }>,
   ) => void
   crearProveedor: (nombre: string) => Proveedor
+  editarProveedor: (
+    id: string,
+    datos: { nombre: string; telefono?: string; notas?: string },
+  ) => void
   entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
+  editarAnticipo: (id: string, montoCentavos: number, nota?: string) => void
+  borrarAnticipo: (id: string) => void
+  darPrestamo: (clienteId: string, montoCentavos: number, nota?: string) => void
+  editarPrestamo: (id: string, montoCentavos: number, nota?: string) => void
+  borrarPrestamo: (id: string) => void
+  abonarPrestamoDesdeFactura: (comprobanteId: string, montoCentavos: number, nota?: string) => void
   agregarMaterial: (nombre: string, unidad: Unidad, precioGeneralCentavos: number) => Material
   registrarInventarioInicial: (materialId: string, cantidad: number, nota?: string) => void
   leerParametro: (clave: string) => Promise<string | null>
@@ -380,6 +394,20 @@ export function StoreProvider({
             },
           ]
         : []
+    // Anular también devuelve lo que la factura había abonado a un préstamo.
+    const abonosPrestamo =
+      objetivo && objetivo.tipo === 'compra' && objetivo.estado === 'vigente'
+        ? state.prestamos.filter((p) => p.tipo === 'abono' && p.comprobanteId === objetivo.id)
+        : []
+    const reversosPrestamo: MovimientoPrestamo[] = abonosPrestamo.map((a) => ({
+      id: uuidv7(),
+      clienteId: a.clienteId,
+      fecha: anuladoEn,
+      tipo: 'reverso',
+      montoCentavos: a.montoCentavos,
+      ...(a.comprobanteId ? { comprobanteId: a.comprobanteId } : {}),
+      ...(a.facturaNumero !== undefined ? { facturaNumero: a.facturaNumero } : {}),
+    }))
     setState((prev) => ({
       ...prev,
       comprobantes: prev.comprobantes.map((c) => {
@@ -391,9 +419,13 @@ export function StoreProvider({
         return { ...c, estado, motivoAnulacion: motivo, anuladoEn }
       }),
       anticipos: reverso.length > 0 ? [...prev.anticipos, ...reverso] : prev.anticipos,
+      prestamos:
+        reversosPrestamo.length > 0 ? [...prev.prestamos, ...reversosPrestamo] : prev.prestamos,
     }))
     if (objetivo) {
-      enqueueWrite((repo) => repo.anularComprobante(id, motivo, anuladoEn, reverso[0]))
+      enqueueWrite((repo) =>
+        repo.anularComprobante(id, motivo, anuladoEn, reverso[0], reversosPrestamo),
+      )
     }
   }
 
@@ -450,6 +482,30 @@ export function StoreProvider({
     return proveedor
   }
 
+  function editarProveedor(
+    id: string,
+    datos: { nombre: string; telefono?: string; notas?: string },
+  ) {
+    const actual = state.proveedores.find((p) => p.id === id)
+    const nombre = datos.nombre.trim()
+    if (!actual || nombre === '') return
+    const telefono = datos.telefono?.trim() ?? ''
+    const notas = datos.notas?.trim() ?? ''
+    const actualizado: Proveedor = {
+      id: actual.id,
+      nombre,
+      ...(actual.esGeneral ? { esGeneral: true } : {}),
+      ...(actual.esSucursal ? { esSucursal: true } : {}),
+      ...(telefono !== '' ? { telefono } : {}),
+      ...(notas !== '' ? { notas } : {}),
+    }
+    setState((prev) => ({
+      ...prev,
+      proveedores: prev.proveedores.map((p) => (p.id === id ? actualizado : p)),
+    }))
+    enqueueWrite((repo) => repo.updateProveedor(actualizado))
+  }
+
   function entregarAnticipo(clienteId: string, montoCentavos: number, nota?: string) {
     if (montoCentavos <= 0) return
     const movimiento: MovimientoAnticipo = {
@@ -462,6 +518,104 @@ export function StoreProvider({
     }
     setState((prev) => ({ ...prev, anticipos: [...prev.anticipos, movimiento] }))
     enqueueWrite((repo) => repo.saveMovimientoAnticipo(movimiento))
+  }
+
+  function editarAnticipo(id: string, montoCentavos: number, nota?: string) {
+    if (montoCentavos <= 0) return
+    const actual = state.anticipos.find((a) => a.id === id)
+    if (!actual || actual.tipo !== 'entrega') return
+    const limpia = nota?.trim() ?? ''
+    const actualizado: MovimientoAnticipo = {
+      id: actual.id,
+      clienteId: actual.clienteId,
+      fecha: actual.fecha,
+      tipo: 'entrega',
+      montoCentavos,
+      ...(limpia !== '' ? { nota: limpia } : {}),
+    }
+    setState((prev) => ({
+      ...prev,
+      anticipos: prev.anticipos.map((a) => (a.id === id ? actualizado : a)),
+    }))
+    enqueueWrite((repo) => repo.actualizarMovimientoAnticipo(actualizado))
+  }
+
+  function borrarAnticipo(id: string) {
+    const actual = state.anticipos.find((a) => a.id === id)
+    if (!actual || actual.tipo !== 'entrega') return
+    setState((prev) => ({
+      ...prev,
+      anticipos: prev.anticipos.filter((a) => a.id !== id),
+    }))
+    enqueueWrite((repo) => repo.borrarMovimientoAnticipo(id))
+  }
+
+  function darPrestamo(clienteId: string, montoCentavos: number, nota?: string) {
+    if (montoCentavos <= 0) return
+    const limpia = nota?.trim() ?? ''
+    const movimiento: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId,
+      fecha: new Date().toISOString(),
+      tipo: 'prestamo',
+      montoCentavos,
+      ...(limpia !== '' ? { nota: limpia } : {}),
+    }
+    setState((prev) => ({ ...prev, prestamos: [...prev.prestamos, movimiento] }))
+    enqueueWrite((repo) => repo.saveMovimientoPrestamo(movimiento))
+  }
+
+  function editarPrestamo(id: string, montoCentavos: number, nota?: string) {
+    if (montoCentavos <= 0) return
+    const actual = state.prestamos.find((p) => p.id === id)
+    if (!actual || actual.tipo !== 'prestamo') return
+    const limpia = nota?.trim() ?? ''
+    const actualizado: MovimientoPrestamo = {
+      id: actual.id,
+      clienteId: actual.clienteId,
+      fecha: actual.fecha,
+      tipo: 'prestamo',
+      montoCentavos,
+      ...(limpia !== '' ? { nota: limpia } : {}),
+    }
+    setState((prev) => ({
+      ...prev,
+      prestamos: prev.prestamos.map((p) => (p.id === id ? actualizado : p)),
+    }))
+    enqueueWrite((repo) => repo.actualizarMovimientoPrestamo(actualizado))
+  }
+
+  function borrarPrestamo(id: string) {
+    const actual = state.prestamos.find((p) => p.id === id)
+    if (!actual || actual.tipo !== 'prestamo') return
+    setState((prev) => ({
+      ...prev,
+      prestamos: prev.prestamos.filter((p) => p.id !== id),
+    }))
+    enqueueWrite((repo) => repo.borrarMovimientoPrestamo(id))
+  }
+
+  function abonarPrestamoDesdeFactura(comprobanteId: string, montoCentavos: number, nota?: string) {
+    const factura = state.comprobantes.find((c) => c.id === comprobanteId)
+    if (!factura || factura.tipo !== 'compra' || factura.estado !== 'vigente') return
+    const deuda = saldoPrestamo(state.prestamos, factura.proveedorId)
+    const abonado = abonadoAPrestamoDeFactura(state.prestamos, factura.id)
+    const maximo = abonoPrestamoAplicable(factura, abonado, deuda)
+    const monto = Math.min(montoCentavos, maximo)
+    if (monto <= 0) return
+    const limpia = nota?.trim() ?? ''
+    const movimiento: MovimientoPrestamo = {
+      id: uuidv7(),
+      clienteId: factura.proveedorId,
+      fecha: new Date().toISOString(),
+      tipo: 'abono',
+      montoCentavos: monto,
+      comprobanteId: factura.id,
+      facturaNumero: factura.numero,
+      ...(limpia !== '' ? { nota: limpia } : {}),
+    }
+    setState((prev) => ({ ...prev, prestamos: [...prev.prestamos, movimiento] }))
+    enqueueWrite((repo) => repo.saveMovimientoPrestamo(movimiento))
   }
 
   function agregarMaterial(nombre: string, unidad: Unidad, precioGeneralCentavos: number): Material {
@@ -525,7 +679,14 @@ export function StoreProvider({
     anularComprobante,
     guardarPrecios,
     crearProveedor,
+    editarProveedor,
     entregarAnticipo,
+    editarAnticipo,
+    borrarAnticipo,
+    darPrestamo,
+    editarPrestamo,
+    borrarPrestamo,
+    abonarPrestamoDesdeFactura,
     agregarMaterial,
     registrarInventarioInicial,
     leerParametro,
