@@ -24,6 +24,7 @@ import type {
 } from '@sistema/shared'
 import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '@sistema/shared'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
+import { descargarClienteExcel, descargarClientePdf } from '@/lib/documentoCliente'
 
 export function ClientesScreen({
   accionInicial,
@@ -59,6 +60,9 @@ export function ClientesScreen({
   const [facturaAbonando, setFacturaAbonando] = useState<ComprobanteCompra | null>(null)
   const [textoAbono, setTextoAbono] = useState('')
   const [notaAbono, setNotaAbono] = useState('')
+  const [incluirPrecios, setIncluirPrecios] = useState(true)
+  const [incluirAnticipos, setIncluirAnticipos] = useState(false)
+  const [incluirPrestamos, setIncluirPrestamos] = useState(false)
 
   const clientes = proveedores.filter((p) => !p.esSucursal)
   const proveedor = clientes.find((p) => p.id === seleccionado) ?? clientes[0]
@@ -86,6 +90,12 @@ export function ClientesScreen({
     : 0
   const montoAbono = parsearPrecio(textoAbono)
   const puedeAbonar = montoAbono > 0 && montoAbono <= maximoAbono
+  const opcionesDocumento = {
+    precios: incluirPrecios,
+    anticipos: incluirAnticipos,
+    prestamos: incluirPrestamos,
+  }
+  const puedeDescargar = incluirPrecios || incluirAnticipos || incluirPrestamos
 
   function abrirAnticipo() {
     setAnticipoEditando(null)
@@ -202,6 +212,44 @@ export function ClientesScreen({
       `Abonado ${monto(montoAbono)} a préstamo desde la factura ${String(facturaAbonando.numero).padStart(5, '0')}. Nueva deuda de ${proveedor.nombre}: ${monto(deudaPrestamo - montoAbono)}.`,
     )
     setFacturaAbonando(null)
+  }
+
+  async function descargarPdf() {
+    if (!puedeDescargar) return
+    try {
+      await descargarClientePdf(
+        proveedor,
+        {
+          materiales,
+          precios,
+          anticipos: store.state.anticipos,
+          prestamos: store.state.prestamos,
+        },
+        opcionesDocumento,
+      )
+      store.notify(`Se descargó el PDF de ${proveedor.nombre}.`)
+    } catch {
+      store.notify('No se pudo generar el PDF del cliente.')
+    }
+  }
+
+  async function descargarExcel() {
+    if (!puedeDescargar) return
+    try {
+      await descargarClienteExcel(
+        proveedor,
+        {
+          materiales,
+          precios,
+          anticipos: store.state.anticipos,
+          prestamos: store.state.prestamos,
+        },
+        opcionesDocumento,
+      )
+      store.notify(`Se descargó el Excel de ${proveedor.nombre}.`)
+    } catch {
+      store.notify('No se pudo generar el Excel del cliente.')
+    }
   }
 
   function abrirEdicionCliente() {
@@ -337,6 +385,44 @@ export function ClientesScreen({
               {proveedor.notas && <span>{proveedor.notas}</span>}
             </div>
           )}
+
+          <section className={cx(styles.descargaCliente)} aria-label="Exportar ficha del cliente">
+            <span className={cx(commonStyles.etiqueta)}>Imprimir o enviar</span>
+            <div className={cx(styles.descargaOpciones)}>
+              <label className={cx(styles.descargaOpcion)}>
+                <input
+                  type="checkbox"
+                  checked={incluirPrecios}
+                  onChange={(e) => setIncluirPrecios(e.target.checked)}
+                />
+                Precios
+              </label>
+              <label className={cx(styles.descargaOpcion)}>
+                <input
+                  type="checkbox"
+                  checked={incluirAnticipos}
+                  onChange={(e) => setIncluirAnticipos(e.target.checked)}
+                />
+                Anticipos
+              </label>
+              <label className={cx(styles.descargaOpcion)}>
+                <input
+                  type="checkbox"
+                  checked={incluirPrestamos}
+                  onChange={(e) => setIncluirPrestamos(e.target.checked)}
+                />
+                Préstamos
+              </label>
+            </div>
+            <div className={cx(styles.descargaBotones)}>
+              <Button size="sm" disabled={!puedeDescargar} onClick={() => void descargarPdf()}>
+                <Icon name="descargar" size={20} /> Descargar PDF
+              </Button>
+              <Button size="sm" disabled={!puedeDescargar} onClick={() => void descargarExcel()}>
+                <Icon name="descargar" size={20} /> Descargar Excel
+              </Button>
+            </div>
+          </section>
 
           <section className={cx(commonStyles.anticipoCaja)} aria-label="Anticipo del cliente">
             <div className={cx(commonStyles.anticipoCajaInfo)}>
