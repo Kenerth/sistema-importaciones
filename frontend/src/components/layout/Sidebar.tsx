@@ -64,6 +64,14 @@ export function Sidebar({
         ))}
       </nav>
       <div className={cx(styles.sidebarPie)}>
+        <button
+          className={cx(styles.navItem, pantalla === 'crismetal' && styles.activo)}
+          aria-current={pantalla === 'crismetal' ? 'page' : undefined}
+          onClick={() => onNavegar('crismetal')}
+        >
+          <Icon name={NAV_CRISMETAL.icono} />
+          {NAV_CRISMETAL.etiqueta}
+        </button>
         <section className={cx(styles.respaldo)} aria-label="Respaldo local">
           <span className={cx(styles.respaldoTitulo)}>Respaldo local</span>
           <span className={cx(styles.respaldoEstado)}>
@@ -103,14 +111,6 @@ export function Sidebar({
             Configurar impresora
           </button>
         </section>
-        <button
-          className={cx(styles.navItem, pantalla === 'crismetal' && styles.activo)}
-          aria-current={pantalla === 'crismetal' ? 'page' : undefined}
-          onClick={() => onNavegar('crismetal')}
-        >
-          <Icon name={NAV_CRISMETAL.icono} />
-          {NAV_CRISMETAL.etiqueta}
-        </button>
       </div>
       {impresoraAbierta && (
         <ConfiguracionImpresora onClose={() => setImpresoraAbierta(false)} />
