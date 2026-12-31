@@ -88,6 +88,12 @@ export function movimientosAnticipoDe(
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
 }
 
+/** Solo los movimientos cargados a mano (entregas) se pueden editar o borrar;
+ *  lo aplicado en una factura se corrige anulando la factura. */
+export function esAnticipoEditable(movimiento: MovimientoAnticipo): boolean {
+  return movimiento.tipo === 'entrega'
+}
+
 export function nombreMaterial(materiales: Material[], id: string): string {
   return materialPorId(materiales, id)?.nombre ?? id
 }

@@ -652,6 +652,90 @@ describe('price history, counters and sync support', () => {
   })
 })
 
+describe('edición y borrado de anticipos cargados a mano', () => {
+  async function conEntrega() {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez' })
+    const id = uuidv7()
+    await repo.saveMovimientoAnticipo({
+      id,
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'entrega',
+      montoCentavos: 250000,
+      nota: 'Adelanto',
+    })
+    return { repo, proveedorId, id }
+  }
+
+  it('edita monto, fecha y nota de una entrega manual y encola el upsert', async () => {
+    const { repo, proveedorId, id } = await conEntrega()
+    await repo.actualizarMovimientoAnticipo({
+      id,
+      clienteId: proveedorId,
+      fecha: '2026-11-16T08:00:00.000Z',
+      tipo: 'entrega',
+      montoCentavos: 300000,
+      nota: 'Corregido',
+    })
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === id)).toMatchObject({
+      montoCentavos: 300000,
+      fecha: '2026-11-16T08:00:00.000Z',
+      nota: 'Corregido',
+    })
+    const ultima = (await repo.listOutbox()).at(-1)
+    expect(ultima).toMatchObject({
+      entidad: 'movimiento_anticipo',
+      entidad_id: id,
+      operacion: 'upsert',
+      payload: { montoCentavos: 300000, fecha: '2026-11-16T08:00:00.000Z' },
+    })
+  })
+
+  it('borra una entrega manual y encola el delete', async () => {
+    const { repo, id } = await conEntrega()
+    await repo.borrarMovimientoAnticipo(id)
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === id)).toBeUndefined()
+    expect((await repo.listOutbox()).at(-1)).toMatchObject({
+      entidad: 'movimiento_anticipo',
+      entidad_id: id,
+      operacion: 'delete',
+    })
+  })
+
+  it('rechaza editar o borrar una aplicación hecha desde una factura', async () => {
+    const { repo } = await openSeeded()
+    const proveedorId = uuidv7()
+    await repo.createProveedor({ id: proveedorId, nombre: 'Rosa Pérez' })
+    const doc = compra({
+      proveedorId,
+      proveedorNombre: 'Rosa Pérez',
+      anticipoAplicadoCentavos: 100000,
+    })
+    const aplicacion: MovimientoAnticipo = {
+      id: uuidv7(),
+      clienteId: proveedorId,
+      fecha: '2026-11-15T12:00:00.000Z',
+      tipo: 'aplicacion',
+      montoCentavos: 100000,
+      facturaNumero: 1,
+    }
+    await repo.saveCompra(doc, {
+      movimientos: [aplicacion],
+      numbering: { compraEmpresa: 2, compraSucursal: 1, venta: 1 },
+    })
+    await expect(
+      repo.actualizarMovimientoAnticipo({ ...aplicacion, montoCentavos: 50000 }),
+    ).rejects.toThrow(/cargado a mano/)
+    await expect(repo.borrarMovimientoAnticipo(aplicacion.id)).rejects.toThrow(/cargado a mano/)
+    const state = await repo.loadState()
+    expect(state.anticipos.find((a) => a.id === aplicacion.id)?.montoCentavos).toBe(100000)
+  })
+})
+
 describe('openLocalDatabase with the browser fallback', () => {
   it('runs migration, seed, hydration and write-through on the in-memory driver', async () => {
     const driver = new MemorySqlDriver()

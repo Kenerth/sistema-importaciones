@@ -5,11 +5,13 @@ import { cx } from '@/lib/cx'
 import { useEffect, useState } from 'react'
 import { useStore } from '@/context/store'
 import {
+  esAnticipoEditable,
   materialPorId,
   movimientosAnticipoDe,
   precioEfectivo,
   saldoAnticipo,
 } from '@sistema/shared'
+import type { MovimientoAnticipo } from '@sistema/shared'
 import { fechaHora, limpiarTextoPrecio, monto, parsearPrecio, precioATexto } from '@sistema/shared'
 import { Badge, Button, Icon, Modal } from '@/components/common/ui'
 
@@ -33,6 +35,8 @@ export function ClientesScreen({
   const [modalAnticipo, setModalAnticipo] = useState(false)
   const [textoAnticipo, setTextoAnticipo] = useState('')
   const [notaAnticipo, setNotaAnticipo] = useState('')
+  const [anticipoEditando, setAnticipoEditando] = useState<MovimientoAnticipo | null>(null)
+  const [anticipoABorrar, setAnticipoABorrar] = useState<MovimientoAnticipo | null>(null)
 
   const clientes = proveedores.filter((p) => !p.esSucursal)
   const proveedor = clientes.find((p) => p.id === seleccionado) ?? clientes[0]
@@ -46,9 +50,22 @@ export function ClientesScreen({
   const puedeAnticipo = montoAnticipo > 0
 
   function abrirAnticipo() {
+    setAnticipoEditando(null)
     setTextoAnticipo('')
     setNotaAnticipo('')
     setModalAnticipo(true)
+  }
+
+  function abrirEdicionAnticipo(movimiento: MovimientoAnticipo) {
+    setAnticipoEditando(movimiento)
+    setTextoAnticipo(precioATexto(movimiento.montoCentavos))
+    setNotaAnticipo(movimiento.nota ?? '')
+    setModalAnticipo(true)
+  }
+
+  function cerrarModalAnticipo() {
+    setModalAnticipo(false)
+    setAnticipoEditando(null)
   }
 
   useEffect(() => {
@@ -60,11 +77,28 @@ export function ClientesScreen({
 
   function confirmarAnticipo() {
     if (montoAnticipo <= 0) return
-    store.entregarAnticipo(proveedor.id, montoAnticipo, notaAnticipo)
+    if (anticipoEditando) {
+      store.editarAnticipo(anticipoEditando.id, montoAnticipo, notaAnticipo)
+      const nuevoSaldo = saldoCliente - anticipoEditando.montoCentavos + montoAnticipo
+      store.notify(
+        `Anticipo actualizado. Nuevo saldo de ${proveedor.nombre}: ${monto(nuevoSaldo)}.`,
+      )
+    } else {
+      store.entregarAnticipo(proveedor.id, montoAnticipo, notaAnticipo)
+      store.notify(
+        `Anticipo de ${monto(montoAnticipo)} entregado a ${proveedor.nombre}. Nuevo saldo: ${monto(saldoCliente + montoAnticipo)}.`,
+      )
+    }
+    cerrarModalAnticipo()
+  }
+
+  function confirmarBorrarAnticipo() {
+    if (!anticipoABorrar) return
+    store.borrarAnticipo(anticipoABorrar.id)
     store.notify(
-      `Anticipo de ${monto(montoAnticipo)} entregado a ${proveedor.nombre}. Nuevo saldo: ${monto(saldoCliente + montoAnticipo)}.`,
+      `Anticipo de ${monto(anticipoABorrar.montoCentavos)} borrado. Nuevo saldo de ${proveedor.nombre}: ${monto(saldoCliente - anticipoABorrar.montoCentavos)}.`,
     )
-    setModalAnticipo(false)
+    setAnticipoABorrar(null)
   }
 
   function abrirCambio(materialId: string) {
@@ -199,6 +233,7 @@ export function ClientesScreen({
                   <th>Fecha</th>
                   <th>Movimiento</th>
                   <th className={cx(commonStyles.der)}>Monto</th>
+                  <th className={cx(commonStyles.der)}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -218,6 +253,18 @@ export function ClientesScreen({
                     <td className={cx(commonStyles.der, mv.tipo !== 'aplicacion' && commonStyles.montoPositivo)}>
                       {mv.tipo === 'aplicacion' ? '−' : '+'}
                       {monto(mv.montoCentavos)}
+                    </td>
+                    <td className={cx(commonStyles.der)}>
+                      {esAnticipoEditable(mv) && (
+                        <>
+                          <Button size="sm" onClick={() => abrirEdicionAnticipo(mv)}>
+                            Editar
+                          </Button>{' '}
+                          <Button size="sm" onClick={() => setAnticipoABorrar(mv)}>
+                            Borrar
+                          </Button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -314,13 +361,13 @@ export function ClientesScreen({
 
       {modalAnticipo && (
         <Modal
-          title={`Dar anticipo a ${proveedor.nombre}`}
-          onClose={() => setModalAnticipo(false)}
+          title={anticipoEditando ? 'Editar anticipo' : `Dar anticipo a ${proveedor.nombre}`}
+          onClose={cerrarModalAnticipo}
           footer={
             <>
-              <Button onClick={() => setModalAnticipo(false)}>Cancelar</Button>
+              <Button onClick={cerrarModalAnticipo}>Cancelar</Button>
               <Button variant="primario" disabled={!puedeAnticipo} onClick={confirmarAnticipo}>
-                Dar anticipo
+                {anticipoEditando ? 'Guardar cambios' : 'Dar anticipo'}
               </Button>
             </>
           }
@@ -356,6 +403,29 @@ export function ClientesScreen({
           <p className={cx(commonStyles.ayuda)}>
             Queda como saldo a favor del cliente hasta que traiga material. En la compra se
             puede aplicar una parte o todo.
+          </p>
+        </Modal>
+      )}
+
+      {anticipoABorrar && (
+        <Modal
+          title="Borrar anticipo"
+          onClose={() => setAnticipoABorrar(null)}
+          footer={
+            <>
+              <Button onClick={() => setAnticipoABorrar(null)}>Cancelar</Button>
+              <Button variant="primario" onClick={confirmarBorrarAnticipo}>
+                Borrar anticipo
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Se borrará el anticipo de <strong>{monto(anticipoABorrar.montoCentavos)}</strong> del{' '}
+            {fechaHora(anticipoABorrar.fecha)}
+            {anticipoABorrar.nota ? ` (${anticipoABorrar.nota})` : ''}. El saldo de{' '}
+            {proveedor.nombre} queda en{' '}
+            <strong>{monto(saldoCliente - anticipoABorrar.montoCentavos)}</strong>.
           </p>
         </Modal>
       )}

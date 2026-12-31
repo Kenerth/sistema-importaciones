@@ -68,6 +68,8 @@ export interface StoreApi {
   ) => void
   crearProveedor: (nombre: string) => Proveedor
   entregarAnticipo: (clienteId: string, montoCentavos: number, nota?: string) => void
+  editarAnticipo: (id: string, montoCentavos: number, nota?: string) => void
+  borrarAnticipo: (id: string) => void
   agregarMaterial: (nombre: string, unidad: Unidad, precioGeneralCentavos: number) => Material
   registrarInventarioInicial: (materialId: string, cantidad: number, nota?: string) => void
   leerParametro: (clave: string) => Promise<string | null>
@@ -464,6 +466,36 @@ export function StoreProvider({
     enqueueWrite((repo) => repo.saveMovimientoAnticipo(movimiento))
   }
 
+  function editarAnticipo(id: string, montoCentavos: number, nota?: string) {
+    if (montoCentavos <= 0) return
+    const actual = state.anticipos.find((a) => a.id === id)
+    if (!actual || actual.tipo !== 'entrega') return
+    const limpia = nota?.trim() ?? ''
+    const actualizado: MovimientoAnticipo = {
+      id: actual.id,
+      clienteId: actual.clienteId,
+      fecha: actual.fecha,
+      tipo: 'entrega',
+      montoCentavos,
+      ...(limpia !== '' ? { nota: limpia } : {}),
+    }
+    setState((prev) => ({
+      ...prev,
+      anticipos: prev.anticipos.map((a) => (a.id === id ? actualizado : a)),
+    }))
+    enqueueWrite((repo) => repo.actualizarMovimientoAnticipo(actualizado))
+  }
+
+  function borrarAnticipo(id: string) {
+    const actual = state.anticipos.find((a) => a.id === id)
+    if (!actual || actual.tipo !== 'entrega') return
+    setState((prev) => ({
+      ...prev,
+      anticipos: prev.anticipos.filter((a) => a.id !== id),
+    }))
+    enqueueWrite((repo) => repo.borrarMovimientoAnticipo(id))
+  }
+
   function agregarMaterial(nombre: string, unidad: Unidad, precioGeneralCentavos: number): Material {
     const limpio = nombre.trim()
     const material: Material = {
@@ -526,6 +558,8 @@ export function StoreProvider({
     guardarPrecios,
     crearProveedor,
     entregarAnticipo,
+    editarAnticipo,
+    borrarAnticipo,
     agregarMaterial,
     registrarInventarioInicial,
     leerParametro,

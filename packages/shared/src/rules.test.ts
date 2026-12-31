@@ -7,6 +7,7 @@ import {
   cantidadConUnidad,
   codigoDocumento,
   deGramos,
+  esAnticipoEditable,
   gramosCompradosEnRango,
   invertidoEnRango,
   monto,
@@ -195,6 +196,18 @@ describe('anticipos (R11, R12)', () => {
       },
     ]
     expect(saldoAnticipo(conReverso, 'p-rosa')).toBe(200000)
+  })
+
+  it('solo las entregas cargadas a mano se pueden editar o borrar', () => {
+    const base = {
+      id: 'a1',
+      clienteId: 'p-rosa',
+      fecha: '2026-12-20T10:00:00.000Z',
+      montoCentavos: 250000,
+    }
+    expect(esAnticipoEditable({ ...base, tipo: 'entrega' })).toBe(true)
+    expect(esAnticipoEditable({ ...base, tipo: 'aplicacion', facturaNumero: 7 })).toBe(false)
+    expect(esAnticipoEditable({ ...base, tipo: 'reverso', facturaNumero: 7 })).toBe(false)
   })
 
   it('la sucursal queda a favor cuando compró más de lo que se le entregó (R12)', () => {

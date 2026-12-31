@@ -1403,6 +1403,68 @@ export class LocalRepository {
     })
   }
 
+  private async tipoMovimientoAnticipo(id: string): Promise<string> {
+    const rows = await this.driver.query<Row>(
+      'SELECT tipo FROM movimiento_anticipo WHERE id = ?',
+      [id],
+    )
+    if (rows.length === 0) {
+      throw new Error(`Movimiento de anticipo no encontrado: ${id}`)
+    }
+    return String(rows[0].tipo)
+  }
+
+  /** Edita una entrega de anticipo cargada a mano (las aplicaciones de factura no se tocan). */
+  async actualizarMovimientoAnticipo(movimiento: MovimientoAnticipo): Promise<void> {
+    const tipo = await this.tipoMovimientoAnticipo(movimiento.id)
+    if (tipo !== 'entrega') {
+      throw new Error('Solo se puede editar un anticipo cargado a mano')
+    }
+    if (movimiento.montoCentavos <= 0) {
+      throw new Error('El monto del anticipo debe ser mayor que cero')
+    }
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      await this.driver.execute(
+        'UPDATE movimiento_anticipo SET fecha = ?, monto_centavos = ?, nota = ? WHERE id = ?',
+        [movimiento.fecha, movimiento.montoCentavos, movimiento.nota ?? null, movimiento.id],
+      )
+      await enqueueOperation(this.driver, {
+        entidad: 'movimiento_anticipo',
+        entidad_id: movimiento.id,
+        operacion: 'upsert',
+        payload: {
+          id: movimiento.id,
+          proveedorId: movimiento.clienteId,
+          tipo: 'entrega',
+          montoCentavos: movimiento.montoCentavos,
+          fecha: movimiento.fecha,
+          ...(movimiento.nota ? { nota: movimiento.nota } : {}),
+        },
+        creado_en: now,
+      })
+    })
+  }
+
+  /** Borra una entrega de anticipo cargada a mano; el saldo se recalcula sin ella. */
+  async borrarMovimientoAnticipo(id: string): Promise<void> {
+    const tipo = await this.tipoMovimientoAnticipo(id)
+    if (tipo !== 'entrega') {
+      throw new Error('Solo se puede borrar un anticipo cargado a mano')
+    }
+    const now = new Date().toISOString()
+    await this.driver.transaction(async () => {
+      await this.driver.execute('DELETE FROM movimiento_anticipo WHERE id = ?', [id])
+      await enqueueOperation(this.driver, {
+        entidad: 'movimiento_anticipo',
+        entidad_id: id,
+        operacion: 'delete',
+        payload: { id },
+        creado_en: now,
+      })
+    })
+  }
+
   async saveAjuste(ajuste: MovimientoAjuste): Promise<void> {
     const now = new Date().toISOString()
     await this.driver.transaction(async () => {
