@@ -70,3 +70,34 @@ préstamo suma deuda; «Abonar a préstamo» desde una factura la baja); borrar 
 elimina de la lista y recalcula el saldo; editar/borrar aplica solo a los movimientos cargados a
 mano (entregas de anticipo, préstamos); las aplicaciones de una factura se corrigen anulando la
 factura; el PDF/Excel de precios es solo del cliente seleccionado.
+
+L3 — Cierre de código (2026-12-31), rama `feat/clientes-ventas-1.5.0` sobre `3ce8e59`:
+
+- T1 → `d1151d3` feat(desktop): edit and delete manual anticipo movimientos
+- T2 → `e91e28a` feat(desktop): add client prestamo account with abonos from facturas
+- T3 → `98d8a9e` feat(desktop): allow editing client name, phone and notes
+- T4 → `a6ea97a` feat(desktop): sell several items in one venta and print or export it
+- T6 → `5990e37` feat(desktop): place CrisMetal button above backup and printer controls
+- T5 → `51aa0e9` feat(desktop): export client prices, anticipos and prestamos to PDF and Excel
+- T7 → este commit (versión 1.5.0 + docs)
+
+RED observado antes de implementar: `esAnticipoEditable`/`saldoPrestamo`/`abonoPrestamoAplicable`/
+`esPrestamoEditable`/`abonadoAPrestamoDeFactura` inexistentes en `shared` (5 tests fallaban);
+`repo.actualizarMovimientoAnticipo`/`borrarMovimientoAnticipo`/`saveMovimientoPrestamo`/
+`actualizarMovimientoPrestamo`/`borrarMovimientoPrestamo`/`updateProveedor` inexistentes en
+SQLite; `./documentoCliente` inexistente en el worker de T5. GREEN: shared 50, api 60,
+frontend 94, mobile 22; `pnpm typecheck`, `pnpm test` y `pnpm build` en verde (2026-12-31).
+T4 es cambio de UI sobre un dominio que ya soportaba varios artículos: sin RED posible; se
+verificó con typecheck y la suite existente. `pnpm test:e2e` no se corrió (requiere el binario
+de escritorio levantado).
+
+Revisión nativa (RDD encendido): rango `3ce8e59..5990e37` aprobado por la revisión
+`review-76677a4b7469adcf` (lentes risk + reliability, riesgo alto por pedido del dueño de
+editar/borrar plata guardada). Hallazgos informativos no bloqueantes: R3-001 un préstamo manual
+editado o borrado puede dejar la deuda en negativo (el saldo se recalcula tal cual), R3-002 falta
+test de la orquestación del store para abonar desde factura, R3-003 falta test del borrador de
+venta multi-artículo. T5 quedó fuera de ese candidato y se revisa en el siguiente.
+
+Slice: ~2.565 líneas cambiadas en 6 commits de feature (uno por pedido del dueño, que abre los
+PRs); por encima del corte de ~400 líneas por revisión, aceptado por el pedido explícito de un
+commit por mejora.
